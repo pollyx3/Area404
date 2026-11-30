@@ -536,7 +536,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 95d0228d1a1ccb94a930cb3671b57790, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Area404::Area404.RoomExit
-  targetScene: TestRoom
+  targetScene: Room_03
   targetSpawnId: default
 --- !u!65 &837087408
 BoxCollider:
@@ -1047,7 +1047,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1507071393}
   m_Layer: 0
-  m_Name: Exit_to_TestRoom
+  m_Name: Exit_to_Room_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -1,0 +1,147 @@
+using UnityEngine;
+
+namespace Area404
+{
+    /// <summary>
+    /// Patrols between points and catches the player instantly if the player is inside
+    /// its vision cone. The cone is a flat triangle on the floor in front of the guard;
+    /// tall objects (walls, pillars) block it. Guards only see — they never hear.
+    /// The pivot of the guard is at its feet.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody))]
+    public class Guard : MonoBehaviour
+    {
+        [SerializeField] GuardType type;
+        [Tooltip("World positions the guard walks between, in order (loops back to the first).")]
+        [SerializeField] Vector3[] patrolPoints = new Vector3[0];
+        [Tooltip("Walk back and forth instead of looping.")]
+        [SerializeField] bool pingPong;
+        [Tooltip("Height of the eyes. Obstacles lower than this do not block the view.")]
+        [SerializeField, Min(0.1f)] float eyeHeight = 1.4f;
+        [Tooltip("What blocks the view: Ground (walls, pillars) and Ignore Raycast (invisible room bounds). Triggers never block.")]
+        [SerializeField] LayerMask obstacleMask = (1 << 6) | (1 << 2);
+
+        Rigidbody body;
+        int index;
+        int step = 1;
+        float waitUntil = -1f;
+        bool restoreInterpolation;
+
+        public GuardType Type => type;
+        public float ViewRange => type != null ? type.viewRange : 0f;
+        public float HalfAngle => type != null ? type.viewAngle * 0.5f : 0f;
+        public Vector3 EyePosition => transform.position + Vector3.up * eyeHeight;
+
+        void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+
+        /// <summary>Replace the patrol (empty = stand still). Used by tests and later by alert mode.</summary>
+        public void SetPatrol(Vector3[] points)
+        {
+            patrolPoints = points ?? new Vector3[0];
+            index = 0;
+            step = 1;
+            waitUntil = -1f;
+        }
+
+        public void PlaceAt(Vector3 feetPosition, Quaternion rotation)
+        {
+            Quaternion yaw = Quaternion.Euler(0f, rotation.eulerAngles.y, 0f);
+            if (body != null)
+            {
+                // Interpolation would otherwise slide the guard from its old pose for a frame.
+                body.interpolation = RigidbodyInterpolation.None;
+                body.position = feetPosition;
+                body.rotation = yaw;
+                restoreInterpolation = true;
+            }
+            transform.SetPositionAndRotation(feetPosition, yaw);
+        }
+
+        void FixedUpdate()
+        {
+            if (restoreInterpolation) { body.interpolation = RigidbodyInterpolation.Interpolate; restoreInterpolation = false; }
+            if (type == null || patrolPoints == null || patrolPoints.Length == 0) return;
+
+            Vector3 target = patrolPoints[index];
+            target.y = body.position.y;
+            Vector3 toTarget = target - body.position;
+
+            if (toTarget.sqrMagnitude < 0.0025f)
+            {
+                if (waitUntil < 0f) waitUntil = Time.time + type.waitAtPoint;
+                if (Time.time >= waitUntil) { NextPoint(); waitUntil = -1f; }
+                return;
+            }
+
+            // Turn first, then walk, so the cone sweeps visibly before the guard moves on.
+            Quaternion look = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
+            Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
+            body.MoveRotation(rot);
+            if (Quaternion.Angle(rot, look) < 3f)
+                body.MovePosition(Vector3.MoveTowards(body.position, target, type.moveSpeed * Time.fixedDeltaTime));
+        }
+
+        void NextPoint()
+        {
+            if (patrolPoints.Length < 2) return;
+            if (!pingPong) { index = (index + 1) % patrolPoints.Length; return; }
+            if (index + step < 0 || index + step >= patrolPoints.Length) step = -step;
+            index += step;
+        }
+
+        void Update()
+        {
+            var gm = GameManager.Instance;
+            var loss = LossHandler.Instance;
+            if (gm == null || gm.Player == null || loss == null || loss.IsRunning) return;
+            if (CanSee(gm.Player.transform.position))
+            {
+                Vector3 toPlayer = gm.Player.transform.position - transform.position;
+                toPlayer.y = 0f;
+                Debug.Log($"[Area404] {name} caught the player at {toPlayer.magnitude:0.0}m");
+                if (toPlayer.sqrMagnitude > 0.001f) PlaceAt(transform.position, Quaternion.LookRotation(toPlayer));
+                loss.Lose("CAUGHT!", "Back to checkpoint");
+            }
+        }
+
+        /// <summary>True if a point is inside the cone as drawn on the floor (range, angle, not blocked).</summary>
+        public bool CanSee(Vector3 point)
+        {
+            if (type == null) return false;
+            Vector3 flat = point - transform.position;
+            flat.y = 0f;
+            float dist = flat.magnitude;
+            if (dist > ViewRange) return false;
+            if (dist < 0.01f) return true;
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
+            if (Vector3.Angle(forward, flat) > HalfAngle) return false;
+            return ViewDistance(flat / dist) >= dist;
+        }
+
+        /// <summary>How far the guard sees in a flat direction before something blocks it.</summary>
+        public float ViewDistance(Vector3 flatDirection)
+        {
+            if (Physics.Raycast(EyePosition, flatDirection, out RaycastHit hit, ViewRange, obstacleMask, QueryTriggerInteraction.Ignore))
+                return hit.distance;
+            return ViewRange;
+        }
+
+        void OnDrawGizmos()
+        {
+            if (patrolPoints == null || patrolPoints.Length == 0) return;
+            Gizmos.color = new Color(1f, 0.6f, 0.2f, 0.8f);
+            for (int i = 0; i < patrolPoints.Length; i++)
+            {
+                Gizmos.DrawWireSphere(patrolPoints[i], 0.2f);
+                if (i + 1 < patrolPoints.Length) Gizmos.DrawLine(patrolPoints[i], patrolPoints[i + 1]);
+                else if (!pingPong && patrolPoints.Length > 2) Gizmos.DrawLine(patrolPoints[i], patrolPoints[0]);
+            }
+        }
+    }
+}

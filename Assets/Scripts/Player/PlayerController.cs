@@ -47,6 +47,7 @@ namespace Area404
         Vector2 moveInput;
         float lastGroundedTime = -1f, lastJumpPressedTime = -1f;
         Vector3 pendingPush;
+        bool restoreInterpolation;
 
         public bool IsGrounded { get; private set; }
         public float LastLandingSpeed { get; private set; }
@@ -102,6 +103,9 @@ namespace Area404
         public void Teleport(Vector3 position, Quaternion rotation)
         {
             Quaternion yaw = Quaternion.Euler(0f, rotation.eulerAngles.y, 0f);
+            // Interpolation would otherwise slide the player from the old spot for a frame.
+            body.interpolation = RigidbodyInterpolation.None;
+            restoreInterpolation = true;
             body.position = position;
             body.rotation = yaw;
             transform.SetPositionAndRotation(position, yaw);
@@ -113,6 +117,7 @@ namespace Area404
 
         void FixedUpdate()
         {
+            if (restoreInterpolation) { body.interpolation = RigidbodyInterpolation.Interpolate; restoreInterpolation = false; }
             float gravityMul = meter != null ? meter.GravityMultiplier : 1f;
             float gravity = baseGravity * gravityMul;
             Vector3 velocity = body.linearVelocity;
