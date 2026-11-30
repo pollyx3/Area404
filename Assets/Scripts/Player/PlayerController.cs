@@ -66,9 +66,7 @@ namespace Area404
             moveAction.AddCompositeBinding("2DVector")
                 .With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s")
                 .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
-            moveAction.AddCompositeBinding("2DVector")
-                .With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow")
-                .With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
+            // Arrow keys are not used for movement: Up/Down arrows change gravity.
             moveAction.AddBinding("<Gamepad>/leftStick");
 
             jumpAction = new InputAction("Jump", InputActionType.Button);

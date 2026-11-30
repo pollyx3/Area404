@@ -627,7 +627,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 'WASD / Arrows: move     Space: jump     Page Up / Page Down: gravity'
+  m_Text: 'WASD: move     Space: jump     Up / Down arrows: gravity'
 --- !u!222 &226708178
 CanvasRenderer:
   m_ObjectHideFlags: 0

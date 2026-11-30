@@ -10,7 +10,7 @@ namespace Area404
     /// <summary>
     /// The instability meter IS the alien's gravity value (5%..100%).
     /// 50% = normal, lower = lighter, higher = heavier, 100% = black hole.
-    /// It never moves on its own: Page Up raises it, Page Down lowers it.
+    /// It never moves on its own: Up Arrow raises it, Down Arrow lowers it.
     /// </summary>
     public class GravityMeter : MonoBehaviour
     {
@@ -89,11 +89,11 @@ namespace Area404
             value = normalValue;
 
             upAction = new InputAction("GravityUp", InputActionType.Button);
-            upAction.AddBinding("<Keyboard>/pageUp");
+            upAction.AddBinding("<Keyboard>/upArrow");
             upAction.AddBinding("<Gamepad>/rightShoulder");
 
             downAction = new InputAction("GravityDown", InputActionType.Button);
-            downAction.AddBinding("<Keyboard>/pageDown");
+            downAction.AddBinding("<Keyboard>/downArrow");
             downAction.AddBinding("<Gamepad>/leftShoulder");
         }
 
