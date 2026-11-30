@@ -8,6 +8,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/TestRoom.unity
     guid: 90077e4654d9b1b48832dd0e70d8918e
+  - enabled: 1
+    path: Assets/Scenes/Room_01.unity
+    guid: 4589bb843f19de34ebd316a354d75be6
+  - enabled: 1
+    path: Assets/Scenes/Room_02.unity
+    guid: e08d3197698aa1c46afc3bbba71d5dba
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

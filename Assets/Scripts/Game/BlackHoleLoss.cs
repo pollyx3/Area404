@@ -5,13 +5,13 @@ using UnityEngine.UI;
 namespace Area404
 {
     /// <summary>
-    /// Temporary loss at 100% gravity: freeze, show a message, then respawn.
-    /// The real black-hole effect comes in stage 7; checkpoints in stage 2.
+    /// Temporary loss at 100% gravity: freeze, show a message, then return to the checkpoint.
+    /// The real black-hole effect comes in stage 7.
     /// </summary>
     public class BlackHoleLoss : MonoBehaviour
     {
         [SerializeField] GravityMeter meter;
-        [SerializeField] PlayerController player;
+        [SerializeField] GameManager gameManager;
         [SerializeField] Text message;
         [SerializeField, Min(0f)] float freezeSeconds = 1.5f;
 
@@ -31,12 +31,11 @@ namespace Area404
         {
             running = true;
             if (message != null) message.gameObject.SetActive(true);
-            float previousScale = Time.timeScale;
             Time.timeScale = 0f;
             yield return new WaitForSecondsRealtime(freezeSeconds);
-            Time.timeScale = previousScale;
-            if (player != null) player.Respawn();
+            Time.timeScale = 1f;
             meter.ResetToNormal();
+            if (gameManager != null) gameManager.ReturnToCheckpoint();
             if (message != null) message.gameObject.SetActive(false);
             running = false;
         }

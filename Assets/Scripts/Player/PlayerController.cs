@@ -3,6 +3,12 @@ using UnityEngine.InputSystem;
 
 namespace Area404
 {
+    /// <summary>Anything that wants to know when the player lands on it (e.g. a weak floor).</summary>
+    public interface ILandingReceiver
+    {
+        void OnPlayerLanded(PlayerController player, float landingSpeed);
+    }
+
     /// <summary>
     /// Moves the alien on the floor in every direction and jumps.
     /// Gravity is applied manually and scaled by the GravityMeter:
@@ -40,12 +46,12 @@ namespace Area404
         InputAction moveAction, jumpAction;
         Vector2 moveInput;
         float lastGroundedTime = -1f, lastJumpPressedTime = -1f;
-        Vector3 spawnPosition;
-        Quaternion spawnRotation;
+        Vector3 pendingPush;
 
         public bool IsGrounded { get; private set; }
         public float LastLandingSpeed { get; private set; }
         public GravityMeter Meter => meter;
+        public Collider Collider => capsule;
 
         void Awake()
         {
@@ -58,9 +64,7 @@ namespace Area404
             body.freezeRotation = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-
-            spawnPosition = transform.position;
-            spawnRotation = transform.rotation;
+            body.sleepThreshold = 0f; // keep trigger callbacks (wind, plates) running while standing still
 
             moveAction = new InputAction("Move", InputActionType.Value);
             moveAction.AddCompositeBinding("2DVector")
@@ -87,6 +91,26 @@ namespace Area404
         /// <summary>Queue a jump (same as pressing the jump key).</summary>
         public void RequestJump() => lastJumpPressedTime = Time.time;
 
+        /// <summary>Push the player this physics step (wind). Call every step while it applies.</summary>
+        public void AddPush(Vector3 velocity)
+        {
+            velocity.y = 0f;
+            pendingPush += velocity;
+        }
+
+        /// <summary>Instantly move the player (spawns, room changes, checkpoints).</summary>
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            Quaternion yaw = Quaternion.Euler(0f, rotation.eulerAngles.y, 0f);
+            body.position = position;
+            body.rotation = yaw;
+            transform.SetPositionAndRotation(position, yaw);
+            body.linearVelocity = Vector3.zero;
+            pendingPush = Vector3.zero;
+            lastJumpPressedTime = -1f;
+            IsGrounded = false;
+        }
+
         void FixedUpdate()
         {
             float gravityMul = meter != null ? meter.GravityMultiplier : 1f;
@@ -94,18 +118,25 @@ namespace Area404
             Vector3 velocity = body.linearVelocity;
 
             bool wasGrounded = IsGrounded;
-            IsGrounded = CheckGround();
+            IsGrounded = CheckGround(out RaycastHit groundHit);
             if (IsGrounded)
             {
                 lastGroundedTime = Time.time;
-                if (!wasGrounded) LastLandingSpeed = -velocity.y;
+                if (!wasGrounded)
+                {
+                    LastLandingSpeed = Mathf.Max(0f, -velocity.y);
+                    var receiver = groundHit.collider.GetComponentInParent<ILandingReceiver>();
+                    receiver?.OnPlayerLanded(this, LastLandingSpeed);
+                }
             }
 
-            // Horizontal movement, relative to the camera's facing on the floor plane.
+            // Horizontal movement relative to the camera, plus any push (wind) from last step.
             Vector3 wishDir = CameraRelative(moveInput);
+            Vector3 target = wishDir * moveSpeed + pendingPush;
+            pendingPush = Vector3.zero;
             Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
             float accel = IsGrounded ? groundAcceleration : airAcceleration;
-            horizontal = Vector3.MoveTowards(horizontal, wishDir * moveSpeed, accel * Time.fixedDeltaTime);
+            horizontal = Vector3.MoveTowards(horizontal, target, accel * Time.fixedDeltaTime);
             velocity.x = horizontal.x;
             velocity.z = horizontal.z;
 
@@ -140,7 +171,7 @@ namespace Area404
             }
         }
 
-        bool CheckGround()
+        bool CheckGround(out RaycastHit hit)
         {
             // Work in world units so a scaled player still checks from inside its own capsule.
             Vector3 scale = transform.lossyScale;
@@ -150,7 +181,7 @@ namespace Area404
             const float skin = 0.05f;
             // Sphere sits at the bottom of the capsule, lifted by `skin` so it starts above the floor.
             Vector3 origin = center + Vector3.down * (worldHalfHeight - worldRadius) + Vector3.up * skin;
-            return Physics.SphereCast(origin, worldRadius * 0.95f, Vector3.down, out _, groundCheckDistance + skin,
+            return Physics.SphereCast(origin, worldRadius * 0.95f, Vector3.down, out hit, groundCheckDistance + skin,
                 groundMask, QueryTriggerInteraction.Ignore);
         }
 
@@ -166,13 +197,12 @@ namespace Area404
             return Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
         }
 
-        /// <summary>Temporary respawn until checkpoints exist (stage 2).</summary>
-        public void Respawn()
+        /// <summary>Finds the player on a collider that entered a trigger.</summary>
+        public static PlayerController FromCollider(Collider other)
         {
-            body.position = spawnPosition;
-            body.rotation = spawnRotation;
-            transform.SetPositionAndRotation(spawnPosition, spawnRotation);
-            body.linearVelocity = Vector3.zero;
+            if (other == null) return null;
+            var rb = other.attachedRigidbody;
+            return rb != null ? rb.GetComponent<PlayerController>() : other.GetComponentInParent<PlayerController>();
         }
     }
 }

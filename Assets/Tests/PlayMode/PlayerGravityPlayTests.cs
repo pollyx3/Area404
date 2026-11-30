@@ -1,7 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace Area404.Tests
@@ -9,23 +8,24 @@ namespace Area404.Tests
     /// <summary>Loads TestRoom and checks that the gravity states really change the jump.</summary>
     public class PlayerGravityPlayTests
     {
+        static readonly Vector3 Spawn = new Vector3(0f, 0.8f, -2.5f);
         PlayerController player;
         GravityMeter meter;
 
         [UnitySetUp]
         public IEnumerator LoadRoom()
         {
-            Time.timeScale = 1f;
-            yield return SceneManager.LoadSceneAsync("TestRoom", LoadSceneMode.Single);
-            player = Object.FindAnyObjectByType<PlayerController>();
+            yield return RoomTestUtil.LoadRoom("TestRoom");
+            player = RoomTestUtil.Player;
             meter = player.Meter;
-            yield return new WaitForSeconds(0.5f);
+            meter.ResetToNormal();
         }
 
         [UnityTest]
-        public IEnumerator PlayerStandsOnFloor()
+        public IEnumerator PlayerStandsOnFloorAtSpawn()
         {
             Assert.IsTrue(player.IsGrounded, "player should be grounded after spawning");
+            Assert.AreEqual(Spawn.x, player.transform.position.x, 0.1f);
             Assert.AreEqual(0.8f, player.transform.position.y, 0.05f);
             yield return null;
         }
@@ -45,22 +45,22 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator HundredPercentRespawnsAndResetsMeter()
+        public IEnumerator HundredPercentReturnsToCheckpointAndResetsMeter()
         {
-            player.transform.position += new Vector3(2f, 0f, 0f);
+            player.Teleport(Spawn + new Vector3(2f, 0f, 0f), Quaternion.identity);
             yield return new WaitForSeconds(0.2f);
             meter.SetValue(100f);
             yield return new WaitForSecondsRealtime(2.2f);
-            yield return new WaitForSeconds(0.2f);
+            yield return new WaitForSeconds(0.3f);
 
             Assert.AreEqual(50f, meter.Value, "meter resets to normal after the black hole");
             Assert.AreEqual(1f, Time.timeScale, "time resumes");
-            Assert.AreEqual(0f, player.transform.position.x, 0.1f, "player is back at spawn");
+            Assert.AreEqual(Spawn.x, player.transform.position.x, 0.1f, "player is back at the checkpoint");
         }
 
         IEnumerator MeasureJump(float gravityValue, System.Action<float> result)
         {
-            player.Respawn();
+            player.Teleport(Spawn, Quaternion.identity);
             meter.SetValue(gravityValue);
             yield return new WaitForSeconds(0.4f);
             float startY = player.transform.position.y;

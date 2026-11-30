@@ -21,10 +21,11 @@ namespace Area404
 
         void Awake() => basePosition = transform.position;
 
-        /// <summary>Move the camera to a new room (used for room transitions later).</summary>
-        public void SetRoom(Vector3 cameraPosition, Vector3 center, bool snap = true)
+        /// <summary>Move the camera to a new room's pose (called on every room load).</summary>
+        public void SetRoom(Vector3 cameraPosition, Quaternion cameraRotation, Vector3 center, bool snap = true)
         {
             basePosition = cameraPosition;
+            transform.rotation = cameraRotation;
             roomCenter = center;
             if (snap) { transform.position = DesiredPosition(); velocity = Vector3.zero; }
         }
