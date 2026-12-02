@@ -1,0 +1,210 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Area404.Tests
+{
+    /// <summary>
+    /// Room_01: break out of the glass tank (heavy), get the flamethrower from the high shelf (light),
+    /// melt the door lock with fire bit by bit while the guard patrols, then leave through the door.
+    /// </summary>
+    public class Room01PlayTests
+    {
+        static readonly Vector3 MeltSpot = new Vector3(8.2f, 0.8f, 0f);
+        static readonly Vector3 HideSpot = new Vector3(8.4f, 0.8f, -3.6f);
+
+        PlayerController player;
+        Swallower swallower;
+        PowerUser powers;
+        GlassTank tank;
+        MeltableLock lockPart;
+        Door door;
+        Guard guard;
+        Swallowable flamethrower;
+
+        [UnitySetUp]
+        public IEnumerator LoadRoom01()
+        {
+            yield return RoomTestUtil.LoadRoom("Room_01");
+            player = RoomTestUtil.Player;
+            swallower = player.GetComponent<Swallower>();
+            powers = player.GetComponent<PowerUser>();
+            swallower.ClearBelly();
+            tank = Object.FindAnyObjectByType<GlassTank>();
+            lockPart = Object.FindAnyObjectByType<MeltableLock>();
+            door = Object.FindAnyObjectByType<Door>();
+            guard = Object.FindAnyObjectByType<Guard>();
+            flamethrower = Object.FindObjectsByType<Swallowable>(FindObjectsSortMode.None).First(s => s.Power == PowerType.Flamethrower);
+        }
+
+        [UnityTearDown]
+        public IEnumerator Cleanup()
+        {
+            while (LossHandler.Instance != null && LossHandler.Instance.IsRunning) yield return null;
+            Time.timeScale = 1f;
+            if (swallower != null) swallower.ClearBelly();
+        }
+
+        void ParkGuard()
+        {
+            guard.SetPatrol(null);
+            guard.PlaceAt(new Vector3(-8f, 0f, -4.3f), Quaternion.Euler(0f, 270f, 0f)); // facing the left wall
+        }
+
+        IEnumerator Hold(Vector3 dir, float seconds, float speed = 6f)
+        {
+            for (float t = 0f; t < seconds; t += Time.fixedDeltaTime)
+            {
+                player.AddPush(dir * speed);
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        IEnumerator GetFlamethrower()
+        {
+            player.Teleport(new Vector3(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow: {swallower.TargetBlockedReason ?? "no target"}");
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(flamethrower, swallower.Held);
+        }
+
+        [UnityTest]
+        public IEnumerator StartsTrappedInTheTankWithAHint()
+        {
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(-6.5f, player.transform.position.x, 0.3f, "starts in the tank");
+            StringAssert.Contains("glass tank", SwallowHUD.Instance.CurrentHint ?? "", "tank hint is shown");
+            yield return Hold(Vector3.right, 1.5f);
+            Assert.Less(player.transform.position.x, -5.3f, "glass walls keep the alien in");
+            Assert.IsFalse(tank.IsBroken);
+        }
+
+        [UnityTest]
+        public IEnumerator NormalLandingDoesNotCrackTheGlass()
+        {
+            yield return new WaitForSeconds(0.3f);
+            player.Meter.SetValue(50f);
+            player.RequestJump();
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(0, tank.Hits);
+        }
+
+        [UnityTest]
+        public IEnumerator TwoHeavyLandingsBreakTheTank()
+        {
+            yield return new WaitForSeconds(0.3f);
+            player.Meter.SetValue(80f);
+            player.RequestJump();
+            yield return new WaitForSeconds(1.2f);
+            Assert.AreEqual(1, tank.Hits, "first heavy landing cracks");
+            Assert.IsFalse(tank.IsBroken);
+            player.RequestJump();
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsTrue(tank.IsBroken, "second heavy landing shatters");
+            player.Meter.SetValue(50f);
+            yield return Hold(Vector3.right, 1.5f);
+            Assert.Greater(player.transform.position.x, -4.5f, "the alien walks out");
+        }
+
+        [UnityTest]
+        public IEnumerator ShelfIsReachableOnlyWhenLight()
+        {
+            tank.Break();
+            ParkGuard();
+            var start = new Vector3(-1f, 0.8f, 3.2f);
+
+            player.Meter.SetValue(50f);
+            player.Teleport(start, Quaternion.identity);
+            yield return new WaitForSeconds(0.3f);
+            player.RequestJump();
+            yield return Hold(Vector3.forward, 2.0f, 3f);
+            Assert.Less(player.transform.position.y, 1.2f, "normal jump can't reach the shelf");
+
+            player.Meter.SetValue(5f);
+            player.Teleport(start, Quaternion.identity);
+            yield return new WaitForSeconds(0.3f);
+            player.RequestJump();
+            yield return Hold(Vector3.forward, 2.5f, 3f);
+            Assert.Greater(player.transform.position.y, 3.1f, "light jump lands on the shelf");
+        }
+
+        [UnityTest]
+        public IEnumerator PromptsShowEThenF_AndFireToggles()
+        {
+            ParkGuard();
+            player.Teleport(new Vector3(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            StringAssert.Contains("E  Swallow Flamethrower", SwallowHUD.Instance.CurrentPrompt);
+
+            Assert.IsTrue(swallower.TrySwallowTarget());
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsNotNull(powers.Current, "flamethrower gives a power");
+            Assert.AreEqual(PowerType.Flamethrower, powers.Current.Type);
+            Assert.IsFalse(powers.Current.IsOn, "starts off");
+            StringAssert.Contains("F  Fire ON", SwallowHUD.Instance.CurrentPrompt);
+
+            Assert.IsTrue(powers.Toggle(), "F turns fire on");
+            yield return null;
+            StringAssert.Contains("F  Fire OFF", SwallowHUD.Instance.CurrentPrompt);
+            Assert.IsFalse(powers.Toggle(), "F turns fire off");
+
+            powers.Toggle();
+            swallower.Spit();
+            yield return null;
+            Assert.IsNull(powers.Current, "no power once spat out");
+        }
+
+        [UnityTest]
+        public IEnumerator FireMeltsLockBitByBitThenDoorOpensAndLeadsOn()
+        {
+            tank.Break();
+            ParkGuard();
+            yield return GetFlamethrower();
+
+            player.Teleport(new Vector3(8.4f, 0.8f, 0f), Quaternion.Euler(0f, 90f, 0f)); // standing in the exit
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual("Room_01", UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, "exit stays shut while the door is locked");
+
+            player.Teleport(MeltSpot, Quaternion.Euler(0f, 90f, 0f));
+            powers.Toggle();
+            yield return new WaitForSeconds(2f);
+            powers.Toggle();
+            float afterBurst = lockPart.Progress;
+            Debug.Log($"Lock after 2s of fire: {afterBurst:P0}");
+            Assert.That(afterBurst, Is.InRange(0.1f, 0.3f), "2s of fire melts only part of the lock");
+            StringAssert.Contains("Lock melted:", SwallowHUD.Instance.CurrentPrompt);
+
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(afterBurst, lockPart.Progress, 0.001f, "progress is kept between bursts");
+            Assert.IsFalse(door.IsOpen);
+
+            powers.Toggle();
+            yield return new WaitForSeconds(10.5f);
+            Assert.IsTrue(lockPart.IsMelted, "lock fully melted");
+            Assert.IsTrue(door.IsOpen, "door opens");
+            yield return RoomTestUtil.WaitForScene("Room_02");
+        }
+
+        [UnityTest]
+        public IEnumerator GuardPatrolLeavesWindowsToMelt_AndAHidingSpot()
+        {
+            tank.Break();
+            player.Teleport(HideSpot, Quaternion.identity);
+            float seen = 0f, longestUnseen = 0f, currentUnseen = 0f;
+            for (float t = 0f; t < 18f; t += Time.deltaTime)
+            {
+                Assert.IsFalse(LossHandler.Instance.IsRunning, "caught at the hiding spot");
+                if (guard.CanSee(MeltSpot)) { seen += Time.deltaTime; currentUnseen = 0f; }
+                else { currentUnseen += Time.deltaTime; longestUnseen = Mathf.Max(longestUnseen, currentUnseen); }
+                yield return null;
+            }
+            Debug.Log($"Melt spot: watched {seen:0.0}s of 18s, longest safe window {longestUnseen:0.0}s");
+            Assert.Greater(seen, 1f, "the guard does watch the door part of the time");
+            Assert.Greater(longestUnseen, 2f, "there are safe windows of 2s+ to melt a bit");
+            Assert.Less(longestUnseen, 12f, "no single window is long enough to melt the whole lock (12s)");
+        }
+    }
+}

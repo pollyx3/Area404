@@ -12,11 +12,14 @@ namespace Area404
     {
         [SerializeField] string displayName = "Object";
         [SerializeField] SwallowKind kind = SwallowKind.Object;
+        [Tooltip("The power this object gives while it's in the belly.")]
+        [SerializeField] PowerType power = PowerType.None;
         [Tooltip("For guards: the player must be at least this many degrees away from where the guard is facing.")]
         [SerializeField, Range(90f, 180f)] float behindAngle = 100f;
 
         public SwallowKind Kind => kind;
         public string DisplayName => displayName;
+        public PowerType Power => power;
 
         /// <summary>The guard type carried by a swallowed guard or body (for immunity in stage 5).</summary>
         public GuardType GuardType

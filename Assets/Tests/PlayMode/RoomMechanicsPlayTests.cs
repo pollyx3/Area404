@@ -6,10 +6,13 @@ using UnityEngine.TestTools;
 
 namespace Area404.Tests
 {
-    /// <summary>Stage 2: each environment mechanic reacts to the right gravity state, plus rooms and checkpoints.</summary>
+    /// <summary>Stage 2: each environment mechanic reacts to the right gravity state, plus rooms and checkpoints.
+    /// The gravity puzzle room is Room_02 (Room_01 is the tank / flamethrower room).</summary>
     public class RoomMechanicsPlayTests
     {
-        static readonly Vector3 Room01Spawn = new Vector3(-7f, 0.8f, -2.5f);
+        const string Puzzle = "Room_02";
+        static readonly Vector3 Room01Spawn = new Vector3(-6.5f, 1.1f, 0f);   // inside the glass tank
+        static readonly Vector3 Room03Spawn = new Vector3(-7.5f, 0.8f, -3.5f);
 
         [UnityTest]
         public IEnumerator ExitPadLoadsNextRoomAtItsSpawn()
@@ -25,7 +28,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator WindPushesNormalButNotHeavy()
         {
-            yield return RoomTestUtil.LoadRoom("Room_01");
+            yield return RoomTestUtil.LoadRoom(Puzzle);
             var player = RoomTestUtil.Player;
             var start = new Vector3(-3.25f, 0.8f, 0f);
 
@@ -47,7 +50,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator WeakFloorBreaksOnlyOnHeavyLandingAndPlateOpensDoor()
         {
-            yield return RoomTestUtil.LoadRoom("Room_01");
+            yield return RoomTestUtil.LoadRoom(Puzzle);
             var player = RoomTestUtil.Player;
             var weak = Object.FindAnyObjectByType<WeakFloor>();
             var plate = Object.FindAnyObjectByType<PressurePlate>();
@@ -72,7 +75,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator PlateIgnoresNormalGravity()
         {
-            yield return RoomTestUtil.LoadRoom("Room_01");
+            yield return RoomTestUtil.LoadRoom(Puzzle);
             var player = RoomTestUtil.Player;
             Object.FindAnyObjectByType<WeakFloor>().Break();
             player.Meter.SetValue(50f);
@@ -83,12 +86,12 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator VentLeadsToRoom02()
+        public IEnumerator VentLeadsToRoom03()
         {
-            yield return RoomTestUtil.LoadRoom("Room_01");
+            yield return RoomTestUtil.LoadRoom(Puzzle);
             RoomTestUtil.Player.Teleport(new Vector3(7f, 3.3f, 4.6f), Quaternion.identity);
-            yield return RoomTestUtil.WaitForScene("Room_02");
-            Assert.AreEqual(-4f, RoomTestUtil.Player.transform.position.x, 0.3f, "arrives at the vent spawn");
+            yield return RoomTestUtil.WaitForScene("Room_03");
+            Assert.AreEqual(Room03Spawn.x, RoomTestUtil.Player.transform.position.x, 0.3f, "arrives at Room_03's spawn");
         }
 
         [UnityTest]
@@ -96,8 +99,8 @@ namespace Area404.Tests
         {
             yield return RoomTestUtil.LoadRoom("Room_01");
             Assert.AreEqual("Room_01", GameManager.Instance.CheckpointScene);
-            GameManager.Instance.GoToRoom("Room_02", "fromVent");
-            yield return RoomTestUtil.WaitForScene("Room_02");
+            GameManager.Instance.GoToRoom(Puzzle, null);
+            yield return RoomTestUtil.WaitForScene(Puzzle);
 
             var player = RoomTestUtil.Player;
             player.Meter.SetValue(100f);
@@ -112,11 +115,11 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator ReloadingRoomResetsBrokenFloor()
         {
-            yield return RoomTestUtil.LoadRoom("Room_01");
+            yield return RoomTestUtil.LoadRoom(Puzzle);
             Object.FindAnyObjectByType<WeakFloor>().Break();
             GameManager.Instance.ReturnToCheckpoint();
             yield return new WaitForSeconds(0.5f);
-            Assert.AreEqual("Room_01", SceneManager.GetActiveScene().name);
+            Assert.AreEqual(Puzzle, SceneManager.GetActiveScene().name);
             Assert.IsFalse(Object.FindAnyObjectByType<WeakFloor>().IsBroken);
         }
     }
