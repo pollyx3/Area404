@@ -106,6 +106,16 @@ namespace Area404
                 Debug.Log($"[Area404] {name} caught the player at {toPlayer.magnitude:0.0}m");
                 if (toPlayer.sqrMagnitude > 0.001f) PlaceAt(transform.position, Quaternion.LookRotation(toPlayer));
                 loss.Lose("CAUGHT!", "Back to checkpoint");
+                return;
+            }
+
+            // Spot unconscious guards lying in view (stage 5 turns this into the alert).
+            var bodies = UnconsciousBody.All;
+            for (int i = bodies.Count - 1; i >= 0; i--)
+            {
+                var b = bodies[i];
+                if (b == null || b.IsDiscovered || b.gameObject == gameObject) continue;
+                if (CanSee(b.Center)) b.MarkDiscovered(this);
             }
         }
 

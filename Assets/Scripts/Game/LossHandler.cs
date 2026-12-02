@@ -50,6 +50,9 @@ namespace Area404
             yield return new WaitForSecondsRealtime(freezeSeconds);
             Time.timeScale = 1f;
             meter.ResetToNormal();
+            // The checkpoint room reloads with its originals, so whatever was swallowed is gone.
+            var swallower = meter != null ? meter.GetComponent<Swallower>() : null;
+            if (swallower != null) swallower.ClearBelly();
             if (gameManager != null) gameManager.ReturnToCheckpoint();
             if (message != null) message.gameObject.SetActive(false);
             // Stay "running" until the checkpoint room has loaded, so no guard re-catches during the swap.

@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8711238767644379116}
   - component: {fileID: 533039680198430903}
   - component: {fileID: 693100358977987746}
+  - component: {fileID: 335729874206132037}
   m_Layer: 8
   m_Name: Guard_Slow
   m_TagString: Untagged
@@ -106,6 +107,21 @@ MonoBehaviour:
   obstacleMask:
     serializedVersion: 2
     m_Bits: 68
+--- !u!114 &335729874206132037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 144518837479936041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 126e4d3b752ce3f4baea865c5667a8c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Area404::Area404.Swallowable
+  displayName: Slow guard
+  kind: 1
+  behindAngle: 100
 --- !u!1 &1782604768474370527
 GameObject:
   m_ObjectHideFlags: 0

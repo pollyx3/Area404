@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 4498954024069569768}
   - component: {fileID: 6576940141676673144}
   - component: {fileID: 3492851177514393368}
+  - component: {fileID: 2891665783056009733}
   m_Layer: 8
   m_Name: Guard_Fast
   m_TagString: Untagged
@@ -106,6 +107,21 @@ MonoBehaviour:
   obstacleMask:
     serializedVersion: 2
     m_Bits: 68
+--- !u!114 &2891665783056009733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2873811247326785154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 126e4d3b752ce3f4baea865c5667a8c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Area404::Area404.Swallowable
+  displayName: Fast guard
+  kind: 1
+  behindAngle: 100
 --- !u!1 &3304564896915957624
 GameObject:
   m_ObjectHideFlags: 0
