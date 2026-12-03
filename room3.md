@@ -17,7 +17,8 @@ hiding the body, and keys.
   - Red key: walks back and forth along the front of the room.
   - Green key: walks back and forth across the middle, front to back.
   - Blue key: walks a rectangle on the right side.
-- **The door.** In the back wall on the right, with a blue keyhole next to it. Behind it is the way to Room 4.
+- **The door.** In the back wall on the right, with a gray lock next to it. The lock takes the blue key, but
+  it doesn't show that until you try a key. Behind it is the way to Room 4.
 - All 4 guards are the same type (the slow guard: long sight, slow walk).
 
 ## Rules
@@ -32,33 +33,39 @@ hiding the body, and keys.
   message) and the guards go into alert mode until the player leaves the room:
   - they keep their patrol,
   - they walk 50% faster,
-  - every second, each guard has a 10% chance to turn around (180 degrees), look behind it for
-    2 seconds, then turn back.
-- **Keys.** The swallowed guard's key comes along in the belly. Next to the door the screen shows either
-  "F  Unlock door" (blue key in the belly) or "Door: needs the blue key". F with the wrong key, or with
-  no key, shows a message and does nothing.
+  - halfway along every leg of its patrol, each guard stops, turns 90 degrees to look to the side
+    (right on one leg, left on the next) for 2 seconds, then turns back and walks on. It's always
+    at the same spots, so the player can learn the pattern.
+- **Keys.** The swallowed guard's key comes along in the belly. Next to the door the screen shows
+  "F  Try the <color> key" (a key in the belly) or "Door: locked. You need a guard's key".
+  - The lock is gray, so it doesn't give away which key it takes.
+  - F with the wrong key does nothing, but the lock lights up in the color of the right key for
+    1 second, then goes back to gray.
+  - F with no key shows a message and does nothing.
 
 ## Walkthrough
 1. Wait behind the pillar until the pen guard walks out of the doorway, follow it, and press E behind it.
 2. Walk out disguised. The other guards ignore you.
 3. Spit the pen guard out (Q) where no guard will see the body. Behind pillar 4, by the left wall, is a safe spot.
-4. As the alien again, sneak up behind the blue-key guard and swallow it (E). Now you're disguised again.
+4. If you don't know which key the lock takes yet: try the key you have (F at the lock) and watch the
+   lock flash blue. Then, as the alien again, sneak up behind the blue-key guard and swallow it (E). Now you're disguised again.
    (You can also swallow the blue-key guard while still disguised. The pen guard then lands right
    there as a body, which may set off the alarm.)
-5. Stand next to the door and press F. It opens. Walk through to Room 4.
+5. Stand next to the door and press F. It opens (and the lock stays blue). Walk through to Room 4.
 
 ## Hints on screen
 - In the pen (until the pen guard is swallowed): "You're locked in with a guard. Hide behind the pillar.
   When it walks away from you, sneak up behind it and press E to swallow it."
 - Just outside the pen doorway: "A guard in your belly is a disguise: the other guards think you're one of
-  them. The door takes the BLUE key. Spit this guard out (Q) where nobody will see the body, then
-  swallow the blue-key guard (E)."
+  them. The door takes one of the guards' keys. Try a key on the lock (F) to see which color it takes.
+  Spit a guard out (Q) where nobody will see the body."
 
 ## Tuning (in the Inspector)
 - Pen size, doorway and wall heights: PenEastX, PenSouthZ, DoorwayHeight, GuardInX and GuardOutX (how far the
   pen guard walks in and out), PenWallHeight and GlassHeight (the top of the invisible walls) at the top of AgentScripts/BuildRoom03.cs; re-run the builder after changing them.
-- Alarm object, Guard Alert component: speed multiplier, look-back chance, check interval and duration,
+- Alarm object, Guard Alert component: speed multiplier, side-look angle (90), alternate sides, side-look seconds,
   and a view-range multiplier (1 = unchanged; the GDD says alert should also widen the view).
 - Each guard: Guard (patrol points), Guard Key (key name and color).
-- Keyhole_Blue, Keyhole component: which key it takes, and how close you must stand.
+- Keyhole_Blue, Keyhole component: which key it takes, its key color, its gray locked color, how long
+  a wrong key reveals the color (1 s), and how close you must stand.
 - The Hint_* objects: hint text.

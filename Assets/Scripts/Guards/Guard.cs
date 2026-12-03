@@ -26,14 +26,18 @@ namespace Area404
         int step = 1;
         float waitUntil = -1f;
         bool restoreInterpolation;
-        float nextLookBackRoll;
         float lookBackUntil = -1f;
         Quaternion lookBackRotation;
+        Vector3 legStart;
+        bool sideLookDone;
+        int legCount;
 
         public GuardType Type => type;
         public float ViewRange => type != null ? type.viewRange * AlertViewMultiplier : 0f;
-        /// <summary>True while the guard is turned around looking behind it (alert mode).</summary>
+        /// <summary>True while the guard has stopped to look somewhere else (alert side look, or a look back).</summary>
         public bool IsLookingBack => Time.time < lookBackUntil;
+        /// <summary>How many side looks this guard has done (alert mode).</summary>
+        public int SideLooks { get; private set; }
 
         static float AlertViewMultiplier => GuardAlert.Current != null ? GuardAlert.Current.ViewRangeMultiplier : 1f;
         public float HalfAngle => type != null ? type.viewAngle * 0.5f : 0f;
@@ -44,6 +48,7 @@ namespace Area404
             body = GetComponent<Rigidbody>();
             body.isKinematic = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
+            legStart = transform.position;
         }
 
         /// <summary>Replace the patrol (empty = stand still). Used by tests and later by alert mode.</summary>
@@ -53,6 +58,8 @@ namespace Area404
             index = 0;
             step = 1;
             waitUntil = -1f;
+            legStart = body != null ? body.position : transform.position;
+            sideLookDone = false;
         }
 
         public void PlaceAt(Vector3 feetPosition, Quaternion rotation)
@@ -92,40 +99,55 @@ namespace Area404
             Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
             body.MoveRotation(rot);
             if (Quaternion.Angle(rot, look) < 3f)
+            {
                 body.MovePosition(Vector3.MoveTowards(body.position, target, MoveSpeed * Time.fixedDeltaTime));
+                MaybeSideLook(target);
+            }
         }
 
         float MoveSpeed => type.moveSpeed * (GuardAlert.Current != null ? GuardAlert.Current.SpeedMultiplier : 1f);
 
-        /// <summary>
-        /// Alert mode: now and then the guard stops, turns around and looks behind it for a while,
-        /// then turns back to its patrol. Returns true while it is looking back (no walking).
-        /// </summary>
+        /// <summary>While looking somewhere else (side look or look back) the guard turns and doesn't walk.</summary>
         bool UpdateLookBack()
         {
-            var alert = GuardAlert.Current;
-            if (IsLookingBack)
-            {
-                body.MoveRotation(Quaternion.RotateTowards(body.rotation, lookBackRotation, type.turnSpeed * Time.fixedDeltaTime));
-                return true;
-            }
-            if (alert == null || !alert.IsActive) return false;
-            if (Time.time < nextLookBackRoll) return false;
-            nextLookBackRoll = Time.time + alert.LookBackCheckSeconds;
-            if (Random.value >= alert.LookBackChance) return false;
-            LookBack(alert.LookBackSeconds);
+            if (!IsLookingBack) return false;
+            body.MoveRotation(Quaternion.RotateTowards(body.rotation, lookBackRotation, type.turnSpeed * Time.fixedDeltaTime));
             return true;
         }
 
-        /// <summary>Turn around (180 degrees) and look behind for some seconds. Used by alert mode and tests.</summary>
-        public void LookBack(float seconds)
+        /// <summary>
+        /// Alert mode: halfway along each leg of the patrol, stop and look to the side (90 degrees by
+        /// default, alternating right and left), then turn back and walk on. Same spots every time.
+        /// </summary>
+        void MaybeSideLook(Vector3 target)
         {
-            lookBackRotation = Quaternion.Euler(0f, body.rotation.eulerAngles.y + 180f, 0f);
+            var alert = GuardAlert.Current;
+            if (sideLookDone || alert == null || !alert.IsActive) return;
+            Vector3 leg = target - legStart, left = target - body.position;
+            leg.y = 0f; left.y = 0f;
+            if (leg.sqrMagnitude < 1f || left.sqrMagnitude > leg.sqrMagnitude * 0.25f) return; // not halfway yet
+            sideLookDone = true;
+            float angle = alert.SideLookAngle;
+            if (alert.AlternateSides && legCount % 2 == 1) angle = -angle;
+            SideLooks++;
+            LookAround(angle, alert.SideLookSeconds);
+        }
+
+        /// <summary>Turn around (180 degrees) and look behind for some seconds. Used by alert mode and tests.</summary>
+        public void LookBack(float seconds) => LookAround(180f, seconds);
+
+        /// <summary>Stop, turn by `degrees` (positive = right) and look that way for some seconds.</summary>
+        public void LookAround(float degrees, float seconds)
+        {
+            lookBackRotation = Quaternion.Euler(0f, body.rotation.eulerAngles.y + degrees, 0f);
             lookBackUntil = Time.time + seconds;
         }
 
         void NextPoint()
         {
+            legStart = body.position;
+            sideLookDone = false;
+            legCount++;
             if (patrolPoints.Length < 2) return;
             if (!pingPong) { index = (index + 1) % patrolPoints.Length; return; }
             if (index + step < 0 || index + step >= patrolPoints.Length) step = -step;

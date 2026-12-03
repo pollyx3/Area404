@@ -213,7 +213,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator LookBack_TurnsAroundFor2Seconds_ThenBack()
         {
-            ParkAll(); // no alert here, so no random look-backs interfere
+            ParkAll(); // no alert here, so no side looks interfere
             green.SetPatrol(null);
             green.PlaceAt(new Vector3(0f, 0f, 0f), Quaternion.Euler(0f, 0f, 0f));
             yield return new WaitForFixedUpdate();
@@ -226,20 +226,38 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator Alert_GuardsSometimesLookBackOnTheirOwn()
+        public IEnumerator Alert_GuardsStopHalfwayAndLook90DegreesToTheSide_SameSpotEveryTime()
         {
             ParkAll();
-            foreach (var g in new[] { red, green, blue })
-                g.SetPatrol(new[] { g.transform.position + Vector3.left * 1.5f, g.transform.position });
+            Vector3 a = new Vector3(-2f, 0f, 1f), b = new Vector3(6f, 0f, 1f);
+            green.PlaceAt(a, Quaternion.Euler(0f, 90f, 0f));
+            green.SetPatrol(new[] { b, a });
             alert.Raise();
-            bool lookedBack = false;
-            // 3 guards x 1 roll per second x 10% over 20s: missing every roll is ~2 in 10,000.
-            for (float t = 0f; t < 20f && !lookedBack; t += Time.deltaTime)
+            var stops = new System.Collections.Generic.List<(float x, float turn)>();
+            bool wasLooking = false;
+            float maxTurn = 0f, stopX = 0f;
+            for (float t = 0f; t < 35f && stops.Count < 3; t += Time.deltaTime)
             {
-                lookedBack = red.IsLookingBack || green.IsLookingBack || blue.IsLookingBack;
+                bool looking = green.IsLookingBack;
+                if (looking && !wasLooking) { stopX = green.transform.position.x; maxTurn = 0f; }
+                if (looking)
+                {
+                    // Signed turn away from the walking direction (along x).
+                    float walkYaw = stops.Count % 2 == 0 ? 90f : 270f;
+                    maxTurn = Mathf.Max(maxTurn, Mathf.Abs(Mathf.DeltaAngle(walkYaw, green.transform.eulerAngles.y)));
+                }
+                if (!looking && wasLooking) stops.Add((stopX, maxTurn));
+                wasLooking = looking;
                 yield return null;
             }
-            Assert.IsTrue(lookedBack, "no guard ever looked back during the alert");
+            Debug.Log("Side looks: " + string.Join(", ", stops.Select(s => $"x {s.x:0.0} turn {s.turn:0}")));
+            Assert.GreaterOrEqual(stops.Count, 3, "a side look on every leg");
+            foreach (var stop in stops)
+            {
+                Assert.AreEqual(2f, stop.x, 0.4f, "stops halfway along the leg, every time");
+                Assert.AreEqual(90f, stop.turn, 6f, "turns 90 degrees to the side (not 180)");
+            }
+            Assert.AreEqual(3, green.SideLooks);
         }
 
         IEnumerator MeasureSpeed(Guard g, System.Action<float> result)
@@ -262,14 +280,20 @@ namespace Area404.Tests
             player.Teleport(atDoor, Quaternion.identity);
             yield return new WaitForSeconds(0.2f);
             Assert.IsTrue(keyhole.InRange(player.transform.position));
-            Assert.AreEqual("Door: needs the blue key", keyhole.Prompt(swallower));
+            Assert.IsFalse(keyhole.ShowsKeyColor, "the lock is gray: it doesn't give away its key");
+            Assert.AreEqual("F  Try the red key", keyhole.Prompt(swallower));
             Assert.IsFalse(keyhole.TryUse(swallower), "the red key doesn't fit");
             Assert.IsFalse(keyhole.Door.IsOpen);
+            Assert.IsTrue(keyhole.ShowsKeyColor, "a wrong key: the lock flashes the color it takes");
+            yield return new WaitForSeconds(0.7f);
+            Assert.IsTrue(keyhole.ShowsKeyColor, "for a second");
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(keyhole.ShowsKeyColor, "then back to gray");
 
             yield return SwallowFromBehind(blue); // spits the red-key guard out
             player.Teleport(atDoor, Quaternion.identity);
             yield return new WaitForSeconds(0.2f);
-            Assert.AreEqual("F  Unlock door", keyhole.Prompt(swallower));
+            Assert.AreEqual("F  Try the blue key", keyhole.Prompt(swallower));
             Assert.IsTrue(keyhole.TryUse(swallower));
             yield return new WaitForSeconds(0.8f);
             Assert.IsTrue(keyhole.Door.IsOpen);

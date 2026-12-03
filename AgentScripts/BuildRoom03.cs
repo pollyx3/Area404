@@ -151,7 +151,7 @@ public static class BuildRoom03
             "You're locked in with a guard. Hide behind the pillar.\nWhen it walks away from you, sneak up behind it and press E to swallow it.",
             penGuard.GetComponent<Swallowable>());
         Hint("Hint_Disguise", new Vector3(-0.7f, 1.5f, 3.7f), new Vector3(4f, 3f, 5f),
-            "A guard in your belly is a disguise: the other guards think you're one of them.\nThe door takes the BLUE key. Spit this guard out (Q) where nobody will see the body, then swallow the blue-key guard (E).",
+            "A guard in your belly is a disguise: the other guards think you're one of them.\nThe door takes one of the guards' keys. Try a key on the lock (F) to see which color it takes. Spit a guard out (Q) where nobody will see the body.",
             null);
 
         EditorSceneManager.MarkSceneDirty(scene);
