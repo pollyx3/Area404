@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 namespace Area404.Tests
 {
     /// <summary>
-    /// Room_03 "Guard Room" (room3.md): spawn in a glass pen whose only exit is a corridor a guard
+    /// Room_03 "Guard Room" (room3.md): spawn in a pen whose only exit is a doorway a guard
     /// paces in; swallow it from behind to look like a guard; spit it where nobody sees the body;
     /// swallow the blue-key guard and press F at the door. A found body puts the guards on alert.
     /// </summary>
@@ -100,11 +100,12 @@ namespace Area404.Tests
                 Assert.IsFalse(Caught, "caught while waiting at the spawn");
                 minX = Mathf.Min(minX, pen.transform.position.x);
                 maxX = Mathf.Max(maxX, pen.transform.position.x);
-                Assert.AreEqual(3.7f, pen.transform.position.z, 0.05f, "the pen guard stays in the corridor");
+                Assert.AreEqual(3.7f, pen.transform.position.z, 0.05f, "the pen guard walks straight out of the doorway and back");
                 yield return null;
             }
-            Assert.Less(minX, -6.5f, "walks to the pen end of the corridor");
-            Assert.Greater(maxX, -4.3f, "walks to the room end of the corridor");
+            Assert.Less(minX, -7.3f, "walks into the pen");
+            Assert.Greater(maxX, -4.8f, "walks out through the doorway");
+            Assert.Less(maxX, -4.3f, "but not far: it still plugs the doorway");
         }
 
         [UnityTest]
@@ -112,7 +113,7 @@ namespace Area404.Tests
         {
             ParkAll();
             player.Meter.SetValue(5f); // lightest
-            // Toward the glass walls; the corridor (east) has its own test with the guard in it.
+            // Toward the pen walls; the doorway (east) has its own test with the guard in it.
             foreach (var dir in new[] { Vector3.back, new Vector3(1f, 0f, -1f).normalized, new Vector3(1f, 0f, 1f).normalized })
             {
                 player.Teleport(PenPillar + new Vector3(0f, 3.2f, 0f), Quaternion.identity); // on top of the pillar
@@ -123,19 +124,21 @@ namespace Area404.Tests
                     yield return new WaitForFixedUpdate();
                 }
                 Vector3 p = player.transform.position;
-                bool inPen = p.x < -6.6f && p.z > 0.4f;
+                bool inPen = p.x < -5.0f && p.z > -1.4f;
                 Assert.IsTrue(inPen, $"escaped the pen going {dir}: ended at {p}");
-                Assert.Less(p.y, 5.5f, "never got on top of the glass");
+                Assert.Less(p.y, 5.5f, "never got on top of the walls");
             }
         }
 
         [UnityTest]
-        public IEnumerator CorridorIsBlockedByThePenGuard_NoSqueezingOrJumpingPast()
+        public IEnumerator DoorwayIsBlockedByThePenGuard_NoSqueezingOrJumpingPast()
         {
             ParkAll();
-            pen.PlaceAt(new Vector3(-5f, 0f, 3.7f), Quaternion.Euler(0f, 90f, 0f)); // in the corridor, back to the pen
+            // In the doorway, and at the farthest point of its walk out: it plugs the doorway either way.
+            foreach (float guardX in new[] { -5.2f, -4.6f })
             foreach (float gravity in new[] { 50f, 5f })
             {
+                pen.PlaceAt(new Vector3(guardX, 0f, 3.7f), Quaternion.Euler(0f, 90f, 0f)); // back to the pen
                 player.Meter.SetValue(gravity);
                 // From the pen floor, and from the top of the hiding pillar.
                 foreach (var start in new[] { new Vector3(-7.6f, 0.8f, 3.7f), PenPillar + new Vector3(0f, 3.2f, 0f) })
@@ -148,7 +151,7 @@ namespace Area404.Tests
                         yield return new WaitForFixedUpdate();
                     }
                     Vector3 p = player.transform.position;
-                    Assert.Less(p.x, pen.transform.position.x - 0.5f, $"got past the guard (gravity {gravity}, from {start}): {p}");
+                    Assert.Less(p.x, pen.transform.position.x - 0.5f, $"got past the guard at x {guardX} (gravity {gravity}, from {start}): {p}");
                 }
             }
         }
@@ -160,7 +163,7 @@ namespace Area404.Tests
             float end = Time.time + 25f;
             while (!(pen.transform.forward.x > 0.95f && pen.transform.position.x > -6.4f && pen.transform.position.x < -5f) && Time.time < end)
                 yield return null;
-            Assert.Less(Time.time, end, "the pen guard never walked out along the corridor");
+            Assert.Less(Time.time, end, "the pen guard never walked out of the doorway");
             yield return SwallowFromBehind(pen);
             Assert.IsTrue(disguise.IsDisguised);
             Assert.IsFalse(Caught);

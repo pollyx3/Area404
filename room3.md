@@ -4,14 +4,15 @@ In this room the player learns the mechanics of swallowing a guard: the disguise
 hiding the body, and keys.
 
 ## Layout
-- **The pen.** The player spawns in a glass enclosure in the back-left corner and can't get out of it,
-  not even by jumping at light gravity, or from the top of the pillar inside it. The glass walls are 6 m
-  tall. The checkpoint is at the spawn.
-- **The pen guard.** The pen's only exit is a 1 m wide glass corridor with a glass roof. A guard walks back
-  and forth inside the corridor, between the pen end and the room end. Its body fills the corridor, and
-  the roof stops the player from jumping over it, so the player can't pass without being caught.
+- **The pen.** The player spawns in an enclosure in the back-left corner (about 7.4 x 8.6 m) and can't get
+  out of it, not even by jumping at light gravity, or from the top of the pillar inside it. Its walls are
+  low 1.2 m walls (so the player is easy to see), with invisible walls above them up to 6 m. The checkpoint is at the spawn.
+- **The pen guard.** The pen's only exit is a 1 m wide doorway in its right wall (an invisible lintel at 2.5 m). A guard walks
+  back and forth from inside the pen (about 2.4 m in) out through the doorway, stopping just past it. Even at
+  its farthest point its body still plugs the doorway, and the invisible wall above the doorway stops the
+  player from jumping over it.
 - **The hiding pillar.** The player spawns behind a pillar inside the pen, out of the pen guard's sight.
-  When the guard walks away (out along the corridor), the player can sneak up behind it.
+  When the guard walks away (toward the doorway), the player can sneak up behind it.
 - **The main room.** 4 pillars to hide behind, and 3 guards with keys:
   - Red key: walks back and forth along the front of the room.
   - Green key: walks back and forth across the middle, front to back.
@@ -38,7 +39,7 @@ hiding the body, and keys.
   no key, shows a message and does nothing.
 
 ## Walkthrough
-1. Wait behind the pillar until the pen guard walks out along the corridor, follow it, and press E behind it.
+1. Wait behind the pillar until the pen guard walks out of the doorway, follow it, and press E behind it.
 2. Walk out disguised. The other guards ignore you.
 3. Spit the pen guard out (Q) where no guard will see the body. Behind pillar 4, by the left wall, is a safe spot.
 4. As the alien again, sneak up behind the blue-key guard and swallow it (E). Now you're disguised again.
@@ -49,11 +50,13 @@ hiding the body, and keys.
 ## Hints on screen
 - In the pen (until the pen guard is swallowed): "You're locked in with a guard. Hide behind the pillar.
   When it walks away from you, sneak up behind it and press E to swallow it."
-- Just outside the corridor: "A guard in your belly is a disguise: the other guards think you're one of
+- Just outside the pen doorway: "A guard in your belly is a disguise: the other guards think you're one of
   them. The door takes the BLUE key. Spit this guard out (Q) where nobody will see the body, then
   swallow the blue-key guard (E)."
 
 ## Tuning (in the Inspector)
+- Pen size, doorway and wall heights: PenEastX, PenSouthZ, DoorwayHeight, GuardInX and GuardOutX (how far the
+  pen guard walks in and out), PenWallHeight and GlassHeight (the top of the invisible walls) at the top of AgentScripts/BuildRoom03.cs; re-run the builder after changing them.
 - Alarm object, Guard Alert component: speed multiplier, look-back chance, check interval and duration,
   and a view-range multiplier (1 = unchanged; the GDD says alert should also widen the view).
 - Each guard: Guard (patrol points), Guard Key (key name and color).

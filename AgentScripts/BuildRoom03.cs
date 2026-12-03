@@ -15,8 +15,13 @@ public static class BuildRoom03
     const string Mats = "Assets/Art/Materials/";
     const int Ground = 6, IgnoreRaycast = 2, GuardLayer = 8;
 
-    // Pen (spawn enclosure) in the back-left corner; its only way out is a 1m corridor.
-    const float PenEastX = -6.8f, CorridorZ = 3.7f, CorridorHalf = 0.5f, CorridorEndX = -3.6f, GlassHeight = 6f;
+    // Pen (spawn enclosure) in the back-left corner; its only way out is a 1m doorway in its east wall.
+    // The pen guard paces from inside the pen (GuardInX) out through the doorway, stopping just past it
+    // (GuardOutX) so its body still plugs the doorway: the only way out is to swallow it.
+    // The pen walls are ordinary walls (PenWallHeight tall) with invisible walls above them up to
+    // GlassHeight, so nobody jumps out, even light and from the top of the pillar.
+    const float PenEastX = -5.2f, PenSouthZ = -1.6f, CorridorZ = 3.7f, CorridorHalf = 0.5f, DoorwayHeight = 2.5f,
+        GuardInX = -7.6f, GuardOutX = -4.6f, GlassHeight = 6f, PenWallHeight = 1.2f;
 
     public static string All()
     {
@@ -45,8 +50,7 @@ public static class BuildRoom03
         foreach (var n in new[] { "Wall_Back_Left", "Wall_Back_Right", "Doorway_Dark", "Door_Metal", "Keyhole_Blue" })
         { var t = room.Find(n); if (t != null) Object.DestroyImmediate(t.gameObject); }
 
-        var glass = Mat("Glass");
-        var stone = Mat("Greybox_Platform");
+                var stone = Mat("Greybox_Platform");
         var wallMat = Mat("Greybox_Wall");
 
         // ---------- Back wall with a doorway (x 8..10) ----------
@@ -77,22 +81,25 @@ public static class BuildRoom03
         Set(re, "targetSpawnId", SpawnPoint.DefaultId);
         Set(re, "requiredDoor", doorComp);
 
-        // ---------- Pen: glass walls too tall to jump over, even light and from the pillar ----------
+        // ---------- Pen: ordinary walls, with invisible walls above them up to GlassHeight ----------
         var pen = new GameObject("Pen").transform;
-        float y = GlassHeight / 2f, zLo = CorridorZ - CorridorHalf, zHi = CorridorZ + CorridorHalf;
-        Box("Glass_South", pen, new Vector3((-12.6f + PenEastX + 0.2f) / 2f, y, 0.2f), new Vector3(PenEastX + 0.2f + 12.6f, GlassHeight, 0.4f), glass, Ground, true, true);
-        Box("Glass_East_South", pen, new Vector3(PenEastX, y, (0f + zLo) / 2f), new Vector3(0.4f, GlassHeight, zLo), glass, Ground, true, true);
-        Box("Glass_East_North", pen, new Vector3(PenEastX, y, (zHi + 7f) / 2f), new Vector3(0.4f, GlassHeight, 7f - zHi), glass, Ground, true, true);
-        float cx = (PenEastX + 0.2f + CorridorEndX) / 2f, cl = CorridorEndX - PenEastX - 0.2f;
-        Box("Corridor_South", pen, new Vector3(cx, y, zLo - 0.2f), new Vector3(cl, GlassHeight, 0.4f), glass, Ground, true, true);
-        Box("Corridor_North", pen, new Vector3(cx, y, zHi + 0.2f), new Vector3(cl, GlassHeight, 0.4f), glass, Ground, true, true);
-        // Glass roof so nobody light-jumps over the guard's head, and glass filling the doorway
-        // above it so nobody jumps from the pen onto the roof.
-        const float roofY = 2.5f, roofT = 0.15f;
-        float roofX0 = PenEastX - 0.2f;
-        Box("Corridor_Roof", pen, new Vector3((roofX0 + CorridorEndX) / 2f, roofY, CorridorZ), new Vector3(CorridorEndX - roofX0, roofT, CorridorHalf * 2f + 0.8f), glass, Ground, true, true);
-        float lintelY0 = roofY - roofT / 2f;
-        Box("Glass_East_AboveDoorway", pen, new Vector3(PenEastX, (lintelY0 + GlassHeight) / 2f, CorridorZ), new Vector3(0.4f, GlassHeight - lintelY0, CorridorHalf * 2f), glass, Ground, true, true);
+        float zLo = CorridorZ - CorridorHalf, zHi = CorridorZ + CorridorHalf;
+        void PenWall(string n, float x, float z, float sx, float sz, float bottom = 0f)
+        {
+            if (bottom < PenWallHeight)
+                Box(n, pen, new Vector3(x, (bottom + PenWallHeight) / 2f, z), new Vector3(sx, PenWallHeight - bottom, sz), wallMat, Ground, true, true);
+            float invBottom = Mathf.Max(bottom, PenWallHeight);
+            var inv = Box(n + "_Invisible", pen, new Vector3(x, (invBottom + GlassHeight) / 2f, z), new Vector3(sx, GlassHeight - invBottom, sz), wallMat, IgnoreRaycast, true, true);
+            Object.DestroyImmediate(inv.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(inv.GetComponent<MeshFilter>());
+        }
+        float southZ = PenSouthZ - 0.2f;
+        PenWall("Wall_Pen_South", (-12.6f + PenEastX + 0.2f) / 2f, PenSouthZ, PenEastX + 0.2f + 12.6f, 0.4f);
+        PenWall("Wall_Pen_East_South", PenEastX, (southZ + zLo) / 2f, 0.4f, zLo - southZ);
+        PenWall("Wall_Pen_East_North", PenEastX, (zHi + 7f) / 2f, 0.4f, 7f - zHi);
+        // Above the doorway (invisible when the walls are lower than the doorway), so nobody jumps
+        // over the guard standing in it.
+        PenWall("Wall_Pen_East_AboveDoorway", PenEastX, CorridorZ, 0.4f, CorridorHalf * 2f, DoorwayHeight);
         Box("Pillar_Hide", pen, new Vector3(-9.6f, 1.1f, CorridorZ), new Vector3(1.2f, 2.2f, 1.2f), stone, Ground, true, true);
 
         // ---------- Cover in the main room ----------
@@ -104,8 +111,8 @@ public static class BuildRoom03
 
         // ---------- Guards (all the same type, so one in the belly fools them all) ----------
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Guard_Slow.prefab");
-        var penGuard = MakeGuard(prefab, "Guard_Pen", new Vector3(-4f, 0f, CorridorZ), 270f,
-            new[] { new Vector3(PenEastX, 0f, CorridorZ), new Vector3(-4f, 0f, CorridorZ) }, true, "Guard", null);
+        var penGuard = MakeGuard(prefab, "Guard_Pen", new Vector3(GuardOutX, 0f, CorridorZ), 270f,
+            new[] { new Vector3(GuardInX, 0f, CorridorZ), new Vector3(GuardOutX, 0f, CorridorZ) }, true, "Guard", null);
         MakeGuard(prefab, "Guard_RedKey", new Vector3(-5f, 0f, -4.5f), 90f,
             new[] { new Vector3(-5f, 0f, -4.5f), new Vector3(5f, 0f, -4.5f) }, true, "Guard (red key)", "red");
         MakeGuard(prefab, "Guard_GreenKey", new Vector3(0f, 0f, -0.5f), 0f,
@@ -140,10 +147,10 @@ public static class BuildRoom03
         Set(ga, "alarmLight", l);
 
         // ---------- Hints ----------
-        Hint("Hint_Pen", new Vector3((-12.6f + PenEastX) / 2f, 1.5f, 3.7f), new Vector3(5.6f, 3f, 6.4f),
+        Hint("Hint_Pen", new Vector3((-12.6f + PenEastX) / 2f, 1.5f, (PenSouthZ + 7f) / 2f), new Vector3(-PenEastX - 12.6f - 0.4f, 3f, 7f - PenSouthZ - 0.4f),
             "You're locked in with a guard. Hide behind the pillar.\nWhen it walks away from you, sneak up behind it and press E to swallow it.",
             penGuard.GetComponent<Swallowable>());
-        Hint("Hint_Disguise", new Vector3(-1.5f, 1.5f, 3.7f), new Vector3(4f, 3f, 5f),
+        Hint("Hint_Disguise", new Vector3(-0.7f, 1.5f, 3.7f), new Vector3(4f, 3f, 5f),
             "A guard in your belly is a disguise: the other guards think you're one of them.\nThe door takes the BLUE key. Spit this guard out (Q) where nobody will see the body, then swallow the blue-key guard (E).",
             null);
 
