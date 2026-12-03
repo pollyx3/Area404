@@ -84,11 +84,7 @@ namespace Area404
             if (held != null) Add($"Q  Spit out {held.DisplayName}");
 
             var power = powers != null ? powers.Current : null;
-            if (power != null)
-            {
-                string name = power.Type == PowerType.Flamethrower ? "Fire" : power.Type.ToString();
-                Add($"F  {name} {(power.IsOn ? "OFF" : "ON")}");
-            }
+            if (power != null) Add($"F  {power.PromptLabel}");
 
             var lockNear = NearestLock();
             if (lockNear != null) Add($"Lock melted: {lockNear.Progress * 100f:0}%");

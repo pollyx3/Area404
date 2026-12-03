@@ -16,7 +16,8 @@ namespace Area404.Tests
             new object[] { "TestRoom", P(0f, 0.8f, 4.4f), Vector3.forward, 5f },  // over the back wall, light
             new object[] { "TestRoom", P(7.4f, 0.8f, 0f), Vector3.right, 5f },    // over the side wall, light
             new object[] { "Room_01", P(-2f, 0.8f, -4.4f), Vector3.back, 50f },   // front wall, normal
-            new object[] { "Room_02", P(6.5f, 0.8f, -4.4f), Vector3.back, 50f },
+            new object[] { "Sandbox_GravityPuzzle", P(6.5f, 0.8f, -4.4f), Vector3.back, 50f },
+            new object[] { "Room_02", new Vector3(0f, 0.8f, -6.2f), Vector3.back, 50f },
         };
 
         [UnityTest]

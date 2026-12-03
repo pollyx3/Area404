@@ -50,6 +50,8 @@ namespace Area404
         bool restoreInterpolation;
 
         public bool IsGrounded { get; private set; }
+        /// <summary>Last time the player was standing on the ground (not reset by jumping).</summary>
+        public float LastTimeOnGround { get; private set; } = -1f;
         public float LastLandingSpeed { get; private set; }
         public GravityMeter Meter => meter;
         public Collider Collider => capsule;
@@ -127,6 +129,7 @@ namespace Area404
             if (IsGrounded)
             {
                 lastGroundedTime = Time.time;
+                LastTimeOnGround = Time.time;
                 if (!wasGrounded)
                 {
                     LastLandingSpeed = Mathf.Max(0f, -velocity.y);

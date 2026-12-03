@@ -9,10 +9,10 @@ using static Area404.Tests.RoomTestUtil;
 namespace Area404.Tests
 {
     /// <summary>Stage 2: each environment mechanic reacts to the right gravity state, plus rooms and checkpoints.
-    /// The gravity puzzle room is Room_02 (Room_01 is the tank / flamethrower room).</summary>
+    /// These mechanics live in Sandbox_GravityPuzzle (the old Room_02), outside the main path.</summary>
     public class RoomMechanicsPlayTests
     {
-        const string Puzzle = "Room_02";
+        const string Puzzle = "Sandbox_GravityPuzzle"; // the old Room_02, kept outside the main path
         static readonly Vector3 Room01Spawn = P(-6.5f, 1.1f, 0f);   // inside the glass tank
         static readonly Vector3 Room03Spawn = P(-7.5f, 0.8f, -3.5f);
 
@@ -97,7 +97,7 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator BlackHoleInRoom02ReturnsToRoom01Checkpoint()
+        public IEnumerator BlackHoleInAnotherRoomReturnsToRoom01Checkpoint()
         {
             yield return RoomTestUtil.LoadRoom("Room_01");
             Assert.AreEqual("Room_01", GameManager.Instance.CheckpointScene);

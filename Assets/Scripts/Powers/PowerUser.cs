@@ -47,10 +47,19 @@ namespace Area404
             if (Time.timeScale > 0f && toggleAction.WasPressedThisFrame()) Toggle();
         }
 
-        /// <summary>Same as pressing F. Returns the new on/off state.</summary>
+        /// <summary>
+        /// Same as pressing F: F is the key for every power. Instant powers (hammer) act;
+        /// the others switch on/off. Returns the new on state, or whether the instant action happened.
+        /// </summary>
         public bool Toggle()
         {
             if (Current == null) return false;
+            if (Current.IsInstant)
+            {
+                bool used = Current.Use();
+                Changed?.Invoke(Current);
+                return used;
+            }
             Current.SetOn(!Current.IsOn);
             Changed?.Invoke(Current);
             return Current.IsOn;

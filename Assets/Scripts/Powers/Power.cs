@@ -2,12 +2,19 @@ using UnityEngine;
 
 namespace Area404
 {
-    public enum PowerType { None, Flamethrower, Magnet, Knife }
+    // Append new values at the end: the number is what's saved in prefabs and scenes.
+    public enum PowerType { None, Flamethrower, Magnet, Knife, Hammer }
 
     /// <summary>Anything that reacts to fire (meltable locks, burnable obstacles).</summary>
     public interface IHeatable
     {
         void AddHeat(float seconds);
+    }
+
+    /// <summary>Anything that reacts to a hammer blow (breakable fans, ...).</summary>
+    public interface IHammerable
+    {
+        void OnHammerHit(PlayerController by);
     }
 
     /// <summary>
@@ -23,6 +30,15 @@ namespace Area404
 
         public abstract PowerType Type { get; }
         public bool IsOn { get; private set; }
+
+        /// <summary>Instant powers (hammer) act once per F press instead of switching on/off.</summary>
+        public virtual bool IsInstant => false;
+
+        /// <summary>For instant powers: do the action. Returns true if it happened.</summary>
+        public virtual bool Use() => false;
+
+        /// <summary>What F does right now, for the on-screen prompt.</summary>
+        public virtual string PromptLabel => $"{Type} {(IsOn ? "OFF" : "ON")}";
         public float AutoOffSeconds => autoOffSeconds;
 
         /// <summary>Seconds left before it switches off by itself (0 when off or no limit).</summary>

@@ -21,6 +21,7 @@ namespace Area404
         public static event Action<Vector3> Burning;
 
         public override PowerType Type => PowerType.Flamethrower;
+        public override string PromptLabel => $"Fire {(IsOn ? "OFF" : "ON")}";
 
         /// <summary>What the flame touched last frame (null if nothing heatable).</summary>
         public IHeatable LastHeated { get; private set; }
