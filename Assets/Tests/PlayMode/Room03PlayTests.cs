@@ -1,0 +1,322 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+
+namespace Area404.Tests
+{
+    /// <summary>
+    /// Room_03 "Guard Room" (room3.md): spawn in a glass pen whose only exit is a corridor a guard
+    /// paces in; swallow it from behind to look like a guard; spit it where nobody sees the body;
+    /// swallow the blue-key guard and press F at the door. A found body puts the guards on alert.
+    /// </summary>
+    public class Room03PlayTests
+    {
+        public static readonly Vector3 Spawn = new Vector3(-11.4f, 0.8f, 3.7f);
+        static readonly Vector3 PenPillar = new Vector3(-9.6f, 0f, 3.7f);
+
+        PlayerController player;
+        Swallower swallower;
+        Disguise disguise;
+        Guard pen, red, green, blue;
+        Keyhole keyhole;
+        GuardAlert alert;
+
+        [UnitySetUp]
+        public IEnumerator LoadRoom03()
+        {
+            yield return RoomTestUtil.LoadRoom("Room_03");
+            player = RoomTestUtil.Player;
+            swallower = player.GetComponent<Swallower>();
+            disguise = player.GetComponent<Disguise>();
+            swallower.ClearBelly();
+            var guards = Object.FindObjectsByType<Guard>(FindObjectsSortMode.None);
+            pen = guards.First(g => g.name == "Guard_Pen");
+            red = guards.First(g => g.name == "Guard_RedKey");
+            green = guards.First(g => g.name == "Guard_GreenKey");
+            blue = guards.First(g => g.name == "Guard_BlueKey");
+            keyhole = Object.FindAnyObjectByType<Keyhole>();
+            alert = GuardAlert.Current;
+        }
+
+        [UnityTearDown]
+        public IEnumerator Cleanup()
+        {
+            while (LossHandler.Instance != null && LossHandler.Instance.IsRunning) yield return null;
+            Time.timeScale = 1f;
+            if (swallower != null) swallower.ClearBelly();
+        }
+
+        bool Caught => LossHandler.Instance.IsRunning;
+
+        /// <summary>Stop every guard and stand it against the front wall, looking at it.</summary>
+        void ParkAll()
+        {
+            var guards = new[] { pen, red, green, blue };
+            for (int i = 0; i < guards.Length; i++)
+            {
+                guards[i].SetPatrol(null);
+                guards[i].PlaceAt(new Vector3(5f + i * 2f, 0f, -6.3f), Quaternion.Euler(0f, 180f, 0f));
+            }
+        }
+
+        /// <summary>Stand 1.1m behind a guard, facing its back, and swallow it.</summary>
+        IEnumerator SwallowFromBehind(Guard g)
+        {
+            Vector3 back = -g.transform.forward;
+            player.Teleport(g.transform.position + back * 1.1f + Vector3.up * 0.8f, Quaternion.LookRotation(-back));
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow {g.name}: {swallower.TargetBlockedReason ?? "no target"}");
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(g.GetComponent<Swallowable>(), swallower.Held);
+        }
+
+        [UnityTest]
+        public IEnumerator Room_HasAllThePieces()
+        {
+            Assert.AreEqual(Spawn.x, player.transform.position.x, 0.3f, "spawns in the pen");
+            Assert.AreEqual(Spawn.z, player.transform.position.z, 0.3f);
+            Assert.IsNotNull(alert, "the room has an alarm");
+            Assert.IsNotNull(keyhole, "the door has a keyhole");
+            Assert.AreEqual("blue", keyhole.KeyName);
+            Assert.IsFalse(keyhole.Door.IsOpen);
+            Assert.IsNull(pen.GetComponent<GuardKey>(), "the pen guard has no key");
+            Assert.AreEqual("red", red.GetComponent<GuardKey>().KeyName);
+            Assert.AreEqual("green", green.GetComponent<GuardKey>().KeyName);
+            Assert.AreEqual("blue", blue.GetComponent<GuardKey>().KeyName);
+            Assert.IsTrue(new[] { red, green, blue }.All(g => g.Type == pen.Type), "all guards are one type, so one disguise fools them all");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SpawnBehindThePillarIsSafe_AndThePenGuardPaces()
+        {
+            float minX = float.MaxValue, maxX = float.MinValue;
+            for (float t = 0f; t < 15f; t += Time.deltaTime)
+            {
+                Assert.IsFalse(Caught, "caught while waiting at the spawn");
+                minX = Mathf.Min(minX, pen.transform.position.x);
+                maxX = Mathf.Max(maxX, pen.transform.position.x);
+                Assert.AreEqual(3.7f, pen.transform.position.z, 0.05f, "the pen guard stays in the corridor");
+                yield return null;
+            }
+            Assert.Less(minX, -6.5f, "walks to the pen end of the corridor");
+            Assert.Greater(maxX, -4.3f, "walks to the room end of the corridor");
+        }
+
+        [UnityTest]
+        public IEnumerator PenCannotBeEscaped_EvenLightJumpingOffThePillar()
+        {
+            ParkAll();
+            player.Meter.SetValue(5f); // lightest
+            // Toward the glass walls; the corridor (east) has its own test with the guard in it.
+            foreach (var dir in new[] { Vector3.back, new Vector3(1f, 0f, -1f).normalized, new Vector3(1f, 0f, 1f).normalized })
+            {
+                player.Teleport(PenPillar + new Vector3(0f, 3.2f, 0f), Quaternion.identity); // on top of the pillar
+                for (float t = 0f; t < 3f; t += Time.fixedDeltaTime)
+                {
+                    if (player.IsGrounded) player.RequestJump();
+                    player.AddPush(dir * 5f);
+                    yield return new WaitForFixedUpdate();
+                }
+                Vector3 p = player.transform.position;
+                bool inPen = p.x < -6.6f && p.z > 0.4f;
+                Assert.IsTrue(inPen, $"escaped the pen going {dir}: ended at {p}");
+                Assert.Less(p.y, 5.5f, "never got on top of the glass");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CorridorIsBlockedByThePenGuard_NoSqueezingOrJumpingPast()
+        {
+            ParkAll();
+            pen.PlaceAt(new Vector3(-5f, 0f, 3.7f), Quaternion.Euler(0f, 90f, 0f)); // in the corridor, back to the pen
+            foreach (float gravity in new[] { 50f, 5f })
+            {
+                player.Meter.SetValue(gravity);
+                // From the pen floor, and from the top of the hiding pillar.
+                foreach (var start in new[] { new Vector3(-7.6f, 0.8f, 3.7f), PenPillar + new Vector3(0f, 3.2f, 0f) })
+                {
+                    player.Teleport(start, Quaternion.Euler(0f, 90f, 0f));
+                    for (float t = 0f; t < 3f; t += Time.fixedDeltaTime)
+                    {
+                        if (player.IsGrounded) player.RequestJump();
+                        player.AddPush(Vector3.right * 5f);
+                        yield return new WaitForFixedUpdate();
+                    }
+                    Vector3 p = player.transform.position;
+                    Assert.Less(p.x, pen.transform.position.x - 0.5f, $"got past the guard (gravity {gravity}, from {start}): {p}");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PenGuard_CanBeSwallowedFromBehindWhileItWalksOut()
+        {
+            // Real patrol: wait until it heads out of the pen, then step in behind it.
+            float end = Time.time + 25f;
+            while (!(pen.transform.forward.x > 0.95f && pen.transform.position.x > -6.4f && pen.transform.position.x < -5f) && Time.time < end)
+                yield return null;
+            Assert.Less(Time.time, end, "the pen guard never walked out along the corridor");
+            yield return SwallowFromBehind(pen);
+            Assert.IsTrue(disguise.IsDisguised);
+            Assert.IsFalse(Caught);
+        }
+
+        [UnityTest]
+        public IEnumerator Disguised_GuardsIgnoreYou_SpitAndTheyCatchYou()
+        {
+            ParkAll();
+            yield return SwallowFromBehind(pen);
+            // Stand right in front of the red-key guard.
+            red.PlaceAt(new Vector3(0f, 0f, 0f), Quaternion.Euler(0f, 0f, 0f));
+            player.Teleport(new Vector3(0f, 0.8f, 3f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(red.CanSee(player.transform.position), "test setup: the red guard looks right at the player");
+            Assert.IsFalse(Caught, "a disguised alien is not caught");
+
+            swallower.Spit();
+            yield return new WaitForSecondsRealtime(0.3f); // a catch freezes game time
+            Assert.IsFalse(disguise.IsDisguised);
+            Assert.IsTrue(Caught, "after spitting, the alien is seen as the alien again");
+        }
+
+        [UnityTest]
+        public IEnumerator FoundBody_PutsGuardsOnAlert_FasterAndLookingBack()
+        {
+            ParkAll();
+            // Baseline speed of the green guard on a straight walk.
+            float before = 0f;
+            yield return MeasureSpeed(green, v => before = v);
+            Assert.IsFalse(alert.IsActive);
+
+            // Drop the pen guard's body right in front of the red guard (the player is far away in the pen).
+            var body = pen.GetComponent<Swallowable>();
+            body.OnSwallowed();
+            red.PlaceAt(new Vector3(-2f, 0f, -5f), Quaternion.Euler(0f, 90f, 0f));
+            body.OnSpat(new Vector3(1f, 0f, -5f), Vector3.right);
+            player.Teleport(Spawn, Quaternion.identity);
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsTrue(alert.IsActive, "a guard found the body: alert");
+
+            float after = 0f;
+            yield return MeasureSpeed(green, v => after = v);
+            Assert.AreEqual(1.5f, after / before, 0.1f, $"alert guards walk 50% faster ({before:0.00} -> {after:0.00} m/s)");
+        }
+
+        [UnityTest]
+        public IEnumerator LookBack_TurnsAroundFor2Seconds_ThenBack()
+        {
+            ParkAll(); // no alert here, so no random look-backs interfere
+            green.SetPatrol(null);
+            green.PlaceAt(new Vector3(0f, 0f, 0f), Quaternion.Euler(0f, 0f, 0f));
+            yield return new WaitForFixedUpdate();
+            green.LookBack(2f);
+            yield return new WaitForSeconds(1.8f);
+            Assert.Greater(Vector3.Angle(green.transform.forward, Vector3.forward), 170f, "turned around");
+            green.SetPatrol(new[] { new Vector3(0f, 0f, 4f) });
+            yield return new WaitForSeconds(2f);
+            Assert.Less(Vector3.Angle(green.transform.forward, Vector3.forward), 10f, "turned back to its patrol");
+        }
+
+        [UnityTest]
+        public IEnumerator Alert_GuardsSometimesLookBackOnTheirOwn()
+        {
+            ParkAll();
+            foreach (var g in new[] { red, green, blue })
+                g.SetPatrol(new[] { g.transform.position + Vector3.left * 1.5f, g.transform.position });
+            alert.Raise();
+            bool lookedBack = false;
+            // 3 guards x 1 roll per second x 10% over 20s: missing every roll is ~2 in 10,000.
+            for (float t = 0f; t < 20f && !lookedBack; t += Time.deltaTime)
+            {
+                lookedBack = red.IsLookingBack || green.IsLookingBack || blue.IsLookingBack;
+                yield return null;
+            }
+            Assert.IsTrue(lookedBack, "no guard ever looked back during the alert");
+        }
+
+        IEnumerator MeasureSpeed(Guard g, System.Action<float> result)
+        {
+            g.PlaceAt(new Vector3(-2f, 0f, 1f), Quaternion.Euler(0f, 90f, 0f));
+            g.SetPatrol(new[] { new Vector3(6f, 0f, 1f) });
+            yield return new WaitForSeconds(0.5f); // already facing the target, so it walks at once
+            Vector3 a = g.transform.position;
+            yield return new WaitForSeconds(1f);
+            result((g.transform.position - a).magnitude / 1f);
+            g.SetPatrol(null);
+        }
+
+        [UnityTest]
+        public IEnumerator Door_OnlyTheBlueKeyOpensIt_ThenOnToRoom04()
+        {
+            ParkAll();
+            yield return SwallowFromBehind(red);
+            Vector3 atDoor = new Vector3(8.6f, 0.8f, 6.2f);
+            player.Teleport(atDoor, Quaternion.identity);
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(keyhole.InRange(player.transform.position));
+            Assert.AreEqual("Door: needs the blue key", keyhole.Prompt(swallower));
+            Assert.IsFalse(keyhole.TryUse(swallower), "the red key doesn't fit");
+            Assert.IsFalse(keyhole.Door.IsOpen);
+
+            yield return SwallowFromBehind(blue); // spits the red-key guard out
+            player.Teleport(atDoor, Quaternion.identity);
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual("F  Unlock door", keyhole.Prompt(swallower));
+            Assert.IsTrue(keyhole.TryUse(swallower));
+            yield return new WaitForSeconds(0.8f);
+            Assert.IsTrue(keyhole.Door.IsOpen);
+
+            player.Teleport(new Vector3(9f, 0.8f, 6.5f), Quaternion.identity);
+            yield return RoomTestUtil.WaitForScene("Room_04");
+            Assert.AreEqual(blue.GetComponent<Swallowable>(), swallower.Held, "the blue-key guard travels in the belly");
+        }
+
+        [UnityTest]
+        public IEnumerator PressF_AtTheDoorWithTheBlueKey_OpensIt()
+        {
+            var oldSettings = InputSystem.settings;
+            var settings = Object.Instantiate(oldSettings);
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings = settings;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                ParkAll();
+                yield return SwallowFromBehind(blue);
+                player.Teleport(new Vector3(8.6f, 0.8f, 6.2f), Quaternion.identity);
+                yield return new WaitForSeconds(0.2f);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return new WaitForSeconds(0.8f);
+                Assert.IsTrue(keyhole.Door.IsOpen, "F next to the door opened it");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                if (oldSettings != null) InputSystem.settings = oldSettings;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BodyBehindPillar4_StaysHidden_WithRealPatrols()
+        {
+            // The intended hiding spot for the pen guard's body: behind the cover pillar by the left wall.
+            var body = pen.GetComponent<Swallowable>();
+            body.OnSwallowed();
+            body.OnSpat(new Vector3(-11.6f, 0f, -4f), Vector3.back);
+            player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
+            for (float t = 0f; t < 25f; t += Time.deltaTime)
+            {
+                Assert.IsFalse(alert.IsActive, "a guard found the hidden body");
+                yield return null;
+            }
+        }
+    }
+}

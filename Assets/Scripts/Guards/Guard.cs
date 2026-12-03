@@ -26,9 +26,16 @@ namespace Area404
         int step = 1;
         float waitUntil = -1f;
         bool restoreInterpolation;
+        float nextLookBackRoll;
+        float lookBackUntil = -1f;
+        Quaternion lookBackRotation;
 
         public GuardType Type => type;
-        public float ViewRange => type != null ? type.viewRange : 0f;
+        public float ViewRange => type != null ? type.viewRange * AlertViewMultiplier : 0f;
+        /// <summary>True while the guard is turned around looking behind it (alert mode).</summary>
+        public bool IsLookingBack => Time.time < lookBackUntil;
+
+        static float AlertViewMultiplier => GuardAlert.Current != null ? GuardAlert.Current.ViewRangeMultiplier : 1f;
         public float HalfAngle => type != null ? type.viewAngle * 0.5f : 0f;
         public Vector3 EyePosition => transform.position + Vector3.up * eyeHeight;
 
@@ -65,7 +72,9 @@ namespace Area404
         void FixedUpdate()
         {
             if (restoreInterpolation) { body.interpolation = RigidbodyInterpolation.Interpolate; restoreInterpolation = false; }
-            if (type == null || patrolPoints == null || patrolPoints.Length == 0) return;
+            if (type == null) return;
+            if (UpdateLookBack()) return;
+            if (patrolPoints == null || patrolPoints.Length == 0) return;
 
             Vector3 target = patrolPoints[index];
             target.y = body.position.y;
@@ -83,7 +92,36 @@ namespace Area404
             Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
             body.MoveRotation(rot);
             if (Quaternion.Angle(rot, look) < 3f)
-                body.MovePosition(Vector3.MoveTowards(body.position, target, type.moveSpeed * Time.fixedDeltaTime));
+                body.MovePosition(Vector3.MoveTowards(body.position, target, MoveSpeed * Time.fixedDeltaTime));
+        }
+
+        float MoveSpeed => type.moveSpeed * (GuardAlert.Current != null ? GuardAlert.Current.SpeedMultiplier : 1f);
+
+        /// <summary>
+        /// Alert mode: now and then the guard stops, turns around and looks behind it for a while,
+        /// then turns back to its patrol. Returns true while it is looking back (no walking).
+        /// </summary>
+        bool UpdateLookBack()
+        {
+            var alert = GuardAlert.Current;
+            if (IsLookingBack)
+            {
+                body.MoveRotation(Quaternion.RotateTowards(body.rotation, lookBackRotation, type.turnSpeed * Time.fixedDeltaTime));
+                return true;
+            }
+            if (alert == null || !alert.IsActive) return false;
+            if (Time.time < nextLookBackRoll) return false;
+            nextLookBackRoll = Time.time + alert.LookBackCheckSeconds;
+            if (Random.value >= alert.LookBackChance) return false;
+            LookBack(alert.LookBackSeconds);
+            return true;
+        }
+
+        /// <summary>Turn around (180 degrees) and look behind for some seconds. Used by alert mode and tests.</summary>
+        public void LookBack(float seconds)
+        {
+            lookBackRotation = Quaternion.Euler(0f, body.rotation.eulerAngles.y + 180f, 0f);
+            lookBackUntil = Time.time + seconds;
         }
 
         void NextPoint()
@@ -99,7 +137,7 @@ namespace Area404
             var gm = GameManager.Instance;
             var loss = LossHandler.Instance;
             if (gm == null || gm.Player == null || loss == null || loss.IsRunning) return;
-            if (CanSee(gm.Player.transform.position))
+            if (CanSee(gm.Player.transform.position) && !FooledBy(gm.Player))
             {
                 Vector3 toPlayer = gm.Player.transform.position - transform.position;
                 toPlayer.y = 0f;
@@ -109,7 +147,7 @@ namespace Area404
                 return;
             }
 
-            // Spot unconscious guards lying in view (stage 5 turns this into the alert).
+            // Spot unconscious guards lying in view (a GuardAlert in the room turns this into the alert).
             var bodies = UnconsciousBody.All;
             for (int i = bodies.Count - 1; i >= 0; i--)
             {
@@ -117,6 +155,13 @@ namespace Area404
                 if (b == null || b.IsDiscovered || b.gameObject == gameObject) continue;
                 if (CanSee(b.Center)) b.MarkDiscovered(this);
             }
+        }
+
+        /// <summary>True if the player is disguised as a guard of this guard's type.</summary>
+        bool FooledBy(PlayerController player)
+        {
+            var disguise = player.GetComponent<Disguise>();
+            return disguise != null && disguise.Fools(this);
         }
 
         /// <summary>True if a point is inside the cone as drawn on the floor (range, angle, not blocked).</summary>

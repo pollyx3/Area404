@@ -8,7 +8,7 @@ using static Area404.Tests.RoomTestUtil;
 
 namespace Area404.Tests
 {
-    /// <summary>Stage 3: guards see only inside their cone, obstacles block it, and a catch is instant.</summary>
+    /// <summary>Stage 3 (in Sandbox_Guards, the old Room_03): guards see only inside their cone, obstacles block it, and a catch is instant.</summary>
     public class GuardPlayTests
     {
         static readonly Vector3 Room03Spawn = P(-7.5f, 0.8f, -3.5f);
@@ -18,9 +18,9 @@ namespace Area404.Tests
         bool caught;
 
         [UnitySetUp]
-        public IEnumerator LoadRoom03()
+        public IEnumerator LoadGuardSandbox()
         {
-            yield return RoomTestUtil.LoadRoom("Room_03");
+            yield return RoomTestUtil.LoadRoom("Sandbox_Guards");
             var guards = Object.FindObjectsByType<Guard>(FindObjectsSortMode.None);
             fast = guards.First(g => g.Type.viewRange < 6f);
             slow = guards.First(g => g.Type.viewRange >= 6f);
@@ -121,7 +121,7 @@ namespace Area404.Tests
             yield return Place(slow, P(-2f, 0f, 3.8f), 90f, P(-2f, 0f, 3.8f) + new Vector3(2.5f, 0.8f, 0f));
             Assert.IsTrue(caught);
             while (LossHandler.Instance.IsRunning) yield return null;
-            yield return RoomTestUtil.WaitForScene("Room_03");
+            yield return RoomTestUtil.WaitForScene("Sandbox_Guards");
             Assert.AreEqual(Room03Spawn.x, player.transform.position.x, 0.3f);
             Assert.AreEqual(Room03Spawn.z, player.transform.position.z, 0.3f);
             Assert.AreEqual(50f, player.Meter.Value, "meter resets after a catch");
@@ -131,7 +131,7 @@ namespace Area404.Tests
         public IEnumerator GuardsPatrolAndSpawnIsSafe()
         {
             // Fresh room with real patrols: guards move, and standing at the spawn for 12s is never caught.
-            yield return RoomTestUtil.LoadRoom("Room_03");
+            yield return RoomTestUtil.LoadRoom("Sandbox_Guards");
             var guards = Object.FindObjectsByType<Guard>(FindObjectsSortMode.None);
             var start = guards.Select(g => g.transform.position).ToArray();
             var furthest = new float[guards.Length];

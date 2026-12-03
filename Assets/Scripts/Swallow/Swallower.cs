@@ -30,6 +30,8 @@ namespace Area404
         bool busy;
 
         public Swallowable Held { get; private set; }
+        /// <summary>What is being swallowed right now (during the short swallow animation), or null.</summary>
+        public Swallowable Swallowing { get; private set; }
         public Swallowable Target { get; private set; }
         /// <summary>Why the current target can't be swallowed (null = it can).</summary>
         public string TargetBlockedReason { get; private set; }
@@ -93,6 +95,7 @@ namespace Area404
         IEnumerator SwallowRoutine(Swallowable s)
         {
             busy = true;
+            Swallowing = s;
             if (Held != null) Spit(); // capacity of one: the old one comes out first
             s.OnSwallowed();
             Vector3 startPos = s.transform.position;
@@ -109,6 +112,7 @@ namespace Area404
             s.transform.localPosition = Vector3.zero;
             s.gameObject.SetActive(false);
             Held = s;
+            Swallowing = null;
             busy = false;
             HeldChanged?.Invoke(Held);
         }

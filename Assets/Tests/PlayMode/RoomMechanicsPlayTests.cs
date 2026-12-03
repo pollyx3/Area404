@@ -14,7 +14,7 @@ namespace Area404.Tests
     {
         const string Puzzle = "Sandbox_GravityPuzzle"; // the old Room_02, kept outside the main path
         static readonly Vector3 Room01Spawn = P(-6.5f, 1.1f, 0f);   // inside the glass tank
-        static readonly Vector3 Room03Spawn = P(-7.5f, 0.8f, -3.5f);
+        static readonly Vector3 Room03Spawn = Room03PlayTests.Spawn;
 
         [UnityTest]
         public IEnumerator ExitPadLoadsNextRoomAtItsSpawn()

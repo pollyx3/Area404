@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Area404
 {
     /// <summary>
-    /// Player-facing text: what's in the belly, what E / Q / F do right now, room hints,
+    /// Player-facing text: what's in the belly, what E / Q / F do right now (keyholes too), room hints,
     /// lock-melting progress, and short toasts (body found, glass cracked...).
     /// </summary>
     public class SwallowHUD : MonoBehaviour
@@ -85,6 +85,9 @@ namespace Area404
 
             var power = powers != null ? powers.Current : null;
             if (power != null) Add($"F  {power.PromptLabel}");
+
+            var keyhole = Keyhole.NearestInRange(swallower.transform.position);
+            if (keyhole != null) Add(keyhole.Prompt(swallower));
 
             var lockNear = NearestLock();
             if (lockNear != null) Add($"Lock melted: {lockNear.Progress * 100f:0}%");
