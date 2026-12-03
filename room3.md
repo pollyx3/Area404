@@ -8,7 +8,8 @@ hiding the body, and keys.
   out of it, not even by jumping at light gravity, or from the top of the pillar inside it. Its walls are
   low 1.2 m walls (so the player is easy to see), with invisible walls above them up to 6 m. The checkpoint is at the spawn.
 - **The pen guard.** The pen's only exit is a 1 m wide doorway in its right wall (an invisible lintel at 2.5 m). A guard walks
-  back and forth from inside the pen (about 2.4 m in) out through the doorway, stopping just past it. Even at
+  back and forth from inside the pen (about 2.4 m in) out through the doorway, stopping just past it.
+  It starts inside the pen, already walking out toward the doorway (away from the player). Even at
   its farthest point its body still plugs the doorway, and the invisible wall above the doorway stops the
   player from jumping over it.
 - **The hiding pillar.** The player spawns behind a pillar inside the pen, out of the pen guard's sight.
@@ -25,11 +26,18 @@ hiding the body, and keys.
 - **Swallowing a guard.** Get behind the guard, out of its view cone, and press E. This is the same
   control as in the other rooms. You can't swallow it while it can see you, or from the side.
 - **Disguise.** While a guard is in your belly the alien looks like a guard. Guards of the same type
-  don't catch it, even when they look right at it. The disguise also holds during the short moment
-  of swallowing a new guard.
-- **Spitting a guard out.** Q, or swallowing something new, puts the old one on the floor in front of
-  you as an unconscious body. You're seen as the alien again.
-- **Bodies and alert.** If any guard sees an unconscious body, the alarm goes off (a red light and a
+  don't catch it, even when they look right at it. The disguise also holds during the swallow animation.
+- **One thing at a time.** With something in the belly you can't swallow anything else: the screen says
+  "Spit out <name> first (Q)". There is no automatic spit.
+- **Swallow / spit lock.** Swallowing and spitting each take half a second. During it the alien can't
+  walk, jump, change gravity, use powers or keys; only swallow or spit.
+- **Spitting a guard out.** Q puts it on the floor in front of you as an unconscious body. You're seen
+  as the alien again.
+- **Waking up.** A spat-out guard is unconscious for 15 seconds, then stands up where it lies and the
+  alarm goes off at once (alert mode, below). It goes on with its patrol from that spot: the same walk,
+  shifted to where it woke up. If that walk runs into a wall it turns around instead of walking into it.
+  Swallowing the body again before it wakes hides it; spitting it out again restarts the 15 seconds.
+- **Bodies and alert.** If any guard sees an unconscious body (or a guard wakes up), the alarm goes off (a red light and a
   message) and the guards go into alert mode until the player leaves the room:
   - they keep their patrol,
   - they walk 50% faster,
@@ -47,10 +55,10 @@ hiding the body, and keys.
 1. Wait behind the pillar until the pen guard walks out of the doorway, follow it, and press E behind it.
 2. Walk out disguised. The other guards ignore you.
 3. Spit the pen guard out (Q) where no guard will see the body. Behind pillar 4, by the left wall, is a safe spot.
+   It wakes up 15 seconds later and the alarm goes off, so be quick (or expect the faster, side-looking guards).
 4. If you don't know which key the lock takes yet: try the key you have (F at the lock) and watch the
    lock flash blue. Then, as the alien again, sneak up behind the blue-key guard and swallow it (E). Now you're disguised again.
-   (You can also swallow the blue-key guard while still disguised. The pen guard then lands right
-   there as a body, which may set off the alarm.)
+   (Your belly holds one guard: spit the one you have out (Q) before swallowing the blue-key guard.)
 5. Stand next to the door and press F. It opens (and the lock stays blue). Walk through to Room 4.
 
 ## Hints on screen
@@ -65,7 +73,9 @@ hiding the body, and keys.
   pen guard walks in and out), PenWallHeight and GlassHeight (the top of the invisible walls) at the top of AgentScripts/BuildRoom03.cs; re-run the builder after changing them.
 - Alarm object, Guard Alert component: speed multiplier, side-look angle (90), alternate sides, side-look seconds,
   and a view-range multiplier (1 = unchanged; the GDD says alert should also widen the view).
-- Each guard: Guard (patrol points), Guard Key (key name and color).
+- Each guard: Guard (patrol points, wall check distance), Guard Key (key name and color), Swallowable
+  (Unconscious Seconds: how long a spat-out guard stays down, 15). The guard prefabs hold the defaults.
+- Core prefab, Player, Swallower: Swallow Seconds and Spit Seconds (the half-second lock).
 - Keyhole_Blue, Keyhole component: which key it takes, its key color, its gray locked color, how long
   a wrong key reveals the color (1 s), and how close you must stand.
 - The Hint_* objects: hint text.

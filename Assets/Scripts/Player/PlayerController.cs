@@ -43,6 +43,7 @@ namespace Area404
 
         Rigidbody body;
         CapsuleCollider capsule;
+        Swallower swallower;
         InputAction moveAction, jumpAction;
         Vector2 moveInput;
         float lastGroundedTime = -1f, lastJumpPressedTime = -1f;
@@ -61,6 +62,7 @@ namespace Area404
             body = GetComponent<Rigidbody>();
             capsule = GetComponent<CapsuleCollider>();
             if (meter == null) meter = GetComponent<GravityMeter>();
+            swallower = GetComponent<Swallower>();
             if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
 
             body.useGravity = false;
@@ -85,8 +87,12 @@ namespace Area404
         void OnDisable() { moveAction.Disable(); jumpAction.Disable(); }
         void OnDestroy() { moveAction.Dispose(); jumpAction.Dispose(); }
 
+        /// <summary>True while swallowing or spitting: no moving or jumping (gravity still pulls).</summary>
+        public bool IsLocked => swallower != null && swallower.IsLocked;
+
         void Update()
         {
+            if (IsLocked) { moveInput = Vector2.zero; return; }
             moveInput = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>(), 1f);
             if (jumpAction.WasPressedThisFrame()) RequestJump();
         }

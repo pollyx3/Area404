@@ -6,7 +6,9 @@ namespace Area404
 {
     /// <summary>
     /// A guard that was spat out: lies on the floor unconscious. Other guards that see it
-    /// raise <see cref="Discovered"/> (stage 5 turns that into the alert). Can be swallowed again to hide it.
+    /// raise <see cref="Discovered"/> (the room's <see cref="GuardAlert"/> turns that into the alert).
+    /// Can be swallowed again to hide it. After a while (Swallowable → Unconscious Seconds) it wakes up:
+    /// it stands up where it lies, raises the alert, and goes on with its patrol from there.
     /// </summary>
     public class UnconsciousBody : MonoBehaviour
     {
@@ -15,6 +17,8 @@ namespace Area404
 
         /// <summary>Raised once per body when a guard sees it.</summary>
         public static event Action<UnconsciousBody, Guard> Discovered;
+        /// <summary>Raised when a body wakes up and becomes a guard again.</summary>
+        public static event Action<Guard> WokeUp;
 
         public bool IsDiscovered { get; private set; }
 
@@ -28,9 +32,16 @@ namespace Area404
             }
         }
         public GuardType Type { get; private set; }
+        /// <summary>Seconds left until it wakes up (counts only while it lies on the floor).</summary>
+        public float SecondsLeft { get; private set; } = float.PositiveInfinity;
+
+        int guardLayer;
+        float floorY;
+        Vector3 lyingForward = Vector3.forward;
 
         void Awake()
         {
+            guardLayer = gameObject.layer;
             var g = GetComponent<Guard>();
             if (g != null) { Type = g.Type; g.enabled = false; }
         }
@@ -38,13 +49,16 @@ namespace Area404
         void OnEnable() { if (!all.Contains(this)) all.Add(this); }
         void OnDisable() => all.Remove(this);
 
-        public void LieDown(Vector3 floorPoint, Vector3 forward)
+        public void LieDown(Vector3 floorPoint, Vector3 forward, float wakeAfterSeconds = float.PositiveInfinity)
         {
             forward.y = 0f;
             if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
             // Pivot is at the feet: tip the guard forward onto the floor, lift by its radius,
             // and shift back half its height so the body is centered on the drop point.
             forward.Normalize();
+            lyingForward = forward;
+            floorY = floorPoint.y;
+            SecondsLeft = wakeAfterSeconds;
             transform.SetPositionAndRotation(floorPoint + Vector3.up * 0.4f - forward * 0.9f,
                 Quaternion.LookRotation(forward) * Quaternion.Euler(90f, 0f, 0f));
             var rb = GetComponent<Rigidbody>();
@@ -60,6 +74,38 @@ namespace Area404
             gameObject.layer = LayerMask.NameToLayer("Swallowable");
             var cone = GetComponentInChildren<VisionCone>(true);
             if (cone != null) cone.gameObject.SetActive(false);
+        }
+
+        void Update()
+        {
+            if (float.IsPositiveInfinity(SecondsLeft)) return;
+            SecondsLeft -= Time.deltaTime;
+            if (SecondsLeft <= 0f) WakeUp();
+        }
+
+        /// <summary>Stand up where the body lies (facing where its head pointed) and go back to patrolling.</summary>
+        public void WakeUp()
+        {
+            var guard = GetComponent<Guard>();
+            if (guard == null) return;
+            // The body is centered on the drop point; stand up there.
+            Vector3 center = transform.position + Vector3.up * -0.4f + lyingForward * 0.9f;
+            Vector3 feet = new Vector3(center.x, floorY, center.z);
+
+            gameObject.layer = guardLayer;
+            var cone = GetComponentInChildren<VisionCone>(true);
+            if (cone != null) cone.gameObject.SetActive(true);
+            Destroy(this);
+            enabled = false; // leave the list now (Destroy waits for the end of the frame)
+            guard.enabled = true;
+            guard.ResumeAt(feet, Quaternion.LookRotation(lyingForward));
+            Debug.Log($"[Area404] {name} woke up");
+
+            WokeUp?.Invoke(guard);
+            var alert = GuardAlert.Current;
+            bool wasActive = alert != null && alert.IsActive;
+            if (alert != null) alert.Raise();
+            if ((alert == null || wasActive) && SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("A guard woke up!");
         }
 
         /// <summary>Called by a guard that sees this body.</summary>

@@ -69,7 +69,7 @@ namespace Area404
             }
             if (Time.timeScale == 0f || !useAction.WasPressedThisFrame()) return;
             var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
-            if (player != null && InRange(player.transform.position)) TryUse(player.GetComponent<Swallower>());
+            if (player != null && !player.IsLocked && InRange(player.transform.position)) TryUse(player.GetComponent<Swallower>());
         }
 
         public bool InRange(Vector3 playerPosition)

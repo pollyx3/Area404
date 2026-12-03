@@ -69,7 +69,7 @@ namespace Area404.Tests
             player.Teleport(P(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.4f);
             Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow: {swallower.TargetBlockedReason ?? "no target"}");
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(flamethrower, swallower.Held);
         }
 
@@ -142,7 +142,7 @@ namespace Area404.Tests
             StringAssert.Contains("E  Swallow Flamethrower", SwallowHUD.Instance.CurrentPrompt);
 
             Assert.IsTrue(swallower.TrySwallowTarget());
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.6f);
             Assert.IsNotNull(powers.Current, "flamethrower gives a power");
             Assert.AreEqual(PowerType.Flamethrower, powers.Current.Type);
             Assert.IsFalse(powers.Current.IsOn, "starts off");

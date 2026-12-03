@@ -69,7 +69,7 @@ namespace Area404.Tests
             player.Teleport(new Vector3(h.x - 1f, 0.8f, h.z), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.3f);
             Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow: {swallower.TargetBlockedReason ?? "no target"}");
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(PowerType.Hammer, swallower.Held.Power);
         }
 
@@ -294,7 +294,7 @@ namespace Area404.Tests
             player.Teleport(RoomTestUtil.P(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.4f);
             Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow: {swallower.TargetBlockedReason ?? "no target"}");
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(flamethrower, swallower.Held);
             GameManager.Instance.GoToRoom("Room_02", null);
             yield return RoomTestUtil.WaitForScene("Room_02");

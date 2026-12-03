@@ -8,7 +8,9 @@ namespace Area404
 {
     /// <summary>
     /// The alien's swallowing: E swallows the nearest thing in front, Q spits it out.
-    /// The belly holds ONE thing (object or guard); swallowing something new spits out the old one.
+    /// The belly holds ONE thing (object or guard): with something inside, spit it out (Q) before
+    /// swallowing something new. Swallowing and spitting each lock the alien for a moment
+    /// (<see cref="IsLocked"/>): no moving, jumping, gravity or powers, only swallow/spit.
     /// What's in the belly travels with the player between rooms.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
@@ -22,12 +24,17 @@ namespace Area404
         [SerializeField] LayerMask targetMask = (1 << 8) | (1 << 10);   // Guard, Swallowable
         [SerializeField] LayerMask wallMask = (1 << 6) | (1 << 2);      // Ground, room bounds
         [SerializeField, Min(0.3f)] float spitDistance = 1.3f;
-        [SerializeField, Min(0f)] float swallowSeconds = 0.18f;
+        [Header("Animation lock")]
+        [Tooltip("How long swallowing takes (the thing shrinks into the alien). The alien can't do anything else meanwhile.")]
+        [SerializeField, Min(0f)] float swallowSeconds = 0.5f;
+        [Tooltip("How long spitting locks the alien (can't move, jump, change gravity or use powers).")]
+        [SerializeField, Min(0f)] float spitSeconds = 0.5f;
 
         PlayerController player;
         InputAction swallowAction, spitAction;
         readonly Collider[] hits = new Collider[16];
         bool busy;
+        float lockedUntil = -1f;
 
         public Swallowable Held { get; private set; }
         /// <summary>What is being swallowed right now (during the short swallow animation), or null.</summary>
@@ -35,6 +42,8 @@ namespace Area404
         public Swallowable Target { get; private set; }
         /// <summary>Why the current target can't be swallowed (null = it can).</summary>
         public string TargetBlockedReason { get; private set; }
+        /// <summary>True during the swallow/spit animation: only swallowing and spitting are allowed.</summary>
+        public bool IsLocked => busy || Time.time < lockedUntil;
 
         public event Action<Swallowable> HeldChanged;
 
@@ -80,14 +89,15 @@ namespace Area404
                 if (dist > 0.05f && Vector3.Angle(forward, to) > maxAngle) continue;
                 if (dist < best) { best = dist; Target = s; }
             }
-            if (Target != null) TargetBlockedReason = Target.WhyNot(pos);
+            if (Target == null) return;
+            TargetBlockedReason = Held != null ? $"Spit out {Held.DisplayName} first (Q)" : Target.WhyNot(pos);
         }
 
         /// <summary>Same as pressing E. Returns true if a swallow started.</summary>
         public bool TrySwallowTarget()
         {
             FindTarget();
-            if (Target == null || TargetBlockedReason != null || busy) return false;
+            if (Target == null || TargetBlockedReason != null || busy || Held != null) return false;
             StartCoroutine(SwallowRoutine(Target));
             return true;
         }
@@ -95,8 +105,8 @@ namespace Area404
         IEnumerator SwallowRoutine(Swallowable s)
         {
             busy = true;
+            EndPop(); // swallowed again right after spitting: start from its real size
             Swallowing = s;
-            if (Held != null) Spit(); // capacity of one: the old one comes out first
             s.OnSwallowed();
             Vector3 startPos = s.transform.position;
             Vector3 startScale = s.transform.localScale;
@@ -120,7 +130,8 @@ namespace Area404
         /// <summary>Same as pressing Q: put what's in the belly on the floor in front.</summary>
         public void Spit()
         {
-            if (Held == null) return;
+            if (Held == null || busy) return;
+            lockedUntil = Time.time + spitSeconds;
             var s = Held;
             Held = null;
 
@@ -143,7 +154,32 @@ namespace Area404
             SceneManager.MoveGameObjectToScene(s.gameObject, SceneManager.GetActiveScene());
             s.gameObject.SetActive(true);
             s.OnSpat(new Vector3(drop.x, floorY, drop.z), forward);
+            popRoutine = StartCoroutine(PopOut(s));
             HeldChanged?.Invoke(null);
+        }
+
+        Coroutine popRoutine;
+        Transform popping;
+        Vector3 poppingScale;
+
+        /// <summary>The spat thing grows back to full size over the spit lock.</summary>
+        IEnumerator PopOut(Swallowable s)
+        {
+            popping = s.transform;
+            poppingScale = popping.localScale;
+            for (float t = 0f; t < spitSeconds && popping != null; t += Time.deltaTime)
+            {
+                popping.localScale = poppingScale * Mathf.Lerp(0.3f, 1f, t / spitSeconds);
+                yield return null;
+            }
+            EndPop();
+        }
+
+        void EndPop()
+        {
+            if (popRoutine != null) { StopCoroutine(popRoutine); popRoutine = null; }
+            if (popping != null) popping.localScale = poppingScale;
+            popping = null;
         }
 
         /// <summary>Empty the belly without spitting (on loss: the room reloads with its originals).</summary>
@@ -152,6 +188,7 @@ namespace Area404
             if (Held == null) return;
             Destroy(Held.gameObject);
             Held = null;
+            lockedUntil = -1f;
             HeldChanged?.Invoke(null);
         }
     }

@@ -16,6 +16,8 @@ namespace Area404
         [SerializeField] PowerType power = PowerType.None;
         [Tooltip("For guards: the player must be at least this many degrees away from where the guard is facing.")]
         [SerializeField, Range(90f, 180f)] float behindAngle = 100f;
+        [Tooltip("For guards: how long a spat-out guard stays unconscious before it wakes up (and raises the alarm).")]
+        [SerializeField, Min(0.5f)] float unconsciousSeconds = 15f;
 
         public SwallowKind Kind => kind;
         public string DisplayName => displayName;
@@ -68,7 +70,7 @@ namespace Area404
             {
                 var body = GetComponent<UnconsciousBody>();
                 if (body == null) body = gameObject.AddComponent<UnconsciousBody>();
-                body.LieDown(floorPoint, forward);
+                body.LieDown(floorPoint, forward, unconsciousSeconds);
                 return;
             }
             // Place the PHYSICS body too: while swallowed the object sat inside the belly (at the

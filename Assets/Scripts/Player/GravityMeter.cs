@@ -41,6 +41,7 @@ namespace Area404
         float value = float.NaN;
         InputAction upAction, downAction;
         int heldDir;
+        Swallower swallower;
         float nextRepeatTime;
 
         public float MinValue => minValue;
@@ -103,6 +104,9 @@ namespace Area404
 
         void Update()
         {
+            // No gravity changes while swallowing or spitting.
+            if (swallower == null) swallower = GetComponentInParent<Swallower>();
+            if (swallower != null && swallower.IsLocked) { heldDir = 0; return; }
             if (upAction.WasPressedThisFrame()) Press(+1);
             else if (downAction.WasPressedThisFrame()) Press(-1);
 
