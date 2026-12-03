@@ -4,6 +4,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
+using static Area404.Tests.RoomTestUtil;
+
 namespace Area404.Tests
 {
     /// <summary>Stage 2: each environment mechanic reacts to the right gravity state, plus rooms and checkpoints.
@@ -11,14 +13,14 @@ namespace Area404.Tests
     public class RoomMechanicsPlayTests
     {
         const string Puzzle = "Room_02";
-        static readonly Vector3 Room01Spawn = new Vector3(-6.5f, 1.1f, 0f);   // inside the glass tank
-        static readonly Vector3 Room03Spawn = new Vector3(-7.5f, 0.8f, -3.5f);
+        static readonly Vector3 Room01Spawn = P(-6.5f, 1.1f, 0f);   // inside the glass tank
+        static readonly Vector3 Room03Spawn = P(-7.5f, 0.8f, -3.5f);
 
         [UnityTest]
         public IEnumerator ExitPadLoadsNextRoomAtItsSpawn()
         {
             yield return RoomTestUtil.LoadRoom("TestRoom");
-            RoomTestUtil.Player.Teleport(new Vector3(6.5f, 0.8f, -3.2f), Quaternion.identity);
+            RoomTestUtil.Player.Teleport(P(6.5f, 0.8f, -3.2f), Quaternion.identity);
             yield return RoomTestUtil.WaitForScene("Room_01");
             var p = RoomTestUtil.Player.transform.position;
             Assert.AreEqual(Room01Spawn.x, p.x, 0.3f);
@@ -30,7 +32,7 @@ namespace Area404.Tests
         {
             yield return RoomTestUtil.LoadRoom(Puzzle);
             var player = RoomTestUtil.Player;
-            var start = new Vector3(-3.25f, 0.8f, 0f);
+            var start = P(-3.25f, 0.8f, 0f);
 
             player.Meter.SetValue(50f);
             player.Teleport(start, Quaternion.identity);
@@ -55,7 +57,7 @@ namespace Area404.Tests
             var weak = Object.FindAnyObjectByType<WeakFloor>();
             var plate = Object.FindAnyObjectByType<PressurePlate>();
             var door = Object.FindAnyObjectByType<Door>();
-            var above = new Vector3(1.5f, 2.5f, -0.5f);
+            var above = P(1.5f, 2.5f, -0.5f);
 
             player.Meter.SetValue(50f);
             player.Teleport(above, Quaternion.identity);
@@ -79,7 +81,7 @@ namespace Area404.Tests
             var player = RoomTestUtil.Player;
             Object.FindAnyObjectByType<WeakFloor>().Break();
             player.Meter.SetValue(50f);
-            player.Teleport(new Vector3(1.5f, 0f, -0.5f), Quaternion.identity);
+            player.Teleport(P(1.5f, 0f, -0.5f), Quaternion.identity);
             yield return new WaitForSeconds(1.0f);
             Assert.IsFalse(Object.FindAnyObjectByType<PressurePlate>().IsPressed);
             Assert.IsFalse(Object.FindAnyObjectByType<Door>().IsOpen);
@@ -89,7 +91,7 @@ namespace Area404.Tests
         public IEnumerator VentLeadsToRoom03()
         {
             yield return RoomTestUtil.LoadRoom(Puzzle);
-            RoomTestUtil.Player.Teleport(new Vector3(7f, 3.3f, 4.6f), Quaternion.identity);
+            RoomTestUtil.Player.Teleport(P(7f, 3.3f, 4.6f), Quaternion.identity);
             yield return RoomTestUtil.WaitForScene("Room_03");
             Assert.AreEqual(Room03Spawn.x, RoomTestUtil.Player.transform.position.x, 0.3f, "arrives at Room_03's spawn");
         }

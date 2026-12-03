@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
+using static Area404.Tests.RoomTestUtil;
+
 namespace Area404.Tests
 {
     /// <summary>Stage 4: swallow objects and guards (from behind only), one at a time, spit, bodies, discovery.</summary>
@@ -27,8 +29,8 @@ namespace Area404.Tests
             watcher = guards.First(g => g.name.Contains("Watcher"));
             foreach (var g in guards) g.SetPatrol(null);
             // Park both guards facing the back wall, out of the way.
-            target.PlaceAt(new Vector3(0f, 0f, 3.5f), Quaternion.Euler(0f, 0f, 0f));
-            watcher.PlaceAt(new Vector3(-6f, 0f, 4f), Quaternion.Euler(0f, 0f, 0f));
+            target.PlaceAt(P(0f, 0f, 3.5f), Quaternion.Euler(0f, 0f, 0f));
+            watcher.PlaceAt(P(-6f, 0f, 4f), Quaternion.Euler(0f, 0f, 0f));
             var items = Object.FindObjectsByType<Swallowable>(FindObjectsSortMode.None).Where(s => s.Kind == SwallowKind.Object).ToArray();
             crate = items.First(s => s.DisplayName == "Crate");
             can = items.First(s => s.DisplayName == "Can");
@@ -134,7 +136,7 @@ namespace Area404.Tests
                 Assert.IsNull(found, "nobody has seen it yet");
 
                 // Player steps away to the spawn; the watcher looks at the body from 3m away.
-                player.Teleport(new Vector3(-6.5f, 0.8f, -3f), Quaternion.identity);
+                player.Teleport(P(-6.5f, 0.8f, -3f), Quaternion.identity);
                 Vector3 bodyCenter = target.GetComponent<Collider>().bounds.center;
                 watcher.PlaceAt(new Vector3(bodyCenter.x - 3f, 0f, bodyCenter.z), Quaternion.Euler(0f, 90f, 0f));
                 yield return new WaitForSeconds(0.3f);

@@ -28,6 +28,7 @@ namespace Area404
         void OnDisable() => all.Remove(this);
 
         public float Progress => Mathf.Clamp01(heat / heatNeeded);
+        public float HeatNeeded => heatNeeded;
         public bool IsMelted { get; private set; }
 
         void Awake()

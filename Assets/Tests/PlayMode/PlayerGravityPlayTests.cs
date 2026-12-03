@@ -3,12 +3,14 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+using static Area404.Tests.RoomTestUtil;
+
 namespace Area404.Tests
 {
     /// <summary>Loads TestRoom and checks that the gravity states really change the jump.</summary>
     public class PlayerGravityPlayTests
     {
-        static readonly Vector3 Spawn = new Vector3(0f, 0.8f, -2.5f);
+        static readonly Vector3 Spawn = P(0f, 0.8f, -2.5f);
         PlayerController player;
         GravityMeter meter;
 

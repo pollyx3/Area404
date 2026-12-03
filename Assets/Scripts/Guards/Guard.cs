@@ -131,7 +131,18 @@ namespace Area404
             Vector3 forward = transform.forward;
             forward.y = 0f;
             if (Vector3.Angle(forward, flat) > HalfAngle) return false;
-            return ViewDistance(flat / dist) >= dist;
+
+            // Up/down limit, like a human eye: high jumps and high shelves near the guard are out of view.
+            Vector3 eye = EyePosition;
+            float elevation = Mathf.Atan2(point.y - eye.y, dist) * Mathf.Rad2Deg;
+            if (elevation > type.lookUpAngle || elevation < -type.lookDownAngle) return false;
+
+            // Blocked along the floor cone (as drawn)...
+            if (ViewDistance(flat / dist) < dist) return false;
+            // ...and along the straight 3D line from the eyes (e.g. under a shelf, behind a ledge).
+            Vector3 toPoint = point - eye;
+            float len = toPoint.magnitude;
+            return !Physics.Raycast(eye, toPoint / len, len - 0.05f, obstacleMask, QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>How far the guard sees in a flat direction before something blocks it.</summary>

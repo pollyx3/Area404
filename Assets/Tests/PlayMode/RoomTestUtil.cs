@@ -27,5 +27,11 @@ namespace Area404.Tests
         }
 
         public static PlayerController Player => GameManager.Instance.Player;
+
+        /// <summary>Rooms were scaled up by this much in width/depth (heights unchanged).</summary>
+        public const float S = 1.4f;
+
+        /// <summary>A point in a room, given in the original (pre-scale) layout coordinates.</summary>
+        public static Vector3 P(float x, float y, float z) => new Vector3(x * S, y, z * S);
     }
 }

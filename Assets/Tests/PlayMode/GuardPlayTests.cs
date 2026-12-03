@@ -4,13 +4,15 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+using static Area404.Tests.RoomTestUtil;
+
 namespace Area404.Tests
 {
     /// <summary>Stage 3: guards see only inside their cone, obstacles block it, and a catch is instant.</summary>
     public class GuardPlayTests
     {
-        static readonly Vector3 Room03Spawn = new Vector3(-7.5f, 0.8f, -3.5f);
-        static readonly Vector3 ParkSpot = new Vector3(8.3f, 0f, -4.3f);
+        static readonly Vector3 Room03Spawn = P(-7.5f, 0.8f, -3.5f);
+        static readonly Vector3 ParkSpot = P(8.3f, 0f, -4.3f);
         Guard fast, slow;
         PlayerController player;
         bool caught;
@@ -55,42 +57,42 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator SlowGuardCatchesPlayerInFront()
         {
-            yield return Place(slow, new Vector3(-2f, 0f, 3.8f), 90f, new Vector3(0.5f, 0.8f, 3.8f));
+            yield return Place(slow, P(-2f, 0f, 3.8f), 90f, P(-2f, 0f, 3.8f) + new Vector3(2.5f, 0.8f, 0f));
             Assert.IsTrue(caught, "slow guard should catch at 2.5m");
         }
 
         [UnityTest]
         public IEnumerator FastGuardCatchesUpClose()
         {
-            yield return Place(fast, new Vector3(-2f, 0f, 3.8f), 90f, new Vector3(0.5f, 0.8f, 3.8f));
+            yield return Place(fast, P(-2f, 0f, 3.8f), 90f, P(-2f, 0f, 3.8f) + new Vector3(2.5f, 0.8f, 0f));
             Assert.IsTrue(caught, "fast guard should catch at 2.5m");
         }
 
         [UnityTest]
         public IEnumerator FastGuardCannotSeeSixMetersAway()
         {
-            yield return Place(fast, new Vector3(-2f, 0f, 3.8f), 90f, new Vector3(4f, 0.8f, 3.8f));
+            yield return Place(fast, P(-2f, 0f, 3.8f), 90f, P(-2f, 0f, 3.8f) + new Vector3(6f, 0.8f, 0f));
             Assert.IsFalse(caught, "fast guard (4m range) must not see 6m away");
         }
 
         [UnityTest]
         public IEnumerator SlowGuardSeesSixMetersAway()
         {
-            yield return Place(slow, new Vector3(-2f, 0f, 3.8f), 90f, new Vector3(4f, 0.8f, 3.8f));
+            yield return Place(slow, P(-2f, 0f, 3.8f), 90f, P(-2f, 0f, 3.8f) + new Vector3(6f, 0.8f, 0f));
             Assert.IsTrue(caught, "slow guard (8m range) sees 6m away");
         }
 
         [UnityTest]
         public IEnumerator CannotSeeBehind()
         {
-            yield return Place(slow, new Vector3(-2f, 0f, 3.8f), 90f, new Vector3(-4.5f, 0.8f, 3.8f));
+            yield return Place(slow, P(-2f, 0f, 3.8f), 90f, P(-2f, 0f, 3.8f) + new Vector3(-2.5f, 0.8f, 0f));
             Assert.IsFalse(caught, "behind the guard");
         }
 
         [UnityTest]
         public IEnumerator CannotSeeToTheSide()
         {
-            yield return Place(slow, new Vector3(-2f, 0f, 3.8f), 90f, new Vector3(-2f, 0.8f, 1.5f));
+            yield return Place(slow, P(-2f, 0f, 3.8f), 90f, P(-2f, 0f, 3.8f) + new Vector3(0f, 0.8f, -2.3f));
             Assert.IsFalse(caught, "directly to the side");
         }
 
@@ -98,25 +100,25 @@ namespace Area404.Tests
         public IEnumerator PillarBlocksTheView()
         {
             // Pillar_C stands between the guard and the player.
-            yield return Place(slow, new Vector3(3.5f, 0f, -1f), 0f, new Vector3(3.5f, 0.8f, 4f));
+            yield return Place(slow, P(3.5f, 0f, -1f), 0f, P(3.5f, 0.8f, 4f));
             Assert.IsFalse(caught, "pillar blocks the cone");
-            Assert.Less(slow.ViewDistance(Vector3.forward), 4.9f, "drawn cone is cut short by the pillar too");
+            Assert.Less(slow.ViewDistance(Vector3.forward), 5f * S - 0.1f, "drawn cone is cut short by the pillar too");
         }
 
         [UnityTest]
         public IEnumerator ConeStopsAtTheRoomEdge()
         {
             // Facing the low front wall from 0.8m away: the view (and drawn cone) ends at the room edge.
-            fast.PlaceAt(new Vector3(-1.8f, 0f, -4.2f), Quaternion.Euler(0f, 180f, 0f));
+            fast.PlaceAt(P(-1.8f, 0f, -4.2f), Quaternion.Euler(0f, 180f, 0f));
             yield return null;
-            Assert.Less(fast.ViewDistance(Vector3.back), 1.0f);
-            Assert.IsFalse(fast.CanSee(new Vector3(-1.8f, 0.8f, -6f)), "nothing outside the room is visible");
+            Assert.Less(fast.ViewDistance(Vector3.back), 0.8f * S + 0.2f);
+            Assert.IsFalse(fast.CanSee(P(-1.8f, 0.8f, -6f)), "nothing outside the room is visible");
         }
 
         [UnityTest]
         public IEnumerator CatchReturnsToCheckpoint()
         {
-            yield return Place(slow, new Vector3(-2f, 0f, 3.8f), 90f, new Vector3(0.5f, 0.8f, 3.8f));
+            yield return Place(slow, P(-2f, 0f, 3.8f), 90f, P(-2f, 0f, 3.8f) + new Vector3(2.5f, 0.8f, 0f));
             Assert.IsTrue(caught);
             while (LossHandler.Instance.IsRunning) yield return null;
             yield return RoomTestUtil.WaitForScene("Room_03");

@@ -4,6 +4,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
+using static Area404.Tests.RoomTestUtil;
+
 namespace Area404.Tests
 {
     /// <summary>
@@ -12,8 +14,8 @@ namespace Area404.Tests
     /// </summary>
     public class Room01PlayTests
     {
-        static readonly Vector3 MeltSpot = new Vector3(8.2f, 0.8f, 0f);
-        static readonly Vector3 HideSpot = new Vector3(8.4f, 0.8f, -3.6f);
+        static readonly Vector3 MeltSpot = P(8.2f, 0.8f, 0f);
+        static readonly Vector3 HideSpot = P(8.4f, 0.8f, -3.6f);
 
         PlayerController player;
         Swallower swallower;
@@ -50,7 +52,7 @@ namespace Area404.Tests
         void ParkGuard()
         {
             guard.SetPatrol(null);
-            guard.PlaceAt(new Vector3(-8f, 0f, -4.3f), Quaternion.Euler(0f, 270f, 0f)); // facing the left wall
+            guard.PlaceAt(P(-8f, 0f, -4.3f), Quaternion.Euler(0f, 270f, 0f)); // facing the left wall
         }
 
         IEnumerator Hold(Vector3 dir, float seconds, float speed = 6f)
@@ -64,7 +66,7 @@ namespace Area404.Tests
 
         IEnumerator GetFlamethrower()
         {
-            player.Teleport(new Vector3(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
+            player.Teleport(P(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.4f);
             Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow: {swallower.TargetBlockedReason ?? "no target"}");
             yield return new WaitForSeconds(0.4f);
@@ -75,10 +77,10 @@ namespace Area404.Tests
         public IEnumerator StartsTrappedInTheTankWithAHint()
         {
             yield return new WaitForSeconds(0.3f);
-            Assert.AreEqual(-6.5f, player.transform.position.x, 0.3f, "starts in the tank");
+            Assert.AreEqual(-6.5f * S, player.transform.position.x, 0.3f, "starts in the tank");
             StringAssert.Contains("glass tank", SwallowHUD.Instance.CurrentHint ?? "", "tank hint is shown");
             yield return Hold(Vector3.right, 1.5f);
-            Assert.Less(player.transform.position.x, -5.3f, "glass walls keep the alien in");
+            Assert.Less(player.transform.position.x, -5.3f * S, "glass walls keep the alien in");
             Assert.IsFalse(tank.IsBroken);
         }
 
@@ -106,7 +108,7 @@ namespace Area404.Tests
             Assert.IsTrue(tank.IsBroken, "second heavy landing shatters");
             player.Meter.SetValue(50f);
             yield return Hold(Vector3.right, 1.5f);
-            Assert.Greater(player.transform.position.x, -4.5f, "the alien walks out");
+            Assert.Greater(player.transform.position.x, -4.5f * S, "the alien walks out");
         }
 
         [UnityTest]
@@ -114,7 +116,7 @@ namespace Area404.Tests
         {
             tank.Break();
             ParkGuard();
-            var start = new Vector3(-1f, 0.8f, 3.2f);
+            var start = P(-1f, 0.8f, 3.2f);
 
             player.Meter.SetValue(50f);
             player.Teleport(start, Quaternion.identity);
@@ -135,7 +137,7 @@ namespace Area404.Tests
         public IEnumerator PromptsShowEThenF_AndFireToggles()
         {
             ParkGuard();
-            player.Teleport(new Vector3(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
+            player.Teleport(P(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.4f);
             StringAssert.Contains("E  Swallow Flamethrower", SwallowHUD.Instance.CurrentPrompt);
 
@@ -164,7 +166,7 @@ namespace Area404.Tests
             ParkGuard();
             yield return GetFlamethrower();
 
-            player.Teleport(new Vector3(8.4f, 0.8f, 0f), Quaternion.Euler(0f, 90f, 0f)); // standing in the exit
+            player.Teleport(P(8.4f, 0.8f, 0f), Quaternion.Euler(0f, 90f, 0f)); // standing in the exit
             yield return new WaitForSeconds(0.5f);
             Assert.AreEqual("Room_01", UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, "exit stays shut while the door is locked");
 
@@ -189,6 +191,57 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator CaughtInRoom01_RespawnsBackInTheGlassTank()
+        {
+            // Arrive the normal way (from another room), break out, then get caught.
+            yield return RoomTestUtil.LoadRoom("TestRoom");
+            GameManager.Instance.GoToRoom("Room_01", null);
+            yield return RoomTestUtil.WaitForScene("Room_01");
+            tank = Object.FindAnyObjectByType<GlassTank>();
+            guard = Object.FindAnyObjectByType<Guard>();
+            tank.Break();
+            guard.SetPatrol(null);
+            guard.PlaceAt(P(0f, 0f, 0f), Quaternion.Euler(0f, 90f, 0f));
+            player.Teleport(P(0f, 0f, 0f) + new Vector3(2.5f, 0.8f, 0f), Quaternion.identity);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.IsTrue(LossHandler.Instance.IsRunning, "caught");
+            while (LossHandler.Instance.IsRunning) yield return null;
+            yield return RoomTestUtil.WaitForScene("Room_01");
+
+            Assert.AreEqual(-6.5f * S, player.transform.position.x, 0.3f, "back in the tank");
+            Assert.AreEqual(0f, player.transform.position.z, 0.3f);
+            Assert.IsFalse(Object.FindAnyObjectByType<GlassTank>().IsBroken, "the tank is whole again");
+        }
+
+        [UnityTest]
+        public IEnumerator GuardDoesNotSeeUpOntoTheShelf()
+        {
+            tank.Break();
+            guard.SetPatrol(null);
+            // Guard 3m in front of the shelf, looking straight at it.
+            Vector3 onShelf = P(-1f, 3.3f, 4.45f);
+            guard.PlaceAt(new Vector3(onShelf.x, 0f, onShelf.z - 3f), Quaternion.identity);
+            player.Teleport(onShelf, Quaternion.identity);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsFalse(LossHandler.Instance.IsRunning, "standing on the high shelf is above the guard's view");
+            Assert.IsFalse(guard.CanSee(onShelf));
+            Assert.IsTrue(guard.CanSee(new Vector3(onShelf.x, 0.8f, onShelf.z - 0.5f)), "the same spot at floor level is seen");
+        }
+
+        [UnityTest]
+        public IEnumerator HighJumpCloseToGuardIsNotSeen()
+        {
+            tank.Break();
+            guard.SetPatrol(null);
+            Vector3 g = P(0f, 0f, -2f);
+            guard.PlaceAt(g, Quaternion.identity);
+            // A point 2.5m in front at the top of a light jump (center ~3.8m high) vs. on the floor.
+            Assert.IsFalse(guard.CanSee(g + new Vector3(0f, 3.8f, 2.5f)), "top of a light jump is above the eyes' cone");
+            Assert.IsTrue(guard.CanSee(g + new Vector3(0f, 0.8f, 2.5f)), "on the floor in front is seen");
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator GuardPatrolLeavesWindowsToMelt_AndAHidingSpot()
         {
             tank.Break();
@@ -204,7 +257,7 @@ namespace Area404.Tests
             Debug.Log($"Melt spot: watched {seen:0.0}s of 18s, longest safe window {longestUnseen:0.0}s");
             Assert.Greater(seen, 1f, "the guard does watch the door part of the time");
             Assert.Greater(longestUnseen, 2f, "there are safe windows of 2s+ to melt a bit");
-            Assert.Less(longestUnseen, 12f, "no single window is long enough to melt the whole lock (12s)");
+            Assert.Less(longestUnseen, lockPart.HeatNeeded, "no single window is long enough to melt the whole lock");
         }
     }
 }

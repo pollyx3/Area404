@@ -19,6 +19,10 @@ namespace Area404
         [Min(0.5f)] public float viewRange = 6f;
         [Tooltip("Full width of the vision cone in degrees.")]
         [Range(10f, 180f)] public float viewAngle = 60f;
+        [Tooltip("How far above eye level the guard can see, in degrees (like a human eye, not straight up).")]
+        [Range(0f, 90f)] public float lookUpAngle = 25f;
+        [Tooltip("How far below eye level the guard can see, in degrees.")]
+        [Range(0f, 90f)] public float lookDownAngle = 60f;
 
         [Header("Look")]
         public Color bodyColor = new Color(0.3f, 0.35f, 0.6f);
