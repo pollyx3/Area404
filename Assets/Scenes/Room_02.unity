@@ -543,11 +543,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3492851177514393368, guid: a0a8289ce7a6ce04c950176dcca683d0, type: 3}
       propertyPath: pingPong
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3492851177514393368, guid: a0a8289ce7a6ce04c950176dcca683d0, type: 3}
       propertyPath: patrolPoints.Array.size
-      value: 2
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 3492851177514393368, guid: a0a8289ce7a6ce04c950176dcca683d0, type: 3}
       propertyPath: patrolPoints.Array.data[0].x
@@ -564,6 +564,14 @@ PrefabInstance:
     - target: {fileID: 3492851177514393368, guid: a0a8289ce7a6ce04c950176dcca683d0, type: 3}
       propertyPath: patrolPoints.Array.data[1].z
       value: -3.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3492851177514393368, guid: a0a8289ce7a6ce04c950176dcca683d0, type: 3}
+      propertyPath: patrolPoints.Array.data[2].x
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3492851177514393368, guid: a0a8289ce7a6ce04c950176dcca683d0, type: 3}
+      propertyPath: patrolPoints.Array.data[2].z
+      value: 4.6
       objectReference: {fileID: 0}
     - target: {fileID: 6847347488589297959, guid: a0a8289ce7a6ce04c950176dcca683d0, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1287,6 +1295,7 @@ GameObject:
   m_Component:
   - component: {fileID: 904362011}
   - component: {fileID: 904362012}
+  - component: {fileID: 904362013}
   m_Layer: 0
   m_Name: WoodenCrate
   m_TagString: Untagged
@@ -1332,6 +1341,26 @@ MonoBehaviour:
   onBroken:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &904362013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 904362010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ad7f61126c923614941ec59336b2c71, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Area404::Area404.Flammable
+  firePrefab: {fileID: 6037355674778857265, guid: b45e3055716e6b4bd9c2431093b43645, type: 3}
+  fireScale: 2
+  heatToIgnite: 0.15
+  secondsUntilLoss: 1
+  lossTitle: BURNED!
+  lossSubtitle: Wood burns - and so do you. Back to checkpoint
+  body: {fileID: 2037700990}
+  burningColor: {r: 0.25, g: 0.12, b: 0.05, a: 1}
 --- !u!1 &1026498781
 GameObject:
   m_ObjectHideFlags: 0

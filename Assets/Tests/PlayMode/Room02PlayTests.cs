@@ -228,5 +228,100 @@ namespace Area404.Tests
             Assert.Less(start.x, 0f, "starts on the left");
             Assert.Greater(tMaxX, tMinX, "walks from the left to the right first");
         }
+
+        [UnityTest]
+        public IEnumerator GuardAlsoWalksUnderTheVent_ButLeavesTimeToUseIt()
+        {
+            // The floor right under the vent, where the player jumps from.
+            Vector3 underVent = new Vector3(UnderVent.x, 0.8f, UnderVent.z);
+            float seenFor = 0f, unseen = 0f, longestUnseen = 0f, closest = float.MaxValue;
+            for (float t = 0f; t < 25f; t += Time.deltaTime)
+            {
+                Vector3 d = guard.transform.position - underVent;
+                d.y = 0f;
+                closest = Mathf.Min(closest, d.magnitude);
+                if (guard.CanSee(underVent)) { seenFor += Time.deltaTime; unseen = 0f; }
+                else { unseen += Time.deltaTime; longestUnseen = Mathf.Max(longestUnseen, unseen); }
+                yield return null;
+            }
+            Debug.Log($"Under the vent: watched {seenFor:0.0}s of 25s, longest unwatched {longestUnseen:0.0}s, guard came within {closest:0.0}m");
+            Assert.Less(closest, 2f, "the guard walks right up to the vent");
+            Assert.Greater(seenFor, 1f, "the spot under the vent is watched part of every loop");
+            Assert.Greater(longestUnseen, 5f, "there is still time to smash the fan, land and jump in");
+        }
+
+        [UnityTest]
+        public IEnumerator HammerSwingIsBigAndStaysVisibleALittle()
+        {
+            ParkGuard();
+            yield return BreakCrateAndTakeHammer();
+            var hammer = player.GetComponent<HammerPower>();
+            var visual = player.transform.Find("HammerSwing");
+            Assert.GreaterOrEqual(visual.localScale.x, 2f, "the swinging hammer is drawn large");
+            Assert.IsTrue(powers.Toggle());
+            yield return null;
+            Assert.IsTrue(visual.gameObject.activeSelf, "visible while swinging");
+            yield return new WaitForSeconds(0.35f);
+            Assert.IsTrue(visual.gameObject.activeSelf, "still visible right after the swing");
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsFalse(visual.gameObject.activeSelf, "put away afterwards");
+            Assert.IsNotNull(hammer);
+        }
+
+        [UnityTest]
+        public IEnumerator HammerHeadHitsTheFan_WhereTheDrawnHammerReaches()
+        {
+            // At fan height but facing away to the side: nothing straight ahead, but the sideways
+            // sweep of the drawn hammer passes over the fan.
+            ParkGuard();
+            yield return BreakCrateAndTakeHammer();
+            player.Meter.SetValue(5f);
+            player.Teleport(new Vector3(UnderVent.x, 3.4f, 6.1f), Quaternion.Euler(0f, 70f, 0f));
+            yield return new WaitForFixedUpdate();
+            var hammer = player.GetComponent<HammerPower>();
+            Assert.IsTrue(powers.Toggle(), "F swings");
+            Assert.IsNull(hammer.LastHit, "nothing straight ahead");
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(fan.IsBroken, "the hammer's head smashed the fan during the swing");
+        }
+
+        [UnityTest]
+        public IEnumerator FlamethrowerOnTheCrate_BurnsCrateAndPlayer_BackToCheckpoint()
+        {
+            // Bring the flamethrower from Room_01 (the belly travels with the player).
+            yield return RoomTestUtil.LoadRoom("Room_01");
+            var flamethrower = Object.FindObjectsByType<Swallowable>(FindObjectsSortMode.None).First(s => s.Power == PowerType.Flamethrower);
+            player.Teleport(RoomTestUtil.P(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow: {swallower.TargetBlockedReason ?? "no target"}");
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(flamethrower, swallower.Held);
+            GameManager.Instance.GoToRoom("Room_02", null);
+            yield return RoomTestUtil.WaitForScene("Room_02");
+            guard = Object.FindAnyObjectByType<Guard>();
+            crate = Object.FindAnyObjectByType<BreakableCrate>();
+            ParkGuard();
+            var flammable = crate.GetComponent<Flammable>();
+            Assert.IsNotNull(flammable, "the crate can burn");
+
+            // Face the crate from 1.5m and breathe fire.
+            Vector3 c = crate.transform.position;
+            player.Teleport(new Vector3(c.x - 1.5f, 0.8f, c.z), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(PowerType.Flamethrower, powers.Current.Type);
+            Assert.IsTrue(powers.Toggle(), "F: fire on");
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsTrue(flammable.IsBurning, "the crate caught fire");
+            Assert.IsTrue(player.GetComponentsInChildren<ParticleSystem>().Any(p => p.name.StartsWith("Fx_Burning")), "the fire spread to the player");
+            Assert.IsFalse(crate.IsBroken, "burning is not a way to open it");
+
+            float end = Time.realtimeSinceStartup + 3f;
+            while (!LossHandler.Instance.IsRunning && Time.realtimeSinceStartup < end) yield return null;
+            Assert.IsTrue(LossHandler.Instance.IsRunning, "the alien burns: lost");
+            Assert.AreEqual("BURNED!", LossHandler.Instance.LastTitle);
+            while (LossHandler.Instance.IsRunning) yield return null;
+            yield return RoomTestUtil.WaitForScene("Room_01");
+            Assert.IsFalse(player.GetComponentsInChildren<ParticleSystem>(true).Any(p => p.name.StartsWith("Fx_Burning")), "the fire is gone after respawning");
+        }
     }
 }

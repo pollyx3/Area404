@@ -26,7 +26,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.3, z: 0.35}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7067342045282175538}
@@ -6629,10 +6629,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Area404::Area404.HammerPower
   autoOffSeconds: 0
   hammerVisual: {fileID: 8732457060519950194}
+  hammerHead: {fileID: 5352795269730102932}
+  headHitScale: 0.6
   reach: 1.3
   radius: 0.3
   cooldown: 0.45
-  swingSeconds: 0.18
+  swingSeconds: 0.3
+  holdSeconds: 0.15
   hitMask:
     serializedVersion: 2
     m_Bits: 1089
