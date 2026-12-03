@@ -96,6 +96,41 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator SpatObjectLandsInFrontOfThePlayer_NotTheMiddleOfTheRoom()
+        {
+            yield return StandFacing(crate.transform.position, Vector3.left);
+            yield return Swallow();
+            // Walk to a far corner, facing left, and spit.
+            player.Teleport(P(5f, 0.8f, -3f), Quaternion.Euler(0f, 270f, 0f));
+            yield return new WaitForSeconds(0.3f);
+            swallower.Spit();
+            yield return new WaitForSeconds(1.5f); // let physics run
+
+            Vector3 toCrate = crate.transform.position - player.transform.position;
+            toCrate.y = 0f;
+            Debug.Log($"Spat crate {toCrate.magnitude:0.00}m from the player");
+            Assert.Less(toCrate.magnitude, 2.3f, "lands next to the player");
+            Assert.Greater(Vector3.Dot(toCrate.normalized, Vector3.left), 0.5f, "lands in the direction the player faces");
+            Assert.Greater(new Vector2(crate.transform.position.x, crate.transform.position.z).magnitude, 3f, "not in the middle of the room");
+        }
+
+        [UnityTest]
+        public IEnumerator SpatGuardLandsInFrontOfThePlayer()
+        {
+            yield return StandFacing(target.transform.position, Vector3.back);
+            yield return Swallow();
+            player.Teleport(P(-5f, 0.8f, -3.3f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.3f);
+            swallower.Spit();
+            yield return new WaitForSeconds(1f);
+
+            Vector3 toBody = target.GetComponent<UnconsciousBody>().Center - player.transform.position;
+            toBody.y = 0f;
+            Assert.Less(toBody.magnitude, 3f, "body lies next to the player");
+            Assert.Greater(Vector3.Dot(toBody.normalized, Vector3.right), 0.5f, "in the direction the player faces");
+        }
+
+        [UnityTest]
         public IEnumerator GuardCannotBeSwallowedFromTheSide()
         {
             // Guard faces +z; player stands to its left (outside the cone, but not behind).

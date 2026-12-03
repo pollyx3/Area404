@@ -71,13 +71,31 @@ namespace Area404
                 body.LieDown(floorPoint, forward);
                 return;
             }
-            transform.SetPositionAndRotation(floorPoint + Vector3.up * 0.4f, Quaternion.LookRotation(forward));
+            // Place the PHYSICS body too: while swallowed the object sat inside the belly (at the
+            // persistent Core's origin = middle of the room), and an interpolated rigidbody would
+            // otherwise be put back there on the next physics step.
+            Vector3 pos = floorPoint + Vector3.up * 0.4f;
+            Quaternion rot = Quaternion.LookRotation(forward);
             var rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
+                var interpolation = rb.interpolation;
+                rb.interpolation = RigidbodyInterpolation.None;
                 rb.isKinematic = false;
+                rb.position = pos;
+                rb.rotation = rot;
+                rb.angularVelocity = Vector3.zero;
                 rb.linearVelocity = forward * 1.5f;
+                if (interpolation != RigidbodyInterpolation.None) StartCoroutine(RestoreInterpolation(rb, interpolation));
             }
+            transform.SetPositionAndRotation(pos, rot);
+            Physics.SyncTransforms();
+        }
+
+        System.Collections.IEnumerator RestoreInterpolation(Rigidbody rb, RigidbodyInterpolation mode)
+        {
+            yield return new WaitForFixedUpdate();
+            if (rb != null) rb.interpolation = mode;
         }
     }
 }

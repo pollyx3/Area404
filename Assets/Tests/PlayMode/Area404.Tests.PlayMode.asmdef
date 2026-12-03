@@ -3,6 +3,7 @@
     "rootNamespace": "Area404.Tests",
     "references": [
         "Area404",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

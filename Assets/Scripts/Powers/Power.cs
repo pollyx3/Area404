@@ -16,14 +16,29 @@ namespace Area404
     /// </summary>
     public abstract class Power : MonoBehaviour
     {
+        [Tooltip("The power switches itself off after this many seconds (0 = stays on until F is pressed again).")]
+        [SerializeField, Min(0f)] float autoOffSeconds = 3f;
+
+        float onSince;
+
         public abstract PowerType Type { get; }
         public bool IsOn { get; private set; }
+        public float AutoOffSeconds => autoOffSeconds;
+
+        /// <summary>Seconds left before it switches off by itself (0 when off or no limit).</summary>
+        public float SecondsLeft => IsOn && autoOffSeconds > 0f ? Mathf.Max(0f, autoOffSeconds - (Time.time - onSince)) : 0f;
 
         public void SetOn(bool on)
         {
+            if (on) onSince = Time.time;
             if (IsOn == on) return;
             IsOn = on;
             OnSwitched(on);
+        }
+
+        protected virtual void LateUpdate()
+        {
+            if (IsOn && autoOffSeconds > 0f && Time.time - onSince >= autoOffSeconds) SetOn(false);
         }
 
         protected abstract void OnSwitched(bool on);

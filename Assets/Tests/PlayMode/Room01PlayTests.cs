@@ -183,11 +183,36 @@ namespace Area404.Tests
             Assert.AreEqual(afterBurst, lockPart.Progress, 0.001f, "progress is kept between bursts");
             Assert.IsFalse(door.IsOpen);
 
-            powers.Toggle();
-            yield return new WaitForSeconds(10.5f);
+            // The fire goes out by itself every few seconds; press F again each time (like a player would).
+            for (float t = 0f; t < 14f && !lockPart.IsMelted; t += Time.deltaTime)
+            {
+                if (powers.Current != null && !powers.Current.IsOn) powers.Toggle();
+                yield return null;
+            }
             Assert.IsTrue(lockPart.IsMelted, "lock fully melted");
             Assert.IsTrue(door.IsOpen, "door opens");
             yield return RoomTestUtil.WaitForScene("Room_02");
+        }
+
+        [UnityTest]
+        public IEnumerator FireGoesOutByItself_AndCanBeLitAgain()
+        {
+            tank.Break();
+            ParkGuard();
+            yield return GetFlamethrower();
+            var fire = powers.Current;
+            Assert.Greater(fire.AutoOffSeconds, 0f);
+
+            powers.Toggle();
+            Assert.IsTrue(fire.IsOn);
+            yield return new WaitForSeconds(fire.AutoOffSeconds * 0.5f);
+            Assert.IsTrue(fire.IsOn, "still burning halfway");
+            yield return new WaitForSeconds(fire.AutoOffSeconds * 0.5f + 0.2f);
+            Assert.IsFalse(fire.IsOn, "went out by itself");
+            StringAssert.Contains("F  Fire ON", SwallowHUD.Instance.CurrentPrompt, "prompt offers to light it again");
+
+            powers.Toggle();
+            Assert.IsTrue(fire.IsOn, "F lights it again");
         }
 
         [UnityTest]

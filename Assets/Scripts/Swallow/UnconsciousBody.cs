@@ -48,7 +48,15 @@ namespace Area404
             transform.SetPositionAndRotation(floorPoint + Vector3.up * 0.4f - forward * 0.9f,
                 Quaternion.LookRotation(forward) * Quaternion.Euler(90f, 0f, 0f));
             var rb = GetComponent<Rigidbody>();
-            if (rb != null) { rb.isKinematic = true; rb.position = transform.position; rb.rotation = transform.rotation; }
+            if (rb != null)
+            {
+                // A body never moves: no interpolation, so it can't be pulled back to where it was stored.
+                rb.interpolation = RigidbodyInterpolation.None;
+                rb.isKinematic = true;
+                rb.position = transform.position;
+                rb.rotation = transform.rotation;
+            }
+            Physics.SyncTransforms();
             gameObject.layer = LayerMask.NameToLayer("Swallowable");
             var cone = GetComponentInChildren<VisionCone>(true);
             if (cone != null) cone.gameObject.SetActive(false);
