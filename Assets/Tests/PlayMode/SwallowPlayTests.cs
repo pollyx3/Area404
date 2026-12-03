@@ -84,6 +84,41 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator BellyMouth_OpensToSwallow_ThingFliesIn_ThenCloses()
+        {
+            Assert.IsFalse(swallower.MouthOpen, "the mouth is closed (hidden) normally");
+            yield return StandFacing(crate.transform.position, Vector3.left);
+            Vector3 start = crate.transform.position;
+            Assert.IsTrue(swallower.TrySwallowTarget());
+            yield return new WaitForSeconds(0.1f);
+            Assert.IsTrue(swallower.MouthOpen, "the mouth opens to swallow");
+            Assert.Less(Vector3.Distance(crate.transform.position, player.transform.position),
+                Vector3.Distance(start, player.transform.position), "the crate flies toward the mouth");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(crate, swallower.Held);
+            Assert.IsFalse(swallower.MouthOpen, "and closes again after the gulp");
+        }
+
+        [UnityTest]
+        public IEnumerator BellyMouth_OpensToSpit_ThingFliesOutAndGrowsBack()
+        {
+            yield return StandFacing(crate.transform.position, Vector3.left);
+            yield return Swallow();
+            Vector3 fullScale = crate.transform.localScale;
+            swallower.Spit();
+            Assert.IsNull(swallower.Held, "out of the belly at once");
+            yield return new WaitForSeconds(0.08f);
+            Assert.IsTrue(swallower.MouthOpen, "the mouth opens to spit");
+            Assert.AreEqual(crate, swallower.Spitting, "the crate is flying out");
+            Assert.Less(crate.transform.localScale.x, fullScale.x * 0.95f, "still small as it comes out");
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsNull(swallower.Spitting);
+            Assert.IsFalse(swallower.MouthOpen, "the mouth closes");
+            Assert.AreEqual(fullScale, crate.transform.localScale, "full size again");
+            Assert.Greater(crate.transform.position.y, 0f, "landed on the floor");
+        }
+
+        [UnityTest]
         public IEnumerator SpitOnPurpose()
         {
             yield return StandFacing(crate.transform.position, Vector3.left);
