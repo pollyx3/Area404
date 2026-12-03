@@ -4,6 +4,8 @@ In this room the player learns the mechanics of swallowing a guard: the disguise
 hiding the body, and keys.
 
 ## Layout
+- **Arrival.** Room 2 is left through a vent, so the player arrives under an open vent in the left wall,
+  inside the pen.
 - **The pen.** The player spawns in an enclosure in the back-left corner (about 7.4 x 8.6 m) and can't get
   out of it, not even by jumping at light gravity, or from the top of the pillar inside it. Its walls are
   low 1.2 m walls (so the player is easy to see), with invisible walls above them up to 6 m. The checkpoint is at the spawn.

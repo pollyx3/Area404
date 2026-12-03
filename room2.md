@@ -4,7 +4,8 @@ In this room the player learns to use heavy landings to break things, and to use
 at light gravity.
 
 ## Layout
-- The player arrives in the middle of the left side (coming through the door from Room 1).
+- The player arrives in the middle of the left side, in front of a closed metal door: Room 1 is left through
+  a door, so Room 2 is entered through one.
 - A wooden crate stands in the front-right corner. A hammer is hidden inside it.
 - A vent with a spinning fan is high up on the back wall (at about 3.4 m). The vent is the way out.
 - One fast guard walks a loop: diagonally from the back-left to the front-right, then up the right side
