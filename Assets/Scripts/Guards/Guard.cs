@@ -114,7 +114,7 @@ namespace Area404
         void FixedUpdate()
         {
             if (restoreInterpolation) { body.interpolation = RigidbodyInterpolation.Interpolate; restoreInterpolation = false; }
-            if (type == null) return;
+            if (type == null || GameplayLock.Locked) return;
             if (UpdateLookBack()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
 
@@ -222,7 +222,7 @@ namespace Area404
         {
             var gm = GameManager.Instance;
             var loss = LossHandler.Instance;
-            if (gm == null || gm.Player == null || loss == null || loss.IsRunning) return;
+            if (gm == null || gm.Player == null || loss == null || loss.IsRunning || GameplayLock.Locked) return;
             if (CanSee(gm.Player.transform.position) && !FooledBy(gm.Player))
             {
                 Vector3 toPlayer = gm.Player.transform.position - transform.position;

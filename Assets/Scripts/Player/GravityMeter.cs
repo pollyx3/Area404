@@ -106,7 +106,7 @@ namespace Area404
         {
             // No gravity changes while swallowing or spitting.
             if (swallower == null) swallower = GetComponentInParent<Swallower>();
-            if (swallower != null && swallower.IsLocked) { heldDir = 0; return; }
+            if (GameplayLock.Locked || (swallower != null && swallower.IsLocked)) { heldDir = 0; return; }
             if (upAction.WasPressedThisFrame()) Press(+1);
             else if (downAction.WasPressedThisFrame()) Press(-1);
 

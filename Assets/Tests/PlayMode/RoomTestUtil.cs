@@ -11,6 +11,7 @@ namespace Area404.Tests
         public static IEnumerator LoadRoom(string scene)
         {
             Time.timeScale = 1f;
+            IntroCutscene.Skip = true; // tests start straight in gameplay; IntroCutscenePlayTests turns it back on
             if (GameManager.Instance != null) GameManager.Instance.ClearCheckpoint();
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             yield return new WaitForSeconds(0.5f);

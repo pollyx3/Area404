@@ -10,6 +10,16 @@ for its power, and sneaking past a guard.
 - Two cover blocks stand near the door (front and back) to hide behind.
 - One fast guard patrols a loop in front of the door.
 
+## Intro (game start)
+When the game starts in this room, a short intro plays before the player gets control:
+1. The camera is zoomed in on the glass tank, which fills the screen. The alien lies on its back inside.
+2. After a moment it gets up (with a little overshoot) and looks left and right.
+3. The camera pulls back to the normal room view. Only then does the game start: controls work and the guard starts patrolling.
+
+It plays once per session. Getting caught and going back to the tank does not replay it.
+Tuning: `IntroCutscene` object in Room_01 -> IntroCutscene component (close-up distance, lie / get-up /
+look-around / zoom-out times). Move its child `IntroFocus (tank center)` to change what the camera zooms in on.
+
 ## Walkthrough
 1. **Break out of the tank (heavy).** Glass walls keep the player in. Turn heavy (Up arrow), jump and
    land on the tank floor. The first heavy landing cracks the glass, the second shatters it.

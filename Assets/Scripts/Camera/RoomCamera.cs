@@ -30,8 +30,17 @@ namespace Area404
             if (snap) { transform.position = DesiredPosition(); velocity = Vector3.zero; }
         }
 
+        /// <summary>While true something else (the intro cutscene) moves the camera.</summary>
+        public bool Overridden { get; set; }
+
+        /// <summary>Where the camera settles for the player's current position.</summary>
+        public Vector3 RestingPosition => DesiredPosition();
+
+        public void SnapToRest() { transform.position = DesiredPosition(); velocity = Vector3.zero; }
+
         void LateUpdate()
         {
+            if (Overridden) return;
             transform.position = Vector3.SmoothDamp(transform.position, DesiredPosition(), ref velocity, smoothTime);
         }
 
