@@ -42,6 +42,11 @@ namespace Area404
         {
             swallower = GetComponent<Swallower>();
             block = new MaterialPropertyBlock();
+            // The guard look is part of the alien's drawn body, so it grows and shrinks with the meter
+            // like the alien does (balloon size, from the feet, with the same bounce).
+            var balloon = GetComponent<BalloonSize>();
+            if (guardLook != null && balloon != null && balloon.BodyVisual != null && guardLook.transform.parent != balloon.BodyVisual)
+                guardLook.transform.SetParent(balloon.BodyVisual, true);
             SetVisual(null);
         }
 
