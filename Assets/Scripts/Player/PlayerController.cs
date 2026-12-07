@@ -88,7 +88,7 @@ namespace Area404
         void OnDestroy() { moveAction.Dispose(); jumpAction.Dispose(); }
 
         /// <summary>True while swallowing or spitting: no moving or jumping (gravity still pulls).</summary>
-        public bool IsLocked => swallower != null && swallower.IsLocked;
+        public bool IsLocked => GameplayLock.Locked || (swallower != null && swallower.IsLocked);
 
         void Update()
         {
@@ -128,6 +128,7 @@ namespace Area404
 
         void FixedUpdate()
         {
+            if (body.isKinematic) return; // posed by a cutscene
             if (restoreInterpolation) { body.interpolation = RigidbodyInterpolation.Interpolate; restoreInterpolation = false; }
             float gravityMul = meter != null ? meter.GravityMultiplier : 1f;
             float gravity = baseGravity * gravityMul;

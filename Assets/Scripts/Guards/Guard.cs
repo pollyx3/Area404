@@ -210,6 +210,7 @@ namespace Area404
             if (restoreInterpolation) { body.interpolation = RigidbodyInterpolation.Interpolate; restoreInterpolation = false; }
             if (type == null) return;
             if (Fall()) return;
+            if (GameplayLock.Locked) return; // intro playing: the guard waits
             if (UpdateLookBack()) return;
             if (Investigate()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
@@ -351,7 +352,7 @@ namespace Area404
         {
             var gm = GameManager.Instance;
             var loss = LossHandler.Instance;
-            if (gm == null || gm.Player == null || loss == null || loss.IsRunning) return;
+            if (gm == null || gm.Player == null || loss == null || loss.IsRunning || GameplayLock.Locked) return;
             if (CanSee(gm.Player.transform.position) && !FooledBy(gm.Player))
             {
                 Vector3 toPlayer = gm.Player.transform.position - transform.position;

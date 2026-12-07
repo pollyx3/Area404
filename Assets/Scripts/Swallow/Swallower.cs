@@ -84,7 +84,7 @@ namespace Area404
         void Update()
         {
             FindTarget();
-            if (Time.timeScale == 0f || busy) return;
+            if (Time.timeScale == 0f || busy || GameplayLock.Locked) return;
             if (swallowAction.WasPressedThisFrame()) TrySwallowTarget();
             else if (spitAction.WasPressedThisFrame()) Spit();
         }

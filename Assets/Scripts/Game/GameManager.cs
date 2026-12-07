@@ -81,6 +81,10 @@ namespace Area404
                 checkpointScene = scene.name;
                 checkpointSpawn = spawn.Id;
             }
+
+            // The intro starts only now, once the player and camera are in place.
+            var intro = FindAnyObjectByType<IntroCutscene>();
+            if (intro != null) intro.TryPlay();
         }
 
         /// <summary>Load another room and place the player at the given spawn point.</summary>

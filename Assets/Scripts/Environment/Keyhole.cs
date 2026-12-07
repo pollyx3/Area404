@@ -67,7 +67,7 @@ namespace Area404
                 revealUntil = -1f;
                 if (!IsOpen) ShowKeyColor(false);
             }
-            if (Time.timeScale == 0f || !useAction.WasPressedThisFrame()) return;
+            if (Time.timeScale == 0f || GameplayLock.Locked || !useAction.WasPressedThisFrame()) return;
             var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
             if (player != null && !player.IsLocked && InRange(player.transform.position)) TryUse(player.GetComponent<Swallower>());
         }
