@@ -628,7 +628,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Area404::Area404.HintZone
   hint: 'The flamethrower is up on the shelf.
 
-    Down arrow = lighter, so you jump
+    Down arrow = shrink (lighter), so you jump
     higher. Press E next to it to swallow it.'
   onlyWhileActive: {fileID: 0}
   untilSwallowed: {fileID: 553275724}
@@ -2680,7 +2680,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Area404::Area404.HintZone
   hint: 'You''re locked in a glass tank!
 
-    Up arrow = heavier. Then jump (Space)
+    Up arrow = grow big (heavier). Then jump (Space)
     and land to crack the glass.'
   onlyWhileActive: {fileID: 629375987}
   untilSwallowed: {fileID: 0}

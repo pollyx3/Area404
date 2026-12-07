@@ -487,7 +487,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e0d5067a9be9824690dd39cbc3be57e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Area404::Area404.HintZone
-  hint: 'A vent with a spinning fan. Turn light (Down arrow), jump up and
+  hint: 'A vent with a spinning fan. Shrink (Down arrow), jump up and
 
     press
     F in mid-air to smash it with the hammer. Then jump in!'
@@ -828,7 +828,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e0d5067a9be9824690dd39cbc3be57e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Area404::Area404.HintZone
-  hint: 'A wooden crate! Climb on top, turn heavy (Up arrow)
+  hint: 'A wooden crate! Climb on top, grow big (Up arrow)
 
     and jump on it
     a few times to break it open.'

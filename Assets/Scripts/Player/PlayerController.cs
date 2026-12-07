@@ -105,6 +105,9 @@ namespace Area404
         public void Teleport(Vector3 position, Quaternion rotation)
         {
             Quaternion yaw = Quaternion.Euler(0f, rotation.eulerAngles.y, 0f);
+            // Spawn points are the center of a normal-size alien; keep the feet at the same height at any size.
+            var balloon = GetComponent<BalloonSize>();
+            if (balloon != null) position.y += balloon.CurrentHalfHeight - balloon.BaseHalfHeight;
             // Interpolation would otherwise slide the player from the old spot for a frame.
             body.interpolation = RigidbodyInterpolation.None;
             restoreInterpolation = true;
