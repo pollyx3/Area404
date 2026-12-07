@@ -9,8 +9,8 @@ namespace Area404
     /// <summary>
     /// The alien's swallowing: E swallows the nearest thing in front, Q spits it out.
     /// The belly holds ONE thing (object or guard): with something inside, spit it out (Q) before
-    /// swallowing something new. Swallowing and spitting each lock the alien for a moment
-    /// (<see cref="IsLocked"/>): no moving, jumping, gravity or powers, only swallow/spit.
+    /// swallowing something new. Swallowing and spitting each lock the alien while the belly-mouth
+    /// animation plays (<see cref="IsLocked"/>): no moving, jumping, gravity or powers, only swallow/spit.
     /// What's in the belly travels with the player between rooms.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
@@ -24,17 +24,26 @@ namespace Area404
         [SerializeField] LayerMask targetMask = (1 << 8) | (1 << 10);   // Guard, Swallowable
         [SerializeField] LayerMask wallMask = (1 << 6) | (1 << 2);      // Ground, room bounds
         [SerializeField, Min(0.3f)] float spitDistance = 1.3f;
-        [Header("Animation lock")]
-        [Tooltip("How long swallowing takes (the thing shrinks into the alien). The alien can't do anything else meanwhile.")]
+        [Tooltip("How long the swallowed thing takes to fly into the mouth. The alien is locked meanwhile (only swallow/spit).")]
         [SerializeField, Min(0f)] float swallowSeconds = 0.5f;
-        [Tooltip("How long spitting locks the alien (can't move, jump, change gravity or use powers).")]
+
+        [Header("Belly mouth animation")]
+        [Tooltip("A mouth on the alien's belly: hidden when closed, opens to swallow and to spit.")]
+        [SerializeField] Transform bellyMouth;
+        [Tooltip("How long the mouth takes to open.")]
+        [SerializeField, Min(0.01f)] float mouthOpenSeconds = 0.08f;
+        [Tooltip("How long the mouth takes to close again (the gulp).")]
+        [SerializeField, Min(0.01f)] float mouthCloseSeconds = 0.15f;
+        [Tooltip("How long a spat-out thing takes to fly from the mouth to where it lands. The alien is locked meanwhile (only swallow/spit).")]
         [SerializeField, Min(0f)] float spitSeconds = 0.5f;
 
         PlayerController player;
         InputAction swallowAction, spitAction;
         readonly Collider[] hits = new Collider[16];
         bool busy;
-        float lockedUntil = -1f;
+        Vector3 mouthOpenScale = Vector3.one;
+        int mouthUsers;
+        Coroutine mouthAnim;
 
         public Swallowable Held { get; private set; }
         /// <summary>What is being swallowed right now (during the short swallow animation), or null.</summary>
@@ -42,13 +51,23 @@ namespace Area404
         public Swallowable Target { get; private set; }
         /// <summary>Why the current target can't be swallowed (null = it can).</summary>
         public string TargetBlockedReason { get; private set; }
-        /// <summary>True during the swallow/spit animation: only swallowing and spitting are allowed.</summary>
-        public bool IsLocked => busy || Time.time < lockedUntil;
 
         public event Action<Swallowable> HeldChanged;
 
+        /// <summary>True while the belly mouth is (partly) open.</summary>
+        public bool MouthOpen => bellyMouth != null && bellyMouth.gameObject.activeSelf;
+        /// <summary>What is flying out of the mouth right now (during the spit animation), or null.</summary>
+        public Swallowable Spitting { get; private set; }
+        /// <summary>True during the swallow/spit animation: no moving, jumping, gravity or powers.</summary>
+        public bool IsLocked => busy || Spitting != null;
+
         void Awake()
         {
+            if (bellyMouth != null)
+            {
+                mouthOpenScale = bellyMouth.localScale;
+                bellyMouth.gameObject.SetActive(false);
+            }
             player = GetComponent<PlayerController>();
             swallowAction = new InputAction("Swallow", InputActionType.Button);
             swallowAction.AddBinding("<Keyboard>/e");
@@ -105,18 +124,23 @@ namespace Area404
         IEnumerator SwallowRoutine(Swallowable s)
         {
             busy = true;
-            EndPop(); // swallowed again right after spitting: start from its real size
             Swallowing = s;
             s.OnSwallowed();
+            OpenMouth();
             Vector3 startPos = s.transform.position;
             Vector3 startScale = s.transform.localScale;
+            // It flies into the open mouth, shrinking to nothing.
             for (float t = 0f; t < swallowSeconds; t += Time.deltaTime)
             {
+                if (s == null) break;
                 float k = t / swallowSeconds;
-                s.transform.position = Vector3.Lerp(startPos, transform.position, k);
-                s.transform.localScale = Vector3.Lerp(startScale, startScale * 0.2f, k);
+                k = k * k; // speeds up as it's sucked in
+                s.transform.position = Vector3.Lerp(startPos, MouthPosition, k);
+                s.transform.localScale = Vector3.Lerp(startScale, startScale * 0.05f, k);
                 yield return null;
             }
+            CloseMouth();
+            if (s == null) { Swallowing = null; busy = false; yield break; }
             s.transform.localScale = startScale;
             s.transform.SetParent(belly != null ? belly : transform, false);
             s.transform.localPosition = Vector3.zero;
@@ -131,7 +155,6 @@ namespace Area404
         public void Spit()
         {
             if (Held == null || busy) return;
-            lockedUntil = Time.time + spitSeconds;
             var s = Held;
             Held = null;
 
@@ -152,43 +175,87 @@ namespace Area404
 
             s.transform.SetParent(null, true);
             SceneManager.MoveGameObjectToScene(s.gameObject, SceneManager.GetActiveScene());
-            s.gameObject.SetActive(true);
-            s.OnSpat(new Vector3(drop.x, floorY, drop.z), forward);
-            popRoutine = StartCoroutine(PopOut(s));
             HeldChanged?.Invoke(null);
+            StartCoroutine(SpitRoutine(s, new Vector3(drop.x, floorY, drop.z), forward));
         }
 
-        Coroutine popRoutine;
-        Transform popping;
-        Vector3 poppingScale;
-
-        /// <summary>The spat thing grows back to full size over the spit lock.</summary>
-        IEnumerator PopOut(Swallowable s)
+        /// <summary>The mouth opens and the thing flies out of it, growing back, to where it lands.</summary>
+        IEnumerator SpitRoutine(Swallowable s, Vector3 floorPoint, Vector3 forward)
         {
-            popping = s.transform;
-            poppingScale = popping.localScale;
-            for (float t = 0f; t < spitSeconds && popping != null; t += Time.deltaTime)
+            Spitting = s;
+            OpenMouth();
+            Vector3 fullScale = s.transform.localScale;
+            Vector3 from = MouthPosition;
+            Vector3 to = floorPoint + Vector3.up * 0.4f;
+            s.transform.SetPositionAndRotation(from, Quaternion.LookRotation(forward));
+            s.transform.localScale = fullScale * 0.05f;
+            s.gameObject.SetActive(true);
+            for (float t = 0f; t < spitSeconds; t += Time.deltaTime)
             {
-                popping.localScale = poppingScale * Mathf.Lerp(0.3f, 1f, t / spitSeconds);
+                if (s == null) break;
+                float k = t / spitSeconds;
+                Vector3 p = Vector3.Lerp(from, to, k);
+                p.y += Mathf.Sin(k * Mathf.PI) * 0.4f; // a little arc
+                s.transform.position = p;
+                s.transform.localScale = Vector3.Lerp(fullScale * 0.05f, fullScale, Mathf.Sqrt(k));
                 yield return null;
             }
-            EndPop();
+            CloseMouth();
+            if (Spitting == s) Spitting = null;
+            if (s == null) yield break;
+            s.transform.localScale = fullScale;
+            s.OnSpat(floorPoint, forward);
         }
 
-        void EndPop()
+        Vector3 MouthPosition => bellyMouth != null ? bellyMouth.position : transform.position;
+
+        void OpenMouth()
         {
-            if (popRoutine != null) { StopCoroutine(popRoutine); popRoutine = null; }
-            if (popping != null) popping.localScale = poppingScale;
-            popping = null;
+            mouthUsers++;
+            AnimateMouth(true);
+        }
+
+        void CloseMouth()
+        {
+            mouthUsers = Mathf.Max(0, mouthUsers - 1);
+            if (mouthUsers == 0) AnimateMouth(false);
+        }
+
+        void AnimateMouth(bool open)
+        {
+            if (bellyMouth == null || !isActiveAndEnabled) return;
+            if (mouthAnim != null) StopCoroutine(mouthAnim);
+            mouthAnim = StartCoroutine(MouthRoutine(open));
+        }
+
+        IEnumerator MouthRoutine(bool open)
+        {
+            bellyMouth.gameObject.SetActive(true);
+            float seconds = open ? mouthOpenSeconds : mouthCloseSeconds;
+            Vector3 from = bellyMouth.localScale, to = open ? mouthOpenScale : Vector3.zero;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                bellyMouth.localScale = Vector3.Lerp(from, to, t / seconds);
+                yield return null;
+            }
+            bellyMouth.localScale = to;
+            if (!open) bellyMouth.gameObject.SetActive(false);
+            mouthAnim = null;
         }
 
         /// <summary>Empty the belly without spitting (on loss: the room reloads with its originals).</summary>
         public void ClearBelly()
         {
+            StopAllCoroutines();
+            busy = false;
+            Swallowing = null;
+            Spitting = null;
+            mouthUsers = 0;
+            mouthAnim = null;
+            if (bellyMouth != null) { bellyMouth.localScale = Vector3.zero; bellyMouth.gameObject.SetActive(false); }
             if (Held == null) return;
             Destroy(Held.gameObject);
             Held = null;
-            lockedUntil = -1f;
             HeldChanged?.Invoke(null);
         }
     }

@@ -102,6 +102,7 @@ namespace Area404.Tests
             player.Teleport(P(0f, 0.8f, -2f), Quaternion.Euler(0f, 0f, 0f));
             yield return new WaitForSeconds(0.2f);
             swallower.Spit();
+            yield return new WaitForSeconds(0.6f); // it lands (and becomes a body) at the end of the spit animation
             var body = target.GetComponent<UnconsciousBody>();
             Vector3 lying = body.Center;
             player.Teleport(P(-6.5f, 0.8f, -3f), Quaternion.Euler(0f, 180f, 0f)); // 11m away: beyond any guard's view range
@@ -158,12 +159,47 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator BellyMouth_OpensToSwallow_ThingFliesIn_ThenCloses()
+        {
+            Assert.IsFalse(swallower.MouthOpen, "the mouth is closed (hidden) normally");
+            yield return StandFacing(crate.transform.position, Vector3.left);
+            Vector3 start = crate.transform.position;
+            Assert.IsTrue(swallower.TrySwallowTarget());
+            yield return new WaitForSeconds(0.1f);
+            Assert.IsTrue(swallower.MouthOpen, "the mouth opens to swallow");
+            Assert.Less(Vector3.Distance(crate.transform.position, player.transform.position),
+                Vector3.Distance(start, player.transform.position), "the crate flies toward the mouth");
+            yield return new WaitForSeconds(0.75f);
+            Assert.AreEqual(crate, swallower.Held);
+            Assert.IsFalse(swallower.MouthOpen, "and closes again after the gulp");
+        }
+
+        [UnityTest]
+        public IEnumerator BellyMouth_OpensToSpit_ThingFliesOutAndGrowsBack()
+        {
+            yield return StandFacing(crate.transform.position, Vector3.left);
+            yield return Swallow();
+            Vector3 fullScale = crate.transform.localScale;
+            swallower.Spit();
+            Assert.IsNull(swallower.Held, "out of the belly at once");
+            yield return new WaitForSeconds(0.08f);
+            Assert.IsTrue(swallower.MouthOpen, "the mouth opens to spit");
+            Assert.AreEqual(crate, swallower.Spitting, "the crate is flying out");
+            Assert.Less(crate.transform.localScale.x, fullScale.x * 0.95f, "still small as it comes out");
+            yield return new WaitForSeconds(0.75f);
+            Assert.IsNull(swallower.Spitting);
+            Assert.IsFalse(swallower.MouthOpen, "the mouth closes");
+            Assert.AreEqual(fullScale, crate.transform.localScale, "full size again");
+            Assert.Greater(crate.transform.position.y, 0f, "landed on the floor");
+        }
+
+        [UnityTest]
         public IEnumerator SpitOnPurpose()
         {
             yield return StandFacing(crate.transform.position, Vector3.left);
             yield return Swallow();
             swallower.Spit();
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.7f);
             Assert.IsNull(swallower.Held);
             Assert.IsTrue(crate.gameObject.activeInHierarchy);
             Assert.Greater(crate.transform.position.y, 0f, "spat object rests on the floor");
@@ -236,7 +272,7 @@ namespace Area404.Tests
                 yield return StandFacing(target.transform.position, Vector3.back);
                 yield return Swallow();
                 swallower.Spit();
-                yield return new WaitForSeconds(0.3f);
+                yield return new WaitForSeconds(0.7f);
 
                 var body = target.GetComponent<UnconsciousBody>();
                 Assert.IsNotNull(body, "spat guard is an unconscious body");
@@ -261,7 +297,7 @@ namespace Area404.Tests
             yield return StandFacing(target.transform.position, Vector3.back);
             yield return Swallow();
             swallower.Spit();
-            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForSeconds(0.7f);
             Vector3 body = target.transform.position;
             yield return StandFacing(body, Vector3.right);
             yield return Swallow();
