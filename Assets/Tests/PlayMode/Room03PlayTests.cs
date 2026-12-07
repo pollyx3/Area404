@@ -341,7 +341,7 @@ namespace Area404.Tests
             body.OnSwallowed();
             body.OnSpat(new Vector3(-11.6f, 0f, -4f), Vector3.back);
             player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
-            for (float t = 0f; t < 14f; t += Time.deltaTime)
+            for (float t = 0f; t < 9.5f; t += Time.deltaTime)
             {
                 Assert.IsFalse(alert.IsActive, "a guard found the hidden body");
                 yield return null;
@@ -350,13 +350,53 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator SpatGuard_WakesAfter15Seconds_AlarmGoesOff()
+        public IEnumerator GuardWakingOnAPillar_WalksOffAndFalls_NeverWalksInTheAir()
+        {
+            // Spit the pen guard onto the top of pillar 1 (2.2 m high) and wake it: its patrol
+            // (along x) takes it off the edge.
+            var body = pen.GetComponent<Swallowable>();
+            body.OnSwallowed();
+            var pillar = GameObject.Find("Pillar_1").GetComponent<Collider>().bounds;
+            Vector3 top = new Vector3(pillar.center.x, pillar.max.y, pillar.center.z);
+            body.OnSpat(top, Vector3.right);
+            pen.GetComponent<UnconsciousBody>().WakeUp();
+            player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
+            Assert.AreEqual(top.y, pen.transform.position.y, 0.05f, "stands up on the pillar");
+
+            bool fell = false;
+            for (float t = 0f; t < 10f; t += Time.fixedDeltaTime)
+            {
+                yield return new WaitForFixedUpdate();
+                fell |= pen.IsFalling;
+                Vector3 p = pen.transform.position;
+                if (pen.IsFalling) continue;
+                // Whenever it isn't falling, there is ground right under its feet.
+                Assert.IsTrue(Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, 0.4f, 1 << 6, QueryTriggerInteraction.Ignore),
+                    $"walking in the air at {p}");
+            }
+            Assert.IsTrue(fell, "walked off the pillar and fell");
+            Assert.Less(pen.transform.position.y, 0.1f, "landed on the floor");
+        }
+
+        [UnityTest]
+        public IEnumerator GuardPlacedInTheAir_FallsToTheFloor()
+        {
+            ParkAll();
+            red.PlaceAt(new Vector3(0f, 4f, 0f), Quaternion.identity);
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsFalse(red.IsFalling);
+            Assert.Less(red.transform.position.y, 0.1f, "fell to the floor");
+            Assert.Greater(red.transform.position.y, -0.2f, "and stands on it, not in it");
+        }
+
+        [UnityTest]
+        public IEnumerator SpatGuard_WakesAfter10Seconds_AlarmGoesOff()
         {
             var body = pen.GetComponent<Swallowable>();
             body.OnSwallowed();
             body.OnSpat(new Vector3(-11.6f, 0f, -4f), Vector3.back);
             player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
-            yield return new WaitForSeconds(14.5f);
+            yield return new WaitForSeconds(9.5f);
             Assert.IsFalse(alert.IsActive);
             yield return new WaitForSeconds(1f);
             Assert.IsTrue(pen.enabled, "the guard woke up");

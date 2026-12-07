@@ -50,7 +50,7 @@ namespace Area404
             if (fill != null)
                 fill.color = state == GravityState.Light ? lightColor : state == GravityState.Heavy ? heavyColor : normalColor;
             if (label != null)
-                label.text = $"Gravity {value:0}%  -  {state}";
+                label.text = $"Size {value:0}%  -  {(state == GravityState.Light ? "Small (light)" : state == GravityState.Heavy ? "Big (heavy)" : "Normal")}";
         }
     }
 }

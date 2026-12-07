@@ -16,9 +16,13 @@ namespace Area404
         [SerializeField, Min(0.1f)] float fadeHeight = 5f;
         [SerializeField, Range(0f, 1f)] float minScale = 0.45f;
 
+        BalloonSize balloon;
+
         void LateUpdate()
         {
             if (shadow == null) return;
+            if (balloon == null) balloon = GetComponent<BalloonSize>();
+            float sizeFactor = balloon != null ? balloon.Size : 1f; // a bigger alien casts a bigger shadow
             Vector3 origin = transform.position + Vector3.up * 0.1f;
             if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, maxDistance, groundMask, QueryTriggerInteraction.Ignore))
             {
@@ -26,7 +30,7 @@ namespace Area404
                 shadow.position = hit.point + hit.normal * 0.02f;
                 shadow.rotation = Quaternion.FromToRotation(Vector3.up, hit.normal);
                 float t = Mathf.Clamp01(hit.distance / fadeHeight);
-                float s = baseSize * Mathf.Lerp(1f, minScale, t);
+                float s = baseSize * sizeFactor * Mathf.Lerp(1f, minScale, t);
                 shadow.localScale = new Vector3(s, 1f, s);
             }
             else
