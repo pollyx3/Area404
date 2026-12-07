@@ -58,7 +58,7 @@ namespace Area404.Tests
         IEnumerator Swallow()
         {
             Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow: {swallower.TargetBlockedReason ?? "no target"}");
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.6f);
         }
 
         [UnityTest]
@@ -71,16 +71,91 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator OnlyOneAtATime_NewSwallowSpitsTheOld()
+        public IEnumerator OnlyOneAtATime_SpitBeforeSwallowingAnother()
         {
             yield return StandFacing(crate.transform.position, Vector3.left);
             yield return Swallow();
             yield return StandFacing(can.transform.position, Vector3.left);
-            yield return Swallow();
-            Assert.AreEqual(can, swallower.Held);
-            Assert.IsTrue(crate.gameObject.activeInHierarchy, "the crate was spat out");
+            Assert.AreEqual(can, swallower.Target);
+            Assert.AreEqual("Spit out Crate first (Q)", swallower.TargetBlockedReason);
+            Assert.IsFalse(swallower.TrySwallowTarget(), "no automatic spit: the belly is full");
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(crate, swallower.Held, "the crate stays in the belly");
+            Assert.IsFalse(crate.gameObject.activeInHierarchy);
+
+            swallower.Spit();
             Assert.AreEqual(SceneManager.GetActiveScene(), crate.gameObject.scene, "spat object belongs to the room");
-            Assert.Less(Vector3.Distance(crate.transform.position, player.transform.position), 2.5f);
+            yield return new WaitForSeconds(0.6f);
+            yield return StandFacing(can.transform.position, Vector3.left);
+            yield return Swallow();
+            Assert.AreEqual(can, swallower.Held, "with an empty belly, the can goes in");
+        }
+
+        [UnityTest]
+        public IEnumerator SpatGuard_WakesAfter15Seconds_AndPatrolsFromThere()
+        {
+            // Swallow the target, give it a 2m patrol along x, carry it away and spit it out.
+            Vector3 a = target.transform.position, b = a + Vector3.right * 2f;
+            yield return StandFacing(target.transform.position, -target.transform.forward);
+            yield return Swallow();
+            target.SetPatrol(new[] { b, a });
+            player.Teleport(P(0f, 0.8f, -2f), Quaternion.Euler(0f, 0f, 0f));
+            yield return new WaitForSeconds(0.2f);
+            swallower.Spit();
+            yield return new WaitForSeconds(0.6f); // it lands (and becomes a body) at the end of the spit animation
+            var body = target.GetComponent<UnconsciousBody>();
+            Vector3 lying = body.Center;
+            player.Teleport(P(-6.5f, 0.8f, -3f), Quaternion.Euler(0f, 180f, 0f)); // 11m away: beyond any guard's view range
+
+            yield return new WaitForSeconds(14f);
+            Assert.IsFalse(target.enabled, "still unconscious after 14 s");
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsTrue(target.enabled, "awake after 15 s");
+            Assert.IsNull(target.GetComponent<UnconsciousBody>(), "not a body any more");
+            Assert.Greater(target.transform.up.y, 0.95f, "standing up");
+            Assert.AreEqual(LayerMask.NameToLayer("Guard"), target.gameObject.layer);
+            Vector3 woke = target.transform.position;
+            Assert.Less(new Vector2(woke.x - lying.x, woke.z - lying.z).magnitude, 0.6f, "wakes where it lay");
+
+            // Same patrol shape, shifted to where it woke: it keeps walking along x near its new spot.
+            float minX = float.MaxValue, maxX = float.MinValue;
+            for (float t = 0f; t < 8f; t += Time.deltaTime)
+            {
+                Vector3 p = target.transform.position;
+                minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x);
+                Assert.AreEqual(woke.z, p.z, 0.3f, "walks its old line, moved to the new place");
+                yield return null;
+            }
+            Assert.Greater(maxX - minX, 1f, "patrols again");
+            Assert.Less(maxX - minX, 2.6f, "the same 2m walk");
+        }
+
+        [UnityTest]
+        public IEnumerator WokenGuard_TurnsAroundAtAWall_InsteadOfWalkingThroughIt()
+        {
+            // A long patrol toward +x; after being moved near the right wall it would walk through it.
+            Vector3 a = target.transform.position;
+            target.SetPatrol(new[] { a + Vector3.right * 12f, a });
+            yield return new WaitForSeconds(0.2f);
+            var swallowable = target.GetComponent<Swallowable>();
+            swallowable.OnSwallowed();
+            Vector3 drop = new Vector3(P(4f, 0f, 0f).x, 0f, a.z);
+            swallowable.OnSpat(drop, Vector3.right);
+            target.GetComponent<UnconsciousBody>().WakeUp();
+            Vector3 start = target.transform.position;
+            Assert.IsTrue(Physics.Raycast(start + Vector3.up * 0.9f, Vector3.right, out RaycastHit wall, 30f, (1 << 6) | (1 << 2), QueryTriggerInteraction.Ignore),
+                "test setup: a wall to the right");
+            Assert.Less(wall.distance, 12f, "test setup: the shifted patrol goes through that wall");
+
+            float maxX = float.MinValue;
+            for (float t = 0f; t < 12f; t += Time.deltaTime)
+            {
+                maxX = Mathf.Max(maxX, target.transform.position.x);
+                yield return null;
+            }
+            Debug.Log($"Woken guard: start x {start.x:0.0}, max x {maxX:0.0}, now x {target.transform.position.x:0.0}, wall at {wall.point.x:0.0}");
+            Assert.Less(maxX, wall.point.x - 0.3f, "never walks into the wall");
+            Assert.Less(target.transform.position.x, maxX - 1f, "turned around and walked back");
         }
 
         [UnityTest]
@@ -94,7 +169,7 @@ namespace Area404.Tests
             Assert.IsTrue(swallower.MouthOpen, "the mouth opens to swallow");
             Assert.Less(Vector3.Distance(crate.transform.position, player.transform.position),
                 Vector3.Distance(start, player.transform.position), "the crate flies toward the mouth");
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.75f);
             Assert.AreEqual(crate, swallower.Held);
             Assert.IsFalse(swallower.MouthOpen, "and closes again after the gulp");
         }
@@ -111,7 +186,7 @@ namespace Area404.Tests
             Assert.IsTrue(swallower.MouthOpen, "the mouth opens to spit");
             Assert.AreEqual(crate, swallower.Spitting, "the crate is flying out");
             Assert.Less(crate.transform.localScale.x, fullScale.x * 0.95f, "still small as it comes out");
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.75f);
             Assert.IsNull(swallower.Spitting);
             Assert.IsFalse(swallower.MouthOpen, "the mouth closes");
             Assert.AreEqual(fullScale, crate.transform.localScale, "full size again");
@@ -124,7 +199,7 @@ namespace Area404.Tests
             yield return StandFacing(crate.transform.position, Vector3.left);
             yield return Swallow();
             swallower.Spit();
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.7f);
             Assert.IsNull(swallower.Held);
             Assert.IsTrue(crate.gameObject.activeInHierarchy);
             Assert.Greater(crate.transform.position.y, 0f, "spat object rests on the floor");
@@ -197,7 +272,7 @@ namespace Area404.Tests
                 yield return StandFacing(target.transform.position, Vector3.back);
                 yield return Swallow();
                 swallower.Spit();
-                yield return new WaitForSeconds(0.3f);
+                yield return new WaitForSeconds(0.7f);
 
                 var body = target.GetComponent<UnconsciousBody>();
                 Assert.IsNotNull(body, "spat guard is an unconscious body");
@@ -222,7 +297,7 @@ namespace Area404.Tests
             yield return StandFacing(target.transform.position, Vector3.back);
             yield return Swallow();
             swallower.Spit();
-            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForSeconds(0.7f);
             Vector3 body = target.transform.position;
             yield return StandFacing(body, Vector3.right);
             yield return Swallow();

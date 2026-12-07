@@ -8,7 +8,9 @@ namespace Area404
 {
     /// <summary>
     /// The alien's swallowing: E swallows the nearest thing in front, Q spits it out.
-    /// The belly holds ONE thing (object or guard); swallowing something new spits out the old one.
+    /// The belly holds ONE thing (object or guard): with something inside, spit it out (Q) before
+    /// swallowing something new. Swallowing and spitting each lock the alien while the belly-mouth
+    /// animation plays (<see cref="IsLocked"/>): no moving, jumping, gravity or powers, only swallow/spit.
     /// What's in the belly travels with the player between rooms.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
@@ -22,8 +24,8 @@ namespace Area404
         [SerializeField] LayerMask targetMask = (1 << 8) | (1 << 10);   // Guard, Swallowable
         [SerializeField] LayerMask wallMask = (1 << 6) | (1 << 2);      // Ground, room bounds
         [SerializeField, Min(0.3f)] float spitDistance = 1.3f;
-        [Tooltip("How long the swallowed thing takes to fly into the mouth.")]
-        [SerializeField, Min(0f)] float swallowSeconds = 0.2f;
+        [Tooltip("How long the swallowed thing takes to fly into the mouth. The alien is locked meanwhile (only swallow/spit).")]
+        [SerializeField, Min(0f)] float swallowSeconds = 0.5f;
 
         [Header("Belly mouth animation")]
         [Tooltip("A mouth on the alien's belly: hidden when closed, opens to swallow and to spit.")]
@@ -32,8 +34,8 @@ namespace Area404
         [SerializeField, Min(0.01f)] float mouthOpenSeconds = 0.08f;
         [Tooltip("How long the mouth takes to close again (the gulp).")]
         [SerializeField, Min(0.01f)] float mouthCloseSeconds = 0.15f;
-        [Tooltip("How long a spat-out thing takes to fly from the mouth to where it lands.")]
-        [SerializeField, Min(0f)] float spitSeconds = 0.2f;
+        [Tooltip("How long a spat-out thing takes to fly from the mouth to where it lands. The alien is locked meanwhile (only swallow/spit).")]
+        [SerializeField, Min(0f)] float spitSeconds = 0.5f;
 
         PlayerController player;
         InputAction swallowAction, spitAction;
@@ -56,6 +58,8 @@ namespace Area404
         public bool MouthOpen => bellyMouth != null && bellyMouth.gameObject.activeSelf;
         /// <summary>What is flying out of the mouth right now (during the spit animation), or null.</summary>
         public Swallowable Spitting { get; private set; }
+        /// <summary>True during the swallow/spit animation: no moving, jumping, gravity or powers.</summary>
+        public bool IsLocked => busy || Spitting != null;
 
         void Awake()
         {
@@ -104,14 +108,15 @@ namespace Area404
                 if (dist > 0.05f && Vector3.Angle(forward, to) > maxAngle) continue;
                 if (dist < best) { best = dist; Target = s; }
             }
-            if (Target != null) TargetBlockedReason = Target.WhyNot(pos);
+            if (Target == null) return;
+            TargetBlockedReason = Held != null ? $"Spit out {Held.DisplayName} first (Q)" : Target.WhyNot(pos);
         }
 
         /// <summary>Same as pressing E. Returns true if a swallow started.</summary>
         public bool TrySwallowTarget()
         {
             FindTarget();
-            if (Target == null || TargetBlockedReason != null || busy) return false;
+            if (Target == null || TargetBlockedReason != null || busy || Held != null) return false;
             StartCoroutine(SwallowRoutine(Target));
             return true;
         }
@@ -120,7 +125,6 @@ namespace Area404
         {
             busy = true;
             Swallowing = s;
-            if (Held != null) Spit(); // capacity of one: the old one comes out first
             s.OnSwallowed();
             OpenMouth();
             Vector3 startPos = s.transform.position;
@@ -150,7 +154,7 @@ namespace Area404
         /// <summary>Same as pressing Q: put what's in the belly on the floor in front.</summary>
         public void Spit()
         {
-            if (Held == null) return;
+            if (Held == null || busy) return;
             var s = Held;
             Held = null;
 

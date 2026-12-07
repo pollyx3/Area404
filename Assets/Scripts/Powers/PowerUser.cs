@@ -44,7 +44,7 @@ namespace Area404
 
         void Update()
         {
-            if (Time.timeScale > 0f && toggleAction.WasPressedThisFrame()) Toggle();
+            if (Time.timeScale > 0f && !swallower.IsLocked && toggleAction.WasPressedThisFrame()) Toggle();
         }
 
         /// <summary>

@@ -75,7 +75,7 @@ namespace Area404.Tests
             player.Teleport(new Vector3(c.x - 1f, 0.8f, c.z), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.3f);
             yield return Press(Key.E);
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.7f);
             Assert.AreEqual(crate, swallower.Held, "E swallowed the crate");
 
             // Carry it for a while, go to a far corner facing left, press Q.
@@ -91,6 +91,60 @@ namespace Area404.Tests
             Debug.Log($"[keys] crate landed {toCrate.magnitude:0.00}m from the player at {crate.transform.position}");
             Assert.Less(toCrate.magnitude, 2.3f, "lands next to the player");
             Assert.Greater(Vector3.Dot(toCrate.normalized, Vector3.left), 0.5f, "in the direction the player faces");
+        }
+
+        /// <summary>Hold D and Space for a moment and report how far the player moved sideways and up.</summary>
+        IEnumerator HoldMoveAndJump(PlayerController player, float seconds, System.Action<float, float> moved)
+        {
+            Vector3 start = player.transform.position;
+            float maxUp = 0f;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D, Key.Space));
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                maxUp = Mathf.Max(maxUp, player.transform.position.y - start.y);
+                yield return null;
+            }
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            Vector3 d = player.transform.position - start;
+            moved(new Vector2(d.x, d.z).magnitude, maxUp);
+        }
+
+        [UnityTest]
+        public IEnumerator SwallowAndSpit_LockThePlayerForHalfASecond()
+        {
+            var player = Player;
+            var swallower = player.GetComponent<Swallower>();
+            var crate = Object.FindObjectsByType<Swallowable>(FindObjectsSortMode.None).First(s => s.DisplayName == "Crate");
+            Vector3 c = crate.transform.position;
+            player.Teleport(new Vector3(c.x - 1f, 0.8f, c.z), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.3f);
+
+            // E, then straight away try to walk and jump: nothing happens while swallowing.
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return null;
+            Assert.IsTrue(swallower.IsLocked, "swallowing locks the player");
+            float side = 0f, up = 0f;
+            yield return HoldMoveAndJump(player, 0.35f, (s, u) => { side = s; up = u; });
+            Assert.Less(side, 0.05f, "can't walk while swallowing");
+            Assert.Less(up, 0.05f, "can't jump while swallowing");
+            yield return new WaitForSeconds(0.25f);
+            Assert.IsFalse(swallower.IsLocked, "free again after half a second");
+            Assert.AreEqual(crate, swallower.Held);
+
+            // Q: same lock while spitting.
+            yield return Press(Key.Q);
+            Assert.IsTrue(swallower.IsLocked, "spitting locks the player");
+            yield return HoldMoveAndJump(player, 0.3f, (s, u) => { side = s; up = u; });
+            Assert.Less(side, 0.05f, "can't walk while spitting");
+            Assert.Less(up, 0.05f, "can't jump while spitting");
+            yield return new WaitForSeconds(0.25f);
+            Assert.IsFalse(swallower.IsLocked);
+
+            // After the lock, the same keys move and jump again.
+            yield return HoldMoveAndJump(player, 0.4f, (s, u) => { side = s; up = u; });
+            Assert.Greater(side, 0.5f, "walks again");
+            Assert.Greater(up, 0.3f, "jumps again");
         }
     }
 }

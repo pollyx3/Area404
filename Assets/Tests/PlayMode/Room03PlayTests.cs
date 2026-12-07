@@ -70,7 +70,7 @@ namespace Area404.Tests
             player.Teleport(g.transform.position + back * 1.1f + Vector3.up * 0.8f, Quaternion.LookRotation(-back));
             yield return new WaitForSeconds(0.2f);
             Assert.IsTrue(swallower.TrySwallowTarget(), $"could not swallow {g.name}: {swallower.TargetBlockedReason ?? "no target"}");
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(g.GetComponent<Swallowable>(), swallower.Held);
         }
 
@@ -290,7 +290,9 @@ namespace Area404.Tests
             yield return new WaitForSeconds(0.5f);
             Assert.IsFalse(keyhole.ShowsKeyColor, "then back to gray");
 
-            yield return SwallowFromBehind(blue); // spits the red-key guard out
+            swallower.Spit(); // the belly holds one: out with the red-key guard first
+            yield return new WaitForSeconds(0.6f);
+            yield return SwallowFromBehind(blue);
             player.Teleport(atDoor, Quaternion.identity);
             yield return new WaitForSeconds(0.2f);
             Assert.AreEqual("F  Try the blue key", keyhole.Prompt(swallower));
@@ -339,11 +341,37 @@ namespace Area404.Tests
             body.OnSwallowed();
             body.OnSpat(new Vector3(-11.6f, 0f, -4f), Vector3.back);
             player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
-            for (float t = 0f; t < 25f; t += Time.deltaTime)
+            for (float t = 0f; t < 14f; t += Time.deltaTime)
             {
                 Assert.IsFalse(alert.IsActive, "a guard found the hidden body");
                 yield return null;
             }
+            Assert.IsFalse(pen.enabled, "still unconscious");
+        }
+
+        [UnityTest]
+        public IEnumerator SpatGuard_WakesAfter15Seconds_AlarmGoesOff()
+        {
+            var body = pen.GetComponent<Swallowable>();
+            body.OnSwallowed();
+            body.OnSpat(new Vector3(-11.6f, 0f, -4f), Vector3.back);
+            player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(14.5f);
+            Assert.IsFalse(alert.IsActive);
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(pen.enabled, "the guard woke up");
+            Assert.IsTrue(alert.IsActive, "waking up raised the alarm");
+        }
+
+        [UnityTest]
+        public IEnumerator PenGuard_StartsWalkingOutTowardTheDoorway()
+        {
+            Assert.Greater(pen.transform.forward.x, 0.95f, "faces the doorway, away from the player");
+            float x0 = pen.transform.position.x;
+            Assert.Less(x0, -6.5f, "starts inside the pen (it has walked ~0.7m during the 0.5s room load)");
+            yield return new WaitForSeconds(1f);
+            Assert.Greater(pen.transform.position.x, x0 + 0.8f, "walks out right away");
+            Assert.IsFalse(Caught);
         }
     }
 }

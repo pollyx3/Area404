@@ -6614,11 +6614,11 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 68
   spitDistance: 1.3
-  swallowSeconds: 0.18
+  swallowSeconds: 0.5
   bellyMouth: {fileID: 808135546629515228}
   mouthOpenSeconds: 0.08
   mouthCloseSeconds: 0.15
-  spitSeconds: 0.2
+  spitSeconds: 0.5
 --- !u!114 &7773650008499506961
 MonoBehaviour:
   m_ObjectHideFlags: 0

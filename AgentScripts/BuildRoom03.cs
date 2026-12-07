@@ -111,8 +111,9 @@ public static class BuildRoom03
 
         // ---------- Guards (all the same type, so one in the belly fools them all) ----------
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Guard_Slow.prefab");
-        var penGuard = MakeGuard(prefab, "Guard_Pen", new Vector3(GuardOutX, 0f, CorridorZ), 270f,
-            new[] { new Vector3(GuardInX, 0f, CorridorZ), new Vector3(GuardOutX, 0f, CorridorZ) }, true, "Guard", null);
+        // Starts inside the pen, already walking out toward the doorway (away from the player).
+        var penGuard = MakeGuard(prefab, "Guard_Pen", new Vector3(GuardInX, 0f, CorridorZ), 90f,
+            new[] { new Vector3(GuardOutX, 0f, CorridorZ), new Vector3(GuardInX, 0f, CorridorZ) }, true, "Guard", null);
         MakeGuard(prefab, "Guard_RedKey", new Vector3(-5f, 0f, -4.5f), 90f,
             new[] { new Vector3(-5f, 0f, -4.5f), new Vector3(5f, 0f, -4.5f) }, true, "Guard (red key)", "red");
         MakeGuard(prefab, "Guard_GreenKey", new Vector3(0f, 0f, -0.5f), 0f,

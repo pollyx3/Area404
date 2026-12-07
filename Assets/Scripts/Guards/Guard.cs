@@ -20,6 +20,8 @@ namespace Area404
         [SerializeField, Min(0.1f)] float eyeHeight = 1.4f;
         [Tooltip("What blocks the view: Ground (walls, pillars) and Ignore Raycast (invisible room bounds). Triggers never block.")]
         [SerializeField] LayerMask obstacleMask = (1 << 6) | (1 << 2);
+        [Tooltip("A wall closer than this in front of the walking guard makes it turn around (measured from its center).")]
+        [SerializeField, Min(0.1f)] float wallCheckDistance = 0.7f;
 
         Rigidbody body;
         int index;
@@ -31,6 +33,10 @@ namespace Area404
         Vector3 legStart;
         bool sideLookDone;
         int legCount;
+        // After waking up somewhere else, the whole patrol is shifted by this much (same shape, new place).
+        Vector3 patrolOffset;
+        Vector3 stoppedAt;
+        bool hasStopped;
 
         public GuardType Type => type;
         public float ViewRange => type != null ? type.viewRange * AlertViewMultiplier : 0f;
@@ -55,6 +61,7 @@ namespace Area404
         public void SetPatrol(Vector3[] points)
         {
             patrolPoints = points ?? new Vector3[0];
+            patrolOffset = Vector3.zero;
             index = 0;
             step = 1;
             waitUntil = -1f;
@@ -76,6 +83,34 @@ namespace Area404
             transform.SetPositionAndRotation(feetPosition, yaw);
         }
 
+        /// <summary>The current patrol point, shifted to where the guard woke up (if it was knocked out).</summary>
+        public Vector3 PatrolPoint(int i) => patrolPoints[i] + patrolOffset;
+        public Vector3 CurrentTarget => patrolPoints != null && patrolPoints.Length > 0 ? PatrolPoint(index) : transform.position;
+
+        // Swallowed (or knocked out): remember where, so the patrol can continue from the new place.
+        void OnDisable()
+        {
+            if (body == null) return;
+            stoppedAt = body.position;
+            hasStopped = true;
+        }
+
+        /// <summary>
+        /// Wake up at a new place and go on with the patrol from there: the same walk (same shape,
+        /// same next point), shifted by how far the guard was carried.
+        /// </summary>
+        public void ResumeAt(Vector3 feetPosition, Quaternion rotation)
+        {
+            Vector3 shift = hasStopped ? feetPosition - stoppedAt : Vector3.zero;
+            shift.y = 0f;
+            patrolOffset += shift;
+            legStart += shift;
+            waitUntil = -1f;
+            lookBackUntil = -1f;
+            body.isKinematic = true;
+            PlaceAt(feetPosition, rotation);
+        }
+
         void FixedUpdate()
         {
             if (restoreInterpolation) { body.interpolation = RigidbodyInterpolation.Interpolate; restoreInterpolation = false; }
@@ -83,7 +118,7 @@ namespace Area404
             if (UpdateLookBack()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
 
-            Vector3 target = patrolPoints[index];
+            Vector3 target = PatrolPoint(index);
             target.y = body.position.y;
             Vector3 toTarget = target - body.position;
 
@@ -100,6 +135,7 @@ namespace Area404
             body.MoveRotation(rot);
             if (Quaternion.Angle(rot, look) < 3f)
             {
+                if (WallAhead(toTarget.normalized)) { TurnAround(); return; }
                 body.MovePosition(Vector3.MoveTowards(body.position, target, MoveSpeed * Time.fixedDeltaTime));
                 MaybeSideLook(target);
             }
@@ -148,10 +184,38 @@ namespace Area404
             legStart = body.position;
             sideLookDone = false;
             legCount++;
-            if (patrolPoints.Length < 2) return;
-            if (!pingPong) { index = (index + 1) % patrolPoints.Length; return; }
-            if (index + step < 0 || index + step >= patrolPoints.Length) step = -step;
+            int n = patrolPoints.Length;
+            if (n < 2) return;
+            if (!pingPong) { index = ((index + step) % n + n) % n; return; }
+            if (index + step < 0 || index + step >= n) step = -step;
             index += step;
+        }
+
+        /// <summary>A wall (or invisible wall) right in front, at body height? Guards are kinematic and would walk through it.</summary>
+        bool WallAhead(Vector3 direction)
+        {
+            Vector3 origin = body.position + Vector3.up * 0.9f;
+            return Physics.Raycast(origin, direction, wallCheckDistance, obstacleMask, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>Blocked by a wall: walk the patrol the other way, starting back toward the point it came from.</summary>
+        void TurnAround()
+        {
+            int n = patrolPoints.Length;
+            if (n < 2)
+            {
+                // Nowhere else to go: this spot is the new patrol point.
+                patrolOffset += body.position - PatrolPoint(index);
+                patrolOffset.y = 0f;
+                return;
+            }
+            step = -step;
+            if (pingPong && (index + step < 0 || index + step >= n)) step = -step; // at an end: the only way back
+            index = ((index + step) % n + n) % n;
+            legStart = body.position;
+            sideLookDone = false;
+            waitUntil = -1f;
+            Debug.Log($"[Area404] {name} hit a wall and turned around");
         }
 
         void Update()
