@@ -23,6 +23,15 @@ namespace Area404
         [Tooltip("A wall closer than this in front of the walking guard makes it turn around (measured from its center).")]
         [SerializeField, Min(0.1f)] float wallCheckDistance = 0.7f;
 
+        [Header("Gravity")]
+        [Tooltip("What the guard stands on (and falls onto).")]
+        [SerializeField] LayerMask groundMask = 1 << 6;
+        [Tooltip("Falling acceleration (m/s²). The player's normal gravity is 25.")]
+        [SerializeField, Min(0.1f)] float gravity = 25f;
+        [SerializeField, Min(0.1f)] float maxFallSpeed = 18f;
+        [Tooltip("Steps up or down this small are walked over; a bigger drop makes the guard fall.")]
+        [SerializeField, Range(0.05f, 1f)] float stepHeight = 0.3f;
+
         Rigidbody body;
         int index;
         int step = 1;
@@ -37,6 +46,10 @@ namespace Area404
         Vector3 patrolOffset;
         Vector3 stoppedAt;
         bool hasStopped;
+        float fallSpeed;
+
+        /// <summary>True while the guard is falling (it doesn't walk or turn meanwhile).</summary>
+        public bool IsFalling { get; private set; }
 
         public GuardType Type => type;
         public float ViewRange => type != null ? type.viewRange * AlertViewMultiplier : 0f;
@@ -72,6 +85,7 @@ namespace Area404
         public void PlaceAt(Vector3 feetPosition, Quaternion rotation)
         {
             Quaternion yaw = Quaternion.Euler(0f, rotation.eulerAngles.y, 0f);
+            fallSpeed = 0f;
             if (body != null)
             {
                 // Interpolation would otherwise slide the guard from its old pose for a frame.
@@ -115,6 +129,7 @@ namespace Area404
         {
             if (restoreInterpolation) { body.interpolation = RigidbodyInterpolation.Interpolate; restoreInterpolation = false; }
             if (type == null) return;
+            if (Fall()) return;
             if (UpdateLookBack()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
 
@@ -136,9 +151,42 @@ namespace Area404
             if (Quaternion.Angle(rot, look) < 3f)
             {
                 if (WallAhead(toTarget.normalized)) { TurnAround(); return; }
-                body.MovePosition(Vector3.MoveTowards(body.position, target, MoveSpeed * Time.fixedDeltaTime));
+                Vector3 next = Vector3.MoveTowards(body.position, target, MoveSpeed * Time.fixedDeltaTime);
+                // Follow small steps up and down; past a bigger drop, Fall() takes over next step.
+                if (GroundBelow(next, stepHeight, stepHeight, out float groundY)) next.y = groundY;
+                else IsFalling = true; // stepped off an edge
+                body.MovePosition(next);
                 MaybeSideLook(target);
             }
+        }
+
+        /// <summary>The top of the ground under a point, looking from `above` over it down to `below` under it.</summary>
+        bool GroundBelow(Vector3 feet, float above, float below, out float groundY)
+        {
+            groundY = feet.y;
+            if (!Physics.Raycast(feet + Vector3.up * above, Vector3.down, out RaycastHit hit, above + below, groundMask, QueryTriggerInteraction.Ignore))
+                return false;
+            groundY = hit.point.y;
+            return true;
+        }
+
+        /// <summary>
+        /// Gravity: with no ground right under its feet (e.g. it woke up on a high shelf and walked off,
+        /// or was spat out in the air) the guard falls until it lands. Returns true while falling.
+        /// </summary>
+        bool Fall()
+        {
+            Vector3 pos = body.position;
+            if (GroundBelow(pos, stepHeight, 0.05f, out _)) { fallSpeed = 0f; IsFalling = false; return false; }
+            // Nothing at all below (outside the level): stay put rather than fall forever.
+            if (!GroundBelow(pos, 0.05f, 200f, out float landY)) { fallSpeed = 0f; IsFalling = false; return false; }
+
+            IsFalling = true;
+            fallSpeed = Mathf.Min(fallSpeed + gravity * Time.fixedDeltaTime, maxFallSpeed);
+            pos.y = Mathf.Max(landY, pos.y - fallSpeed * Time.fixedDeltaTime);
+            if (pos.y <= landY) { fallSpeed = 0f; IsFalling = false; }
+            body.MovePosition(pos);
+            return true;
         }
 
         float MoveSpeed => type.moveSpeed * (GuardAlert.Current != null ? GuardAlert.Current.SpeedMultiplier : 1f);

@@ -92,7 +92,7 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator SpatGuard_WakesAfter15Seconds_AndPatrolsFromThere()
+        public IEnumerator SpatGuard_WakesAfter10Seconds_AndPatrolsFromThere()
         {
             // Swallow the target, give it a 2m patrol along x, carry it away and spit it out.
             Vector3 a = target.transform.position, b = a + Vector3.right * 2f;
@@ -107,10 +107,10 @@ namespace Area404.Tests
             Vector3 lying = body.Center;
             player.Teleport(P(-6.5f, 0.8f, -3f), Quaternion.Euler(0f, 180f, 0f)); // 11m away: beyond any guard's view range
 
-            yield return new WaitForSeconds(14f);
-            Assert.IsFalse(target.enabled, "still unconscious after 14 s");
+            yield return new WaitForSeconds(9f);
+            Assert.IsFalse(target.enabled, "still unconscious after 9.6 s");
             yield return new WaitForSeconds(1.5f);
-            Assert.IsTrue(target.enabled, "awake after 15 s");
+            Assert.IsTrue(target.enabled, "awake after 10 s");
             Assert.IsNull(target.GetComponent<UnconsciousBody>(), "not a body any more");
             Assert.Greater(target.transform.up.y, 0.95f, "standing up");
             Assert.AreEqual(LayerMask.NameToLayer("Guard"), target.gameObject.layer);

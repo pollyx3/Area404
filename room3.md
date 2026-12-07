@@ -35,10 +35,12 @@ hiding the body, and keys.
   walk, jump, change gravity, use powers or keys; only swallow or spit.
 - **Spitting a guard out.** Q puts it on the floor in front of you as an unconscious body. You're seen
   as the alien again.
-- **Waking up.** A spat-out guard is unconscious for 15 seconds, then stands up where it lies and the
+- **Waking up.** A spat-out guard is unconscious for 10 seconds, then stands up where it lies and the
   alarm goes off at once (alert mode, below). It goes on with its patrol from that spot: the same walk,
   shifted to where it woke up. If that walk runs into a wall it turns around instead of walking into it.
-  Swallowing the body again before it wakes hides it; spitting it out again restarts the 15 seconds.
+  Guards have gravity: one that wakes up on something high (a pillar, a shelf) falls when its walk takes
+  it off the edge, and patrols on from where it lands.
+  Swallowing the body again before it wakes hides it; spitting it out again restarts the 10 seconds.
 - **Bodies and alert.** If any guard sees an unconscious body (or a guard wakes up), the alarm goes off (a red light and a
   message) and the guards go into alert mode until the player leaves the room:
   - they keep their patrol,
@@ -57,7 +59,7 @@ hiding the body, and keys.
 1. Wait behind the pillar until the pen guard walks out of the doorway, follow it, and press E behind it.
 2. Walk out disguised. The other guards ignore you.
 3. Spit the pen guard out (Q) where no guard will see the body. Behind pillar 4, by the left wall, is a safe spot.
-   It wakes up 15 seconds later and the alarm goes off, so be quick (or expect the faster, side-looking guards).
+   It wakes up 10 seconds later and the alarm goes off, so be quick (or expect the faster, side-looking guards).
 4. If you don't know which key the lock takes yet: try the key you have (F at the lock) and watch the
    lock flash blue. Then, as the alien again, sneak up behind the blue-key guard and swallow it (E). Now you're disguised again.
    (Your belly holds one guard: spit the one you have out (Q) before swallowing the blue-key guard.)

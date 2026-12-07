@@ -17,7 +17,7 @@ namespace Area404
         [Tooltip("For guards: the player must be at least this many degrees away from where the guard is facing.")]
         [SerializeField, Range(90f, 180f)] float behindAngle = 100f;
         [Tooltip("For guards: how long a spat-out guard stays unconscious before it wakes up (and raises the alarm).")]
-        [SerializeField, Min(0.5f)] float unconsciousSeconds = 15f;
+        [SerializeField, Min(0.5f)] float unconsciousSeconds = 10f;
 
         public SwallowKind Kind => kind;
         public string DisplayName => displayName;
