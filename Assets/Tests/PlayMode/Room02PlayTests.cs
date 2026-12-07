@@ -43,6 +43,7 @@ namespace Area404.Tests
             while (LossHandler.Instance != null && LossHandler.Instance.IsRunning) yield return null;
             Time.timeScale = 1f;
             if (swallower != null) swallower.ClearBelly();
+            if (player != null) player.GetComponent<Rigidbody>().isKinematic = false; // undo HidePlayer
         }
 
         void ParkGuard()
@@ -62,7 +63,7 @@ namespace Area404.Tests
 
         IEnumerator BreakCrateAndTakeHammer()
         {
-            crate.Break();
+            crate.Break(null, silent: true);
             yield return new WaitForSeconds(1.2f);
             var hammer = crate.Contents[0].GetComponent<Swallowable>();
             Vector3 h = hammer.transform.position;
@@ -91,6 +92,50 @@ namespace Area404.Tests
                 yield return new WaitForFixedUpdate();
             }
             yield return new WaitForSeconds(0.3f);
+        }
+
+        void HidePlayer()
+        {
+            player.GetComponent<Rigidbody>().isKinematic = true;
+            player.Teleport(new Vector3(0f, 30f, 0f), Quaternion.identity);
+        }
+
+        [UnityTest]
+        public IEnumerator SmashingTheCrateIsHeard_TheGuardWalksOverToLook()
+        {
+            HidePlayer();
+            yield return new WaitForSeconds(0.2f);
+            float startDist = Vector3.Distance(guard.transform.position, crate.transform.position);
+            crate.Break(player);
+            yield return null;
+            Assert.IsTrue(guard.IsInvestigating, "the guard heard the crate break and leaves its patrol");
+            Assert.Less(Vector3.Distance(guard.InvestigatePoint, crate.transform.position), 0.5f);
+            float closest = startDist;
+            for (float t = 0f; t < 6f; t += Time.deltaTime)
+            {
+                closest = Mathf.Min(closest, Vector3.Distance(guard.transform.position, crate.transform.position));
+                yield return null;
+            }
+            Assert.Less(closest, 3f, "it walked over to the crate");
+            Assert.IsFalse(GuardAlert.Current.IsActive, "the hammer is still lying there: nothing missing yet");
+            player.GetComponent<Rigidbody>().isKinematic = false;
+        }
+
+        [UnityTest]
+        public IEnumerator BrokenCrateWithTheHammerGone_SeenByAGuard_RaisesTheAlert()
+        {
+            var alert = GuardAlert.Current;
+            Assert.IsNotNull(alert, "Room_02 has an alert mode");
+            HidePlayer();
+            guard.SetPatrol(null);
+            guard.PlaceAt(crate.transform.position + new Vector3(-3f, 0f, 0f), Quaternion.Euler(0f, 90f, 0f)); // looking at the crate
+            crate.Break(null, silent: true);
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(alert.IsActive, "broken crate, hammer still there: not yet");
+            crate.Contents[0].SetActive(false); // the hammer was swallowed
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(alert.IsActive, "broken crate and the hammer is gone: alert");
+            player.GetComponent<Rigidbody>().isKinematic = false;
         }
 
         [UnityTest]

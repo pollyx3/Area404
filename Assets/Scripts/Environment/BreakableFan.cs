@@ -23,11 +23,13 @@ namespace Area404
 
         public void OnHammerHit(PlayerController by) => Break(by);
 
-        public void Break(PlayerController by = null)
+        /// <summary>Smash the fan (loud: patrolling guards come to look). <paramref name="silent"/> skips the noise.</summary>
+        public void Break(PlayerController by = null, bool silent = false)
         {
             if (IsBroken) return;
             IsBroken = true;
             BrokenAt = Time.time;
+            if (!silent) Noise.Make(transform.position, "vent fan smashed");
             if (blocker != null) blocker.enabled = false;
             if (blades != null)
             {

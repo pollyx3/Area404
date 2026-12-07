@@ -47,6 +47,7 @@ namespace Area404.Tests
             while (LossHandler.Instance != null && LossHandler.Instance.IsRunning) yield return null;
             Time.timeScale = 1f;
             if (swallower != null) swallower.ClearBelly();
+            if (player != null) player.GetComponent<Rigidbody>().isKinematic = false; // undo HidePlayer
         }
 
         void ParkGuard()
@@ -85,36 +86,98 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator NormalLandingDoesNotCrackTheGlass()
+        public IEnumerator SmallerGrowingDoesNotCrackTheGlass()
         {
+            ParkGuard();
             yield return new WaitForSeconds(0.3f);
-            player.Meter.SetValue(50f);
+            player.Meter.SetValue(60f);
             player.RequestJump();
             yield return new WaitForSeconds(1.5f);
-            Assert.AreEqual(0, tank.Hits);
+            Assert.IsFalse(tank.IsCracked, "a bit bigger still fits");
+            Assert.IsFalse(tank.IsBroken);
         }
 
         [UnityTest]
-        public IEnumerator TwoHeavyLandingsBreakTheTank()
+        public IEnumerator GrowingUntilTheAlienFillsTheTankShattersTheGlass()
         {
+            ParkGuard();
             yield return new WaitForSeconds(0.3f);
-            player.Meter.SetValue(80f);
-            player.RequestJump();
-            yield return new WaitForSeconds(1.2f);
-            Assert.AreEqual(1, tank.Hits, "first heavy landing cracks");
-            Assert.IsFalse(tank.IsBroken);
-            player.RequestJump();
-            yield return new WaitForSeconds(1.2f);
-            Assert.IsTrue(tank.IsBroken, "second heavy landing shatters");
+            float crackedAt = -1f, brokenAt = -1f;
+            // Press Up step by step, like a player.
+            for (float v = 50f; v <= 100f && brokenAt < 0f; v += 5f)
+            {
+                player.Meter.SetValue(v);
+                for (float t = 0f; t < 0.5f; t += Time.deltaTime)
+                {
+                    if (crackedAt < 0f && tank.IsCracked) crackedAt = player.Meter.Value;
+                    if (brokenAt < 0f && tank.IsBroken) brokenAt = player.Meter.Value;
+                    yield return null;
+                }
+            }
+            Debug.Log($"Tank cracked at size {crackedAt}% and shattered at {brokenAt}%");
+            Assert.Greater(crackedAt, 50f, "cracks as the alien grows");
+            Assert.Greater(brokenAt, 0f, "shatters when the alien fills the tank");
+            Assert.LessOrEqual(crackedAt, brokenAt, "cracks first, then shatters");
+            Assert.That(brokenAt, Is.InRange(65f, 90f), "shatters when the head reaches the lid (about 1.5x the normal size)");
+
             player.Meter.SetValue(50f);
+            yield return new WaitForSeconds(0.5f);
             yield return Hold(Vector3.right, 1.5f);
             Assert.Greater(player.transform.position.x, -4.5f * S, "the alien walks out");
+        }
+
+        /// <summary>Put the player out of every guard's sight (high above the room, frozen).</summary>
+        void HidePlayer()
+        {
+            player.GetComponent<Rigidbody>().isKinematic = true;
+            player.Teleport(new Vector3(0f, 30f, 0f), Quaternion.identity);
+        }
+
+        [UnityTest]
+        public IEnumerator ShatteringIsHeard_TheGuardLeavesItsPatrol_SeesTheTank_AndRaisesTheAlert()
+        {
+            var alert = GuardAlert.Current;
+            Assert.IsNotNull(alert, "Room_01 has an alert mode");
+            Assert.IsFalse(alert.IsActive);
+            HidePlayer();
+            float startDist = Vector3.Distance(guard.transform.position, tank.transform.position);
+            tank.Break(player);
+            yield return null;
+            Assert.IsTrue(guard.IsInvestigating, "the guard heard the glass and leaves its patrol");
+            Assert.Less(Vector3.Distance(guard.InvestigatePoint, tank.transform.position), 0.5f, "it goes to the tank");
+
+            float end = Time.time + 12f;
+            while (!alert.IsActive && Time.time < end) yield return null;
+            float dist = Vector3.Distance(guard.transform.position, tank.transform.position);
+            Debug.Log($"Guard walked from {startDist:0.0}m to {dist:0.0}m of the tank; alert={alert.IsActive}");
+            Assert.Less(dist, startDist - 3f, "walked toward the tank");
+            Assert.IsTrue(alert.IsActive, "seeing the shattered tank starts the alert");
+
+            // After looking around, it goes back to patrolling.
+            end = Time.time + 15f;
+            while (guard.IsInvestigating && Time.time < end) yield return null;
+            Assert.IsFalse(guard.IsInvestigating, "back on patrol after looking around");
+            player.GetComponent<Rigidbody>().isKinematic = false;
+        }
+
+        [UnityTest]
+        public IEnumerator WholeTankIsNotSuspicious()
+        {
+            HidePlayer();
+            guard.SetPatrol(null);
+            guard.PlaceAt(tank.transform.position + new Vector3(3f, 0f, 0f), Quaternion.Euler(0f, 270f, 0f)); // looking at the tank
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(GuardAlert.Current.IsActive, "an intact tank is normal");
+            tank.Break(null, silent: true);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(GuardAlert.Current.IsActive, "a shattered one raises the alert");
+            player.GetComponent<Rigidbody>().isKinematic = false;
         }
 
         [UnityTest]
         public IEnumerator ShelfIsReachableOnlyWhenLight()
         {
-            tank.Break();
+            tank.Break(null, silent: true);
             ParkGuard();
             var start = P(-1f, 0.8f, 3.2f);
 
@@ -162,7 +225,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator FireMeltsLockBitByBitThenDoorOpensAndLeadsOn()
         {
-            tank.Break();
+            tank.Break(null, silent: true);
             ParkGuard();
             yield return GetFlamethrower();
 
@@ -197,7 +260,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator FireGoesOutByItself_AndCanBeLitAgain()
         {
-            tank.Break();
+            tank.Break(null, silent: true);
             ParkGuard();
             yield return GetFlamethrower();
             var fire = powers.Current;
@@ -224,7 +287,7 @@ namespace Area404.Tests
             yield return RoomTestUtil.WaitForScene("Room_01");
             tank = Object.FindAnyObjectByType<GlassTank>();
             guard = Object.FindAnyObjectByType<Guard>();
-            tank.Break();
+            tank.Break(null, silent: true);
             guard.SetPatrol(null);
             guard.PlaceAt(P(0f, 0f, 0f), Quaternion.Euler(0f, 90f, 0f));
             player.Teleport(P(0f, 0f, 0f) + new Vector3(2.5f, 0.8f, 0f), Quaternion.identity);
@@ -241,7 +304,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator GuardDoesNotSeeUpOntoTheShelf()
         {
-            tank.Break();
+            tank.Break(null, silent: true);
             guard.SetPatrol(null);
             // Guard 3m in front of the shelf, looking straight at it.
             Vector3 onShelf = P(-1f, 3.3f, 4.45f);
@@ -256,7 +319,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator HighJumpCloseToGuardIsNotSeen()
         {
-            tank.Break();
+            tank.Break(null, silent: true);
             guard.SetPatrol(null);
             Vector3 g = P(0f, 0f, -2f);
             guard.PlaceAt(g, Quaternion.identity);
@@ -269,7 +332,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator GuardPatrolLeavesWindowsToMelt_AndAHidingSpot()
         {
-            tank.Break();
+            tank.Break(null, silent: true);
             player.Teleport(HideSpot, Quaternion.identity);
             float seen = 0f, longestUnseen = 0f, currentUnseen = 0f;
             for (float t = 0f; t < 18f; t += Time.deltaTime)

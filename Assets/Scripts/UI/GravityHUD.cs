@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace Area404
 {
-    /// <summary>Shows the gravity meter value and the current state.</summary>
+    /// <summary>Shows the size meter value and the current state (small / normal / big). No danger at 100%.</summary>
     public class GravityHUD : MonoBehaviour
     {
         [SerializeField] GravityMeter meter;
@@ -15,9 +15,6 @@ namespace Area404
         [SerializeField] Color lightColor = new Color(0.35f, 0.75f, 1f);
         [SerializeField] Color normalColor = new Color(0.9f, 0.9f, 0.9f);
         [SerializeField] Color heavyColor = new Color(1f, 0.55f, 0.15f);
-        [SerializeField] Color dangerColor = new Color(1f, 0.15f, 0.15f);
-        [Tooltip("From this value the bar blinks as a warning before 100%.")]
-        [SerializeField, Range(50f, 100f)] float dangerFrom = 85f;
 
         void OnEnable()
         {
@@ -27,16 +24,6 @@ namespace Area404
         }
 
         void OnDisable() { if (meter != null) meter.onValueChanged.RemoveListener(Refresh); }
-
-        void Update()
-        {
-            if (meter == null || fill == null) return;
-            if (meter.Value >= dangerFrom)
-            {
-                float blink = Mathf.PingPong(Time.unscaledTime * 4f, 1f);
-                fill.color = Color.Lerp(heavyColor, dangerColor, blink);
-            }
-        }
 
         void Refresh(float value)
         {

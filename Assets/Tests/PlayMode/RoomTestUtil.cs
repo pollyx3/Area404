@@ -11,7 +11,18 @@ namespace Area404.Tests
         public static IEnumerator LoadRoom(string scene)
         {
             Time.timeScale = 1f;
-            if (GameManager.Instance != null) GameManager.Instance.ClearCheckpoint();
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.ClearCheckpoint();
+                // Start every room at normal size (a test before may have left the alien big).
+                var p = GameManager.Instance.Player;
+                if (p != null)
+                {
+                    p.Meter.ResetToNormal();
+                    var balloon = p.GetComponent<BalloonSize>();
+                    if (balloon != null) balloon.SnapToTarget();
+                }
+            }
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             yield return new WaitForSeconds(0.5f);
             Assert.IsNotNull(GameManager.Instance, "Core / GameManager should exist");

@@ -97,7 +97,7 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator BlackHoleInAnotherRoomReturnsToRoom01Checkpoint()
+        public IEnumerator CaughtInAnotherRoomReturnsToRoom01Checkpoint()
         {
             yield return RoomTestUtil.LoadRoom("Room_01");
             Assert.AreEqual("Room_01", GameManager.Instance.CheckpointScene);
@@ -105,7 +105,7 @@ namespace Area404.Tests
             yield return RoomTestUtil.WaitForScene(Puzzle);
 
             var player = RoomTestUtil.Player;
-            player.Meter.SetValue(100f);
+            LossHandler.Instance.Lose("CAUGHT!", "Back to checkpoint");
             yield return new WaitForSecondsRealtime(1.8f);
             yield return RoomTestUtil.WaitForScene("Room_01");
 

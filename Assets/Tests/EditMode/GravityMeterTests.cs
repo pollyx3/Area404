@@ -61,17 +61,14 @@ namespace Area404.Tests
         }
 
         [Test]
-        public void HundredPercentTriggersBlackHoleOnce()
+        public void HundredPercentIsJustTheBiggestSize_NoBlackHole()
         {
-            int count = 0;
-            meter.onBlackHole.AddListener(() => count++);
             meter.SetValue(95f);
-            Assert.AreEqual(0, count);
             meter.Step(+1);
             Assert.AreEqual(100f, meter.Value);
-            Assert.AreEqual(1, count);
-            meter.Step(+1); // already at max: no second event
-            Assert.AreEqual(1, count);
+            Assert.AreEqual(GravityState.Heavy, meter.State);
+            meter.Step(+1); // stays at the top
+            Assert.AreEqual(100f, meter.Value);
         }
 
         [Test]

@@ -5,7 +5,8 @@ namespace Area404
     /// <summary>
     /// Patrols between points and catches the player instantly if the player is inside
     /// its vision cone. The cone is a flat triangle on the floor in front of the guard;
-    /// tall objects (walls, pillars) block it. Guards only see — they never hear.
+    /// tall objects (walls, pillars) block it. Guards don't hear footsteps, but a loud noise
+    /// (something breaking) makes a patrolling guard leave its patrol and walk over to look.
     /// The pivot of the guard is at its feet.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
@@ -32,7 +33,18 @@ namespace Area404
         [Tooltip("Steps up or down this small are walked over; a bigger drop makes the guard fall.")]
         [SerializeField, Range(0.05f, 1f)] float stepHeight = 0.3f;
 
+        [Header("Hearing")]
+        [Tooltip("A loud noise (glass shattering, a crate smashing) this close makes a patrolling guard go and look.")]
+        [SerializeField, Min(0f)] float hearingRange = 40f;
+        [Tooltip("The guard stops this far from the noise and looks around.")]
+        [SerializeField, Min(0.3f)] float investigateStopDistance = 1.8f;
+        [Tooltip("How long the guard looks around (left, then right) where the noise was, before going back to its patrol.")]
+        [SerializeField, Min(0.2f)] float searchSeconds = 3f;
+
         Rigidbody body;
+        bool investigating, searching;
+        int searchPhase;
+        Vector3 investigatePoint;
         int index;
         int step = 1;
         float waitUntil = -1f;
@@ -52,6 +64,9 @@ namespace Area404
         public bool IsFalling { get; private set; }
 
         public GuardType Type => type;
+        /// <summary>True while the guard has left its patrol to check a noise.</summary>
+        public bool IsInvestigating => investigating;
+        public Vector3 InvestigatePoint => investigatePoint;
         public float ViewRange => type != null ? type.viewRange * AlertViewMultiplier : 0f;
         /// <summary>True while the guard has stopped to look somewhere else (alert side look, or a look back).</summary>
         public bool IsLookingBack => Time.time < lookBackUntil;
@@ -80,6 +95,70 @@ namespace Area404
             waitUntil = -1f;
             legStart = body != null ? body.position : transform.position;
             sideLookDone = false;
+            investigating = searching = false; // a new (or no) patrol: forget any noise
+        }
+
+        void OnEnable() => Noise.Made += OnNoise;
+
+        /// <summary>
+        /// Heard something break: leave the patrol and walk over to look. Only patrolling guards react
+        /// (a guard with no patrol stays at its post).
+        /// </summary>
+        void OnNoise(Vector3 where)
+        {
+            if (!isActiveAndEnabled || type == null || patrolPoints == null || patrolPoints.Length == 0) return;
+            Vector3 d = where - transform.position;
+            d.y = 0f;
+            if (d.magnitude > hearingRange) return;
+            investigating = true;
+            searching = false;
+            searchPhase = 0;
+            investigatePoint = where;
+            waitUntil = -1f;
+            lookBackUntil = -1f;
+            Debug.Log($"[Area404] {name} heard a noise {d.magnitude:0.0}m away and goes to look");
+            Noise.Heard();
+        }
+
+        /// <summary>Walk to the noise, look left and right, then go back to the patrol. Returns true while doing that.</summary>
+        bool Investigate()
+        {
+            if (!investigating) return false;
+            if (searching)
+            {
+                if (searchPhase == 0) { searchPhase = 1; LookAround(120f, searchSeconds * 0.5f); return true; }
+                // Done looking: back to the patrol, from here.
+                investigating = searching = false;
+                legStart = body.position;
+                sideLookDone = false;
+                waitUntil = -1f;
+                return false;
+            }
+
+            Vector3 target = investigatePoint;
+            target.y = body.position.y;
+            Vector3 toTarget = target - body.position;
+            if (toTarget.magnitude <= investigateStopDistance) { StartSearch(); return true; }
+
+            Quaternion look = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
+            Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
+            body.MoveRotation(rot);
+            if (Quaternion.Angle(rot, look) < 3f)
+            {
+                if (WallAhead(toTarget.normalized)) { StartSearch(); return true; } // can't get closer: look from here
+                Vector3 next = Vector3.MoveTowards(body.position, target, MoveSpeed * Time.fixedDeltaTime);
+                if (GroundBelow(next, stepHeight, stepHeight, out float groundY)) next.y = groundY;
+                else IsFalling = true;
+                body.MovePosition(next);
+            }
+            return true;
+        }
+
+        void StartSearch()
+        {
+            searching = true;
+            searchPhase = 0;
+            LookAround(-60f, searchSeconds * 0.5f); // look to the left first, then (next phase) to the right
         }
 
         public void PlaceAt(Vector3 feetPosition, Quaternion rotation)
@@ -104,6 +183,7 @@ namespace Area404
         // Swallowed (or knocked out): remember where, so the patrol can continue from the new place.
         void OnDisable()
         {
+            Noise.Made -= OnNoise;
             if (body == null) return;
             stoppedAt = body.position;
             hasStopped = true;
@@ -131,6 +211,7 @@ namespace Area404
             if (type == null) return;
             if (Fall()) return;
             if (UpdateLookBack()) return;
+            if (Investigate()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
 
             Vector3 target = PatrolPoint(index);
@@ -288,6 +369,15 @@ namespace Area404
                 var b = bodies[i];
                 if (b == null || b.IsDiscovered || b.gameObject == gameObject) continue;
                 if (CanSee(b.Center)) b.MarkDiscovered(this);
+            }
+
+            // Notice what the alien broke (shattered tank, smashed crate with the hammer gone...): same alarm.
+            var evidence = Evidence.All;
+            for (int i = evidence.Count - 1; i >= 0; i--)
+            {
+                var e = evidence[i];
+                if (e == null || e.IsDiscovered || !e.IsActive) continue;
+                if (CanSee(e.Point)) e.MarkDiscovered(this);
             }
         }
 

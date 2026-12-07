@@ -104,14 +104,23 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator BigAlienStillFitsInTheGlassTank()
+        public IEnumerator UpToTwiceTheNormalSize()
+        {
+            meter.SetValue(100f);
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(2f, balloon.Size, 0.03f, "100% = twice the normal size");
+            Assert.AreEqual(3.2f, Height, 0.1f);
+            Assert.IsFalse(LossHandler.Instance.IsRunning, "no black hole");
+        }
+
+        [UnityTest]
+        public IEnumerator GrowingTooBigInTheTankShattersIt()
         {
             yield return RoomTestUtil.LoadRoom("Room_01");
+            var tank = Object.FindAnyObjectByType<GlassTank>();
             meter.SetValue(95f);
             yield return new WaitForSeconds(1.5f);
-            var tankBase = Object.FindAnyObjectByType<GlassTank>().GetComponent<Collider>().bounds;
-            Assert.AreEqual(tankBase.max.y, Feet, 0.06f, "standing on the tank floor");
-            Assert.Less(body.bounds.max.y, 2.7f, "head below the glass lid");
+            Assert.IsTrue(tank.IsBroken, "the alien bursts the tank");
         }
     }
 }

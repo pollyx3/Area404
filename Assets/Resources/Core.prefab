@@ -6709,7 +6709,7 @@ MonoBehaviour:
   meter: {fileID: 6912576293127464009}
   bodyVisual: {fileID: 1577104732841767374}
   smallestSize: 0.65
-  biggestSize: 1.35
+  biggestSize: 2
   stiffness: 90
   damping: 11
   squashAmount: 0.18

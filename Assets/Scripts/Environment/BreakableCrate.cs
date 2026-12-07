@@ -34,6 +34,21 @@ namespace Area404
             block = new MaterialPropertyBlock();
             if (crateBody != null) startColor = crateBody.sharedMaterial.GetColor("_BaseColor");
             foreach (var c in contents) if (c != null) c.SetActive(false);
+            // A guard who sees the smashed crate with its hammer gone knows something is wrong.
+            Evidence.Attach(gameObject, "the smashed crate with its hammer gone", () => IsBroken && ContentsGone(), Vector3.up * 0.5f);
+        }
+
+        /// <summary>Everything that was inside has been taken (swallowed, or carried away).</summary>
+        public bool ContentsGone()
+        {
+            foreach (var c in contents)
+            {
+                if (c == null || !c.activeInHierarchy) continue;
+                Vector3 d = c.transform.position - transform.position;
+                d.y = 0f;
+                if (d.magnitude < 2.5f) return false; // still lying here
+            }
+            return true;
         }
 
         public void OnPlayerLanded(PlayerController player, float landingSpeed)
@@ -51,10 +66,12 @@ namespace Area404
             if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast($"The crate cracks! ({hits}/{hitsToBreak})");
         }
 
-        public void Break(PlayerController player = null)
+        /// <summary>Smash the crate (loud: patrolling guards come to look). <paramref name="silent"/> skips the noise.</summary>
+        public void Break(PlayerController player = null, bool silent = false)
         {
             if (IsBroken) return;
             IsBroken = true;
+            if (!silent) Noise.Make(transform.position, "wooden crate smashed");
             if (crateBody != null)
             {
                 SpawnPlanks(crateBody.bounds, crateBody.sharedMaterial, player);

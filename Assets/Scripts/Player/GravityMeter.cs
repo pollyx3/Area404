@@ -8,9 +8,9 @@ namespace Area404
     public enum GravityState { Light, Normal, Heavy }
 
     /// <summary>
-    /// The instability meter IS the alien's gravity value (5%..100%).
-    /// 50% = normal, lower = lighter, higher = heavier, 100% = black hole.
-    /// It never moves on its own: Up Arrow raises it, Down Arrow lowers it.
+    /// The meter is the alien's size (5%..100%), like a balloon: 50% = normal,
+    /// lower = smaller and lighter, higher = bigger and heavier (100% = twice the normal size).
+    /// Nothing bad happens at 100%. It never moves on its own: Up Arrow raises it, Down Arrow lowers it.
     /// </summary>
     public class GravityMeter : MonoBehaviour
     {
@@ -36,7 +36,6 @@ namespace Area404
 
         [Header("Events")]
         public UnityEvent<float> onValueChanged = new UnityEvent<float>();
-        public UnityEvent onBlackHole = new UnityEvent();
 
         float value = float.NaN;
         InputAction upAction, downAction;
@@ -80,7 +79,6 @@ namespace Area404
             if (Mathf.Approximately(newValue, Value) && !float.IsNaN(value)) return;
             value = newValue;
             onValueChanged.Invoke(value);
-            if (value >= MaxValue) onBlackHole.Invoke();
         }
 
         public void ResetToNormal() => SetValue(normalValue);

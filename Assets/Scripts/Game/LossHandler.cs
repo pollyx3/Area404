@@ -5,9 +5,9 @@ using UnityEngine.UI;
 namespace Area404
 {
     /// <summary>
-    /// Every way of losing goes through here (black hole at 100%, caught by a guard):
+    /// Every way of losing goes through here (caught by a guard, burned...):
     /// freeze, show a message, reset the meter and return to the checkpoint.
-    /// The real catch cutscene and black-hole effect come in stage 7.
+    /// The real catch cutscene comes in stage 7.
     /// </summary>
     public class LossHandler : MonoBehaviour
     {
@@ -24,12 +24,7 @@ namespace Area404
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; }
 
-        void OnEnable() { if (meter != null) meter.onBlackHole.AddListener(OnBlackHole); }
-        void OnDisable() { if (meter != null) meter.onBlackHole.RemoveListener(OnBlackHole); }
-
         void Start() { if (message != null) message.gameObject.SetActive(false); }
-
-        void OnBlackHole() => Lose("BLACK HOLE!", "Back to checkpoint");
 
         public void Lose(string title, string subtitle)
         {
@@ -50,6 +45,9 @@ namespace Area404
             yield return new WaitForSecondsRealtime(freezeSeconds);
             Time.timeScale = 1f;
             meter.ResetToNormal();
+            // Back to normal size at once (no slow deflate inside the checkpoint room, e.g. the glass tank).
+            var balloon = meter != null ? meter.GetComponent<BalloonSize>() : null;
+            if (balloon != null) balloon.SnapToTarget();
             // The checkpoint room reloads with its originals, so whatever was swallowed is gone.
             var swallower = meter != null ? meter.GetComponent<Swallower>() : null;
             if (swallower != null) swallower.ClearBelly();

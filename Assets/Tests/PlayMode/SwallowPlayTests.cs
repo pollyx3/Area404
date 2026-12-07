@@ -322,7 +322,7 @@ namespace Area404.Tests
         {
             yield return StandFacing(crate.transform.position, Vector3.left);
             yield return Swallow();
-            player.Meter.SetValue(100f);
+            LossHandler.Instance.Lose("CAUGHT!", "Back to checkpoint");
             yield return new WaitForSecondsRealtime(0.2f);
             while (LossHandler.Instance.IsRunning) yield return null;
             Assert.IsNull(swallower.Held);

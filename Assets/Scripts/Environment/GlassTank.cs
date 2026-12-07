@@ -5,37 +5,65 @@ namespace Area404
 {
     /// <summary>
     /// The experiment tank the alien starts in. Put on the tank's base (the floor inside it).
-    /// Landing on the base in heavy gravity cracks the glass; enough heavy landings shatter it.
+    /// Grow big (Up arrow) inside it: when the alien almost fills the tank the glass cracks,
+    /// and when it fills the tank (head against the lid) the glass shatters. That is loud:
+    /// patrolling guards come to look, and a guard who sees the shattered tank raises the alert.
     /// </summary>
     [RequireComponent(typeof(Collider))]
-    public class GlassTank : MonoBehaviour, ILandingReceiver
+    public class GlassTank : MonoBehaviour
     {
         [Tooltip("Glass walls and lid that shatter.")]
         [SerializeField] Renderer[] glass = new Renderer[0];
-        [SerializeField, Range(1, 5)] int hitsToBreak = 2;
-        [SerializeField, Min(0f)] float minLandingSpeed = 2f;
+        [Tooltip("The glass starts cracking when the alien's head is this close to the lid.")]
+        [SerializeField, Min(0f)] float crackMargin = 0.25f;
         [SerializeField] Color crackedColor = new Color(0.85f, 0.95f, 1f, 0.55f);
         [SerializeField, Min(0.1f)] float shardLifetime = 3f;
         public UnityEvent onCracked = new UnityEvent();
         public UnityEvent onBroken = new UnityEvent();
 
-        int hits;
         MaterialPropertyBlock block;
+        Bounds inside;
+        float lidBottom = float.PositiveInfinity;
 
-        public int Hits => hits;
+        public bool IsCracked { get; private set; }
         public bool IsBroken { get; private set; }
+        /// <summary>How high the alien's head must reach to shatter the glass (the underside of the lid).</summary>
+        public float LidBottom => lidBottom;
 
-        public void OnPlayerLanded(PlayerController player, float landingSpeed)
+        void Awake()
         {
-            if (IsBroken || player.Meter == null) return;
-            if (player.Meter.State != GravityState.Heavy || landingSpeed < minLandingSpeed) return;
-            hits++;
-            if (hits >= hitsToBreak) Break(player);
-            else Crack();
+            bool first = true;
+            foreach (var r in glass)
+            {
+                if (r == null) continue;
+                if (first) { inside = r.bounds; first = false; } else inside.Encapsulate(r.bounds);
+                lidBottom = float.IsPositiveInfinity(lidBottom) ? r.bounds.min.y : Mathf.Max(lidBottom, r.bounds.min.y);
+            }
+            // A guard who sees the shattered tank knows something is wrong.
+            Evidence.Attach(gameObject, "the shattered glass tank", () => IsBroken, Vector3.up * 0.6f);
+        }
+
+        void Update()
+        {
+            if (IsBroken) return;
+            var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
+            // Only growing counts, not jumping: measure while the alien stands on the tank floor.
+            if (player == null || !player.IsGrounded) return;
+            Vector3 p = player.transform.position;
+            if (p.x < inside.min.x || p.x > inside.max.x || p.z < inside.min.z || p.z > inside.max.z) return;
+            var balloon = player.GetComponent<BalloonSize>();
+            if (balloon == null) return;
+
+            // Height of the alien at its current size (without the bounce), standing on the tank floor.
+            Bounds col = player.Collider.bounds;
+            float head = col.min.y + col.size.y * balloon.Size;
+            if (head >= lidBottom - 0.02f) Break(player);
+            else if (!IsCracked && head >= lidBottom - crackMargin) Crack();
         }
 
         void Crack()
         {
+            IsCracked = true;
             block ??= new MaterialPropertyBlock();
             foreach (var r in glass)
             {
@@ -44,11 +72,12 @@ namespace Area404
                 block.SetColor("_BaseColor", crackedColor);
                 r.SetPropertyBlock(block);
             }
-            if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("The glass cracked! Once more...");
+            if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("The glass is cracking! Grow a bit more...");
             onCracked.Invoke();
         }
 
-        public void Break(PlayerController player = null)
+        /// <summary>Shatter the tank. <paramref name="silent"/> skips the noise (tests that only need the tank gone).</summary>
+        public void Break(PlayerController player = null, bool silent = false)
         {
             if (IsBroken) return;
             IsBroken = true;
@@ -58,7 +87,8 @@ namespace Area404
                 SpawnShards(r, player);
                 r.gameObject.SetActive(false);
             }
-            if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("You broke out of the tank!");
+            if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("You burst out of the tank!");
+            if (!silent) Noise.Make(transform.position, "glass tank shattered");
             onBroken.Invoke();
         }
 

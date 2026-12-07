@@ -17,7 +17,7 @@ namespace Area404
 
         [Header("Size at the meter's ends (1 = normal at 50%)")]
         [SerializeField, Range(0.3f, 1f)] float smallestSize = 0.65f;
-        [SerializeField, Range(1f, 2f)] float biggestSize = 1.35f;
+        [SerializeField, Range(1f, 3f)] float biggestSize = 2f;
 
         [Header("Balloon feel")]
         [Tooltip("How stiff the inflate/deflate spring is (higher = faster).")]

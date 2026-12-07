@@ -5,7 +5,8 @@ namespace Area404
 {
     /// <summary>
     /// The room's alarm. Put one in a room to give it an alert mode: when a guard finds an
-    /// unconscious body, every guard in the room keeps its patrol but walks faster, and halfway
+    /// unconscious body, or notices something the alien broke (<see cref="Evidence"/>),
+    /// every guard in the room keeps its patrol but walks faster, and halfway
     /// along every leg of its patrol it stops, turns 90 degrees to look to the side for a moment,
     /// then turns back and walks on. Always at the same spots, so the player can learn the pattern.
     /// Only leaving the room ends the alert.
@@ -50,10 +51,21 @@ namespace Area404
 
         void OnDestroy() { if (Current == this) Current = null; }
 
-        void OnEnable() => UnconsciousBody.Discovered += OnBodyDiscovered;
-        void OnDisable() => UnconsciousBody.Discovered -= OnBodyDiscovered;
+        void OnEnable()
+        {
+            UnconsciousBody.Discovered += OnBodyDiscovered;
+            Evidence.Discovered += OnEvidenceDiscovered;
+        }
+
+        void OnDisable()
+        {
+            UnconsciousBody.Discovered -= OnBodyDiscovered;
+            Evidence.Discovered -= OnEvidenceDiscovered;
+        }
 
         void OnBodyDiscovered(UnconsciousBody body, Guard by) => Raise();
+        // Same alarm when a guard notices what the alien broke (shattered tank, smashed crate with the hammer gone...).
+        void OnEvidenceDiscovered(Evidence evidence, Guard by) => Raise();
 
         /// <summary>Start the alert (does nothing if it is already on).</summary>
         public void Raise()

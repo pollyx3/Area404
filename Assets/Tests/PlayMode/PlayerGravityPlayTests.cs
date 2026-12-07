@@ -47,17 +47,17 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator HundredPercentReturnsToCheckpointAndResetsMeter()
+        public IEnumerator HundredPercentIsSafe_NoBlackHole()
         {
             player.Teleport(Spawn + new Vector3(2f, 0f, 0f), Quaternion.identity);
             yield return new WaitForSeconds(0.2f);
             meter.SetValue(100f);
             yield return new WaitForSecondsRealtime(2.2f);
-            yield return new WaitForSeconds(0.3f);
 
-            Assert.AreEqual(50f, meter.Value, "meter resets to normal after the black hole");
-            Assert.AreEqual(1f, Time.timeScale, "time resumes");
-            Assert.AreEqual(Spawn.x, player.transform.position.x, 0.1f, "player is back at the checkpoint");
+            Assert.IsFalse(LossHandler.Instance.IsRunning, "nothing happens at 100%");
+            Assert.AreEqual(100f, meter.Value, "still at the biggest size");
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.AreEqual(Spawn.x + 2f, player.transform.position.x, 0.1f, "still where the player was");
         }
 
         IEnumerator MeasureJump(float gravityValue, System.Action<float> result)
