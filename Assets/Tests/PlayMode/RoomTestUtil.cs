@@ -31,6 +31,13 @@ namespace Area404.Tests
             Assert.IsNotNull(GameManager.Instance, "Core / GameManager should exist");
         }
 
+        /// <summary>
+        /// Runs the game faster for tests that mostly wait for guards to walk or bodies to wake.
+        /// Physics keeps its fixed step (it just takes more steps per frame), so the game plays the same.
+        /// LoadRoom puts it back to normal speed for the next test.
+        /// </summary>
+        public static void FastForward(float scale = 3f) => Time.timeScale = scale;
+
         public static IEnumerator WaitForScene(string scene, float timeout = 3f)
         {
             float end = Time.realtimeSinceStartup + timeout;

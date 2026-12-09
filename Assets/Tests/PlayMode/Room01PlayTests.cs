@@ -163,6 +163,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator BrokenTankFound_TheGuardPatrolsOnAlert_FasterAndLookingToTheSide()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             var alert = GuardAlert.Current;
             HidePlayer();
             yield return null;
@@ -258,6 +259,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator FireMeltsLockBitByBitThenDoorOpensAndLeadsOn()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             tank.Break(null, silent: true);
             ParkGuard();
             yield return GetFlamethrower();
@@ -365,6 +367,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator GuardPatrolLeavesWindowsToMelt_AndAHidingSpot()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             tank.Break(null, silent: true);
             player.Teleport(HideSpot, Quaternion.identity);
             float seen = 0f, longestUnseen = 0f, currentUnseen = 0f;

@@ -94,6 +94,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator SpawnBehindThePillarIsSafe_AndThePenGuardPaces()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             float minX = float.MaxValue, maxX = float.MinValue;
             for (float t = 0f; t < 15f; t += Time.deltaTime)
             {
@@ -111,6 +112,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator PenCannotBeEscaped_EvenLightJumpingOffThePillar()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             ParkAll();
             player.Meter.SetValue(5f); // lightest
             // Toward the pen walls; the doorway (east) has its own test with the guard in it.
@@ -133,6 +135,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator DoorwayIsBlockedByThePenGuard_NoSqueezingOrJumpingPast()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             ParkAll();
             // In the doorway, and at the farthest point of its walk out: it plugs the doorway either way.
             foreach (float guardX in new[] { -5.2f, -4.6f })
@@ -262,6 +265,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator Alert_GuardsStopHalfwayAndLook90DegreesToTheSide_SameSpotEveryTime()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             ParkAll();
             Vector3 a = new Vector3(-2f, 0f, 1f), b = new Vector3(6f, 0f, 1f);
             green.PlaceAt(a, Quaternion.Euler(0f, 90f, 0f));
@@ -390,6 +394,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator BodyBehindPillar4_StaysHidden_WithRealPatrols()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             // The intended hiding spot for the pen guard's body: behind the cover pillar by the left wall.
             var body = pen.GetComponent<Swallowable>();
             body.OnSwallowed();
@@ -406,6 +411,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator GuardWakingOnAPillar_WalksOffAndFalls_NeverWalksInTheAir()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             // Spit the pen guard onto the top of pillar 1 (2.2 m high) and wake it: its patrol
             // (along x) takes it off the edge.
             var body = pen.GetComponent<Swallowable>();
@@ -446,6 +452,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator SpatGuard_WakesAfter10Seconds_AlarmGoesOff()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             var body = pen.GetComponent<Swallowable>();
             body.OnSwallowed();
             body.OnSpat(new Vector3(-11.6f, 0f, -4f), Vector3.back);

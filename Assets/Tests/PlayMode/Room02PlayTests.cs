@@ -141,6 +141,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator HammerTaken_TheGuardFindsTheBrokenCrateOnItsPatrol_AndGoesOnAlert()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             var alert = GuardAlert.Current;
             HidePlayer();
             yield return null;
@@ -253,6 +254,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator FanBlocksTheVentUntilSmashed_ThenTheNextLightJumpGoesThrough()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             ParkGuard();
             yield return BreakCrateAndTakeHammer();
 
@@ -293,6 +295,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator GuardWalksDiagonally_LeftToRight_AndSpawnIsSafe()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             Vector3 start = guard.transform.position;
             float minX = start.x, maxX = start.x, minZ = start.z, maxZ = start.z;
             float tMinX = 0f, tMaxX = 0f;
@@ -315,6 +318,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator GuardAlsoWalksUnderTheVent_ButLeavesTimeToUseIt()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             // The floor right under the vent, where the player jumps from.
             Vector3 underVent = new Vector3(UnderVent.x, 0.8f, UnderVent.z);
             float seenFor = 0f, unseen = 0f, longestUnseen = 0f, closest = float.MaxValue;

@@ -74,6 +74,7 @@ namespace Area404.Tests
             for (float t = 0f; t < 4f; t += Time.deltaTime)
             {
                 peak = Mathf.Max(peak, player.transform.position.y);
+                if (t > 0.3f && player.IsGrounded) break; // landed again: the peak is behind us
                 yield return null;
             }
             result(peak - startY);

@@ -95,6 +95,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator SpatGuard_WakesAfter10Seconds_AndPatrolsFromThere()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             // Swallow the target, give it a 2m patrol along x, carry it away and spit it out.
             Vector3 a = target.transform.position, b = a + Vector3.right * 2f;
             yield return StandFacing(target.transform.position, -target.transform.forward);
@@ -134,6 +135,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator WokenGuard_TurnsAroundAtAWall_InsteadOfWalkingThroughIt()
         {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             // A long patrol toward +x; after being moved near the right wall it would walk through it.
             Vector3 a = target.transform.position;
             target.SetPatrol(new[] { a + Vector3.right * 12f, a });
