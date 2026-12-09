@@ -1,6 +1,5 @@
 // Builds Room_03 "Guard Room" (see room3.md). Run in the Editor:
 //   unity command script run --file AgentScripts/BuildRoom03.cs --entry BuildRoom03.All
-// The old Room_03 (pillars + two guards) is kept as Sandbox_Guards the first time this runs.
 using System.Collections.Generic;
 using System.Linq;
 using Area404;
@@ -11,7 +10,6 @@ using UnityEngine;
 public static class BuildRoom03
 {
     const string RoomPath = "Assets/Scenes/Room_03.unity";
-    const string SandboxPath = "Assets/Scenes/Sandbox_Guards.unity";
     const string Mats = "Assets/Art/Materials/";
     const int Ground = 6, IgnoreRaycast = 2, GuardLayer = 8;
 
@@ -28,13 +26,6 @@ public static class BuildRoom03
         if (EditorApplication.isPlayingOrWillChangePlaymode) return "Exit Play Mode first.";
         var log = new List<string>();
 
-        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(SandboxPath) == null)
-        {
-            AssetDatabase.CopyAsset(RoomPath, SandboxPath);
-            log.Add("Copied the old Room_03 to Sandbox_Guards");
-        }
-        AddToBuildSettings(SandboxPath);
-
         var scene = EditorSceneManager.OpenScene(RoomPath, OpenSceneMode.Single);
         var roots = scene.GetRootGameObjects();
         GameObject Root(string n) => roots.First(r => r.name == n);
@@ -44,7 +35,7 @@ public static class BuildRoom03
         foreach (var n in new[] { "Pillar_A", "Pillar_B", "Pillar_C", "Pillar_D" })
         { var t = room.Find(n); if (t != null) Object.DestroyImmediate(t.gameObject); }
         foreach (var r in roots)
-            if (r.GetComponent<Guard>() != null || r.name.StartsWith("Exit_to_Room_04") || r.name.StartsWith("Pen") ||
+            if (r.GetComponent<Guard>() != null || r.name.StartsWith("Exit_") || r.name.StartsWith("Pen") ||
                 r.name.StartsWith("Cover") || r.name.StartsWith("Door_") || r.name.StartsWith("Hint_") || r.name == "Alarm")
                 Object.DestroyImmediate(r);
         foreach (var n in new[] { "Wall_Back_Left", "Wall_Back_Right", "Doorway_Dark", "Door_Metal", "Keyhole_Blue" })
@@ -71,15 +62,14 @@ public static class BuildRoom03
         SetColor(kh, "color", KeyColor("blue"));
         Set(kh, "keyholeVisual", keyhole.GetComponent<Renderer>());
 
-        var exit = new GameObject("Exit_to_Room_04 (needs open door)") { layer = IgnoreRaycast };
+        // No Room_04 yet: going through the open door ends the game (end screen).
+        var exit = new GameObject("Exit_End_of_Game (needs open door)") { layer = IgnoreRaycast };
         exit.transform.position = new Vector3(doorX, 0.8f, 6.45f);
         var exitBox = exit.AddComponent<BoxCollider>();
         exitBox.isTrigger = true;
         exitBox.size = new Vector3(2.52f, 1.6f, 1.12f);
-        var re = exit.AddComponent<RoomExit>();
-        Set(re, "targetScene", "Room_04");
-        Set(re, "targetSpawnId", SpawnPoint.DefaultId);
-        Set(re, "requiredDoor", doorComp);
+        var end = exit.AddComponent<GameEnd>();
+        Set(end, "requiredDoor", doorComp);
 
         // ---------- Pen: ordinary walls, with invisible walls above them up to GlassHeight ----------
         var pen = new GameObject("Pen").transform;

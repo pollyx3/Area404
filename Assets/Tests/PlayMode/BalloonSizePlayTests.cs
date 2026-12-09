@@ -19,7 +19,7 @@ namespace Area404.Tests
         [UnitySetUp]
         public IEnumerator LoadRoom()
         {
-            yield return RoomTestUtil.LoadRoom("TestRoom");
+            yield return RoomTestUtil.LoadArena();
             player = RoomTestUtil.Player;
             balloon = player.GetComponent<BalloonSize>();
             body = balloon.BodyVisual.GetComponent<Renderer>();

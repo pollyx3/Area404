@@ -282,7 +282,7 @@ namespace Area404.Tests
         public IEnumerator CaughtInRoom01_RespawnsBackInTheGlassTank()
         {
             // Arrive the normal way (from another room), break out, then get caught.
-            yield return RoomTestUtil.LoadRoom("TestRoom");
+            yield return RoomTestUtil.LoadRoom("Room_02");
             GameManager.Instance.GoToRoom("Room_01", null);
             yield return RoomTestUtil.WaitForScene("Room_01");
             tank = Object.FindAnyObjectByType<GlassTank>();

@@ -15,9 +15,9 @@ namespace Area404.Tests
         Swallower swallower;
 
         [UnitySetUp]
-        public IEnumerator LoadRoom04()
+        public IEnumerator LoadArena()
         {
-            yield return RoomTestUtil.LoadRoom("Room_04");
+            yield return RoomTestUtil.LoadArena();
             player = Player;
             swallower = player.GetComponent<Swallower>();
             swallower.ClearBelly();

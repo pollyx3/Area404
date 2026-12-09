@@ -14,18 +14,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Room_03.unity
     guid: 83a3faf9c80101049b48335d792216d9
-  - enabled: 1
-    path: Assets/Scenes/Room_04.unity
-    guid: d875642307e76d442bcfbc0576aa5e27
-  - enabled: 1
-    path: Assets/Scenes/TestRoom.unity
-    guid: 90077e4654d9b1b48832dd0e70d8918e
-  - enabled: 1
-    path: Assets/Scenes/Sandbox_GravityPuzzle.unity
-    guid: 4589bb843f19de34ebd316a354d75be6
-  - enabled: 1
-    path: Assets/Scenes/Sandbox_Guards.unity
-    guid: 3f7346312178cc336adb1bc011082ec9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

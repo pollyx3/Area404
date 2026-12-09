@@ -35,7 +35,7 @@ namespace Area404.Tests
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             keyboard = InputSystem.AddDevice<Keyboard>();
-            yield return RoomTestUtil.LoadRoom("Room_04");
+            yield return RoomTestUtil.LoadArena();
             foreach (var g in Object.FindObjectsByType<Guard>(FindObjectsSortMode.None))
             {
                 g.SetPatrol(null);

@@ -7,26 +7,29 @@ using static Area404.Tests.RoomTestUtil;
 
 namespace Area404.Tests
 {
-    /// <summary>Loads TestRoom and checks that the gravity states really change the jump.</summary>
+    /// <summary>In the test arena (Room_02), checks that the gravity states really change the jump.</summary>
     public class PlayerGravityPlayTests
     {
-        static readonly Vector3 Spawn = P(0f, 0.8f, -2.5f);
+        static readonly Vector3 Spawn = new Vector3(0f, 0.8f, -2.5f);
         PlayerController player;
         GravityMeter meter;
 
         [UnitySetUp]
         public IEnumerator LoadRoom()
         {
-            yield return RoomTestUtil.LoadRoom("TestRoom");
+            yield return RoomTestUtil.LoadArena();
             player = RoomTestUtil.Player;
             meter = player.Meter;
             meter.ResetToNormal();
+            // An open spot in the middle of the room, away from the crate and the vent.
+            player.Teleport(Spawn, Quaternion.identity);
+            yield return new WaitForSeconds(0.5f);
         }
 
         [UnityTest]
-        public IEnumerator PlayerStandsOnFloorAtSpawn()
+        public IEnumerator PlayerStandsOnTheFloor()
         {
-            Assert.IsTrue(player.IsGrounded, "player should be grounded after spawning");
+            Assert.IsTrue(player.IsGrounded, "player should be grounded after landing");
             Assert.AreEqual(Spawn.x, player.transform.position.x, 0.1f);
             Assert.AreEqual(0.8f, player.transform.position.y, 0.05f);
             yield return null;
