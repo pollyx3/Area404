@@ -118,7 +118,7 @@ namespace Area404.Tests
             Assert.Greater(crackedAt, 50f, "cracks as the alien grows");
             Assert.Greater(brokenAt, 0f, "shatters when the alien fills the tank");
             Assert.LessOrEqual(crackedAt, brokenAt, "cracks first, then shatters");
-            Assert.That(brokenAt, Is.InRange(65f, 90f), "shatters when the head reaches the lid (about 1.5x the normal size)");
+            Assert.That(brokenAt, Is.InRange(85f, 100f), "shatters when the head reaches the lid (about 1.5x the normal size, the top of the meter)");
 
             player.Meter.SetValue(50f);
             yield return new WaitForSeconds(0.5f);
@@ -220,7 +220,7 @@ namespace Area404.Tests
             yield return new WaitForSeconds(0.3f);
             player.RequestJump();
             yield return Hold(Vector3.forward, 2.5f, 3f);
-            Assert.Greater(player.transform.position.y, 3.1f, "light jump lands on the shelf");
+            Assert.Greater(player.Collider.bounds.min.y, 2.4f, "light jump lands on the shelf (feet on top of it)");
         }
 
         [UnityTest]

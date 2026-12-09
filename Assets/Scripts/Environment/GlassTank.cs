@@ -51,12 +51,8 @@ namespace Area404
             if (player == null || !player.IsGrounded) return;
             Vector3 p = player.transform.position;
             if (p.x < inside.min.x || p.x > inside.max.x || p.z < inside.min.z || p.z > inside.max.z) return;
-            var balloon = player.GetComponent<BalloonSize>();
-            if (balloon == null) return;
-
-            // Height of the alien at its current size (without the bounce), standing on the tank floor.
-            Bounds col = player.Collider.bounds;
-            float head = col.min.y + col.size.y * balloon.Size;
+            // The top of the alien's body (it grows with the meter), standing on the tank floor.
+            float head = player.Collider.bounds.max.y;
             if (head >= lidBottom - 0.02f) Break(player);
             else if (!IsCracked && head >= lidBottom - crackMargin) Crack();
         }

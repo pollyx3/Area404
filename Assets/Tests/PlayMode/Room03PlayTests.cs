@@ -151,7 +151,9 @@ namespace Area404.Tests
                         yield return new WaitForFixedUpdate();
                     }
                     Vector3 p = player.transform.position;
-                    Assert.Less(p.x, pen.transform.position.x - 0.5f, $"got past the guard at x {guardX} (gravity {gravity}, from {start}): {p}");
+                    // The alien's size changes with the meter: a thinner (small) alien stops closer, so allow for its width.
+                    float margin = 0.1f + player.Collider.bounds.extents.x;
+                    Assert.Less(p.x, pen.transform.position.x - margin, $"got past the guard at x {guardX} (gravity {gravity}, from {start}): {p}");
                 }
             }
         }

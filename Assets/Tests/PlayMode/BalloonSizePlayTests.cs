@@ -59,15 +59,68 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator CollisionBodyStaysTheSame_SoRoomsPlayAsBefore()
+        public IEnumerator CollisionBodyMatchesTheSize()
         {
-            float h = player.Collider.bounds.size.y, w = player.Collider.bounds.size.x;
             meter.SetValue(95f);
             yield return new WaitForSeconds(1.2f);
-            Assert.AreEqual(h, player.Collider.bounds.size.y, 0.001f);
+            Assert.AreEqual(1.6f * balloon.Size, player.Collider.bounds.size.y, 0.02f, "big alien has a big collider");
+            Assert.AreEqual(Height, player.Collider.bounds.size.y, 0.1f, "what you see is what collides");
             meter.SetValue(5f);
             yield return new WaitForSeconds(1.2f);
-            Assert.AreEqual(w, player.Collider.bounds.size.x, 0.001f);
+            Assert.AreEqual(1.6f * balloon.Size, player.Collider.bounds.size.y, 0.02f, "small alien has a small collider");
+        }
+
+        [UnityTest]
+        public IEnumerator NeverBiggerThanTheBiggestSize_EvenWhileBouncing()
+        {
+            float tallest = 0f, widest = 0f, biggestCollider = 0f;
+            for (int i = 0; i < 3; i++)
+            {
+                meter.SetValue(5f);
+                yield return new WaitForSeconds(0.6f);
+                meter.SetValue(100f); // a big jump up: the most overshoot and bounce
+                for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+                {
+                    tallest = Mathf.Max(tallest, Height);
+                    widest = Mathf.Max(widest, body.bounds.size.x);
+                    biggestCollider = Mathf.Max(biggestCollider, player.Collider.bounds.size.y);
+                    yield return null;
+                }
+            }
+            Debug.Log($"Biggest seen: height {tallest:0.000}, width {widest:0.000}, collider {biggestCollider:0.000}");
+            float max = balloon.BiggestSize;
+            Assert.LessOrEqual(tallest, 1.6f * max + 0.01f, "never taller than the biggest size");
+            Assert.LessOrEqual(widest, 0.8f * max + 0.01f, "never wider than the biggest size");
+            Assert.LessOrEqual(biggestCollider, 1.6f * max + 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator BigAlienBumpsIntoTheShelf_CannotPassThroughIt()
+        {
+            yield return RoomTestUtil.LoadRoom("Room_01");
+            Object.FindAnyObjectByType<GlassTank>().Break(null, silent: true);
+            foreach (var g in Object.FindObjectsByType<Guard>(FindObjectsSortMode.None))
+            {
+                g.SetPatrol(null);
+                g.PlaceAt(new Vector3(-11f, 0f, -6f), Quaternion.Euler(0f, 270f, 0f));
+            }
+            var shelfCol = GameObject.Find("Shelf (2.5 high, light only)").GetComponent<Collider>();
+            var shelf = shelfCol.bounds;
+            meter.SetValue(100f);
+            player.Teleport(new Vector3(shelf.center.x, 0.8f, shelf.min.z - 2.5f), Quaternion.identity);
+            yield return new WaitForSeconds(1.5f);
+            for (float t = 0f; t < 2.5f; t += Time.fixedDeltaTime)
+            {
+                player.AddPush(Vector3.forward * 4f); // walk at the wall under the shelf
+                yield return new WaitForFixedUpdate();
+            }
+            Bounds alien = player.Collider.bounds;
+            bool inside = Physics.ComputePenetration(player.Collider, player.transform.position, player.transform.rotation,
+                shelfCol, shelfCol.transform.position, shelfCol.transform.rotation, out _, out float depth);
+            Debug.Log($"Big alien at the shelf: front z {alien.max.z:0.00} (shelf front {shelf.min.z:0.00}), top {alien.max.y:0.00} (shelf bottom {shelf.min.y:0.00}), overlap {(inside ? depth : 0f):0.000}");
+            Assert.Greater(alien.max.y, shelf.min.y, "the big alien is taller than the gap under the shelf");
+            Assert.IsFalse(inside && depth > 0.02f, "the shelf is solid: the alien never ends up inside it");
+            Assert.Less(alien.center.z, shelf.min.z, "it can't walk under the shelf");
         }
 
         [UnityTest]
@@ -104,21 +157,22 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator UpToTwiceTheNormalSize()
+        public IEnumerator UpToOneAndAHalfTimesTheNormalSize()
         {
+            Assert.AreEqual(1.5f, balloon.BiggestSize, 0.001f, "the biggest size is 1.5x");
             meter.SetValue(100f);
             yield return new WaitForSeconds(1.5f);
-            Assert.AreEqual(2f, balloon.Size, 0.03f, "100% = twice the normal size");
-            Assert.AreEqual(3.2f, Height, 0.1f);
+            Assert.AreEqual(1.5f, balloon.Size, 0.02f, "100% = 1.5x the normal size");
+            Assert.AreEqual(2.4f, Height, 0.08f, "2.4m tall at the most");
             Assert.IsFalse(LossHandler.Instance.IsRunning, "no black hole");
         }
 
         [UnityTest]
-        public IEnumerator GrowingTooBigInTheTankShattersIt()
+        public IEnumerator GrowingToTheTopInTheTankShattersIt()
         {
             yield return RoomTestUtil.LoadRoom("Room_01");
             var tank = Object.FindAnyObjectByType<GlassTank>();
-            meter.SetValue(95f);
+            meter.SetValue(100f);
             yield return new WaitForSeconds(1.5f);
             Assert.IsTrue(tank.IsBroken, "the alien bursts the tank");
         }
