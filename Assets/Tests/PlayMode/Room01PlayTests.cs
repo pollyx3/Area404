@@ -193,7 +193,7 @@ namespace Area404.Tests
             yield return new WaitForSeconds(0.3f);
             player.RequestJump();
             yield return Hold(Vector3.forward, 2.5f, 3f);
-            Assert.Greater(player.transform.position.y, 3.1f, "light jump lands on the shelf");
+            Assert.Greater(player.Collider.bounds.min.y, 2.4f, "light jump lands on the shelf (feet on top of it)");
         }
 
         [UnityTest]

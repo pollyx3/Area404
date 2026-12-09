@@ -69,7 +69,7 @@ namespace Area404.Tests
             player.Teleport(above, Quaternion.identity);
             yield return new WaitForSeconds(1.5f);
             Assert.IsTrue(weak.IsBroken, "heavy landing breaks the weak floor");
-            Assert.Less(player.transform.position.y, 0f, "player fell into the pit");
+            Assert.Less(player.Collider.bounds.min.y, -0.5f, "player fell into the pit (feet down in it)");
             Assert.IsTrue(plate.IsPressed, "heavy player on the plate presses it");
             Assert.IsTrue(door.IsOpen, "plate opens the door");
         }
