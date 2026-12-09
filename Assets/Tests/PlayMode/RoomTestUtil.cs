@@ -63,6 +63,31 @@ namespace Area404.Tests
 
         public const string Arena = "Room_02";
 
+        /// <summary>
+        /// Watches a guard on its patrol for a while and reports its top walking speed (m/s over any 0.5s stretch),
+        /// ignoring the moments it stands still to look around or goes to check a noise.
+        /// </summary>
+        public static IEnumerator TopPatrolSpeed(Guard g, float seconds, System.Action<float> result)
+        {
+            var samples = new System.Collections.Generic.Queue<(float t, Vector3 p)>();
+            float best = 0f;
+            for (float end = Time.time + seconds; Time.time < end; )
+            {
+                if (g.IsLookingBack || g.IsInvestigating) samples.Clear();
+                else
+                {
+                    Vector3 p = g.transform.position; p.y = 0f;
+                    samples.Enqueue((Time.time, p));
+                    while (samples.Count > 1 && Time.time - samples.Peek().t > 0.5f) samples.Dequeue();
+                    var first = samples.Peek();
+                    float dt = Time.time - first.t;
+                    if (dt > 0.4f) best = Mathf.Max(best, Vector3.Distance(first.p, p) / dt);
+                }
+                yield return null;
+            }
+            result(best);
+        }
+
         /// <summary>Puts a copy of a prefab from Assets/Prefabs into the current room.</summary>
         public static GameObject Spawn(string prefab, string name, Vector3 position, float yaw)
         {
