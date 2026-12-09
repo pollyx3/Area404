@@ -1,5 +1,5 @@
 // Each room's arrival point matches the kind of exit the player came through in the previous room:
-//   Room_01 door -> Room_02 door,  Room_02 vent -> Room_03 vent,  Room_03 door -> Room_04 door.
+//   Room_01 door -> Room_02 door,  Room_02 vent -> Room_03 vent.
 // Visual only (no colliders): the player arrives in front of it, as if they just came through.
 //   unity command script run --file AgentScripts/BuildEntryPoints.cs --entry BuildEntryPoints.All
 using System.Collections.Generic;
@@ -19,7 +19,6 @@ public static class BuildEntryPoints
         // Inner face of each room's left wall: wall center x + half its 0.56 thickness.
         log.Add(Build("Room_02", "Entry_Door_from_Room_01", root => Door(root, -12.88f + 0.28f, 0f)));
         log.Add(Build("Room_03", "Entry_Vent_from_Room_02", root => Vent(root, -12.88f + 0.28f, 3.7f, 2.2f)));
-        log.Add(Build("Room_04", "Entry_Door_from_Room_03", root => Door(root, -11.48f + 0.28f, -4.2f)));
         return string.Join("\n", log);
     }
 

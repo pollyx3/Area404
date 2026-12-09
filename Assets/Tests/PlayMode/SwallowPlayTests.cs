@@ -9,7 +9,8 @@ using static Area404.Tests.RoomTestUtil;
 
 namespace Area404.Tests
 {
-    /// <summary>Stage 4: swallow objects and guards (from behind only), one at a time, spit, bodies, discovery.</summary>
+    /// <summary>Stage 4: swallow objects and guards (from behind only), one at a time, spit, bodies, discovery.
+    /// Runs in the test arena (Room_02 with a slow and a fast guard, a crate and a can added; see RoomTestUtil.LoadArena).</summary>
     public class SwallowPlayTests
     {
         PlayerController player;
@@ -18,9 +19,9 @@ namespace Area404.Tests
         Swallowable crate, can;
 
         [UnitySetUp]
-        public IEnumerator LoadRoom04()
+        public IEnumerator LoadArena()
         {
-            yield return RoomTestUtil.LoadRoom("Room_04");
+            yield return RoomTestUtil.LoadArena();
             player = RoomTestUtil.Player;
             swallower = player.GetComponent<Swallower>();
             swallower.ClearBelly();
@@ -309,12 +310,12 @@ namespace Area404.Tests
         {
             yield return StandFacing(crate.transform.position, Vector3.left);
             yield return Swallow();
-            GameManager.Instance.GoToRoom("TestRoom", null);
-            yield return RoomTestUtil.WaitForScene("TestRoom");
+            GameManager.Instance.GoToRoom("Room_03", null);
+            yield return RoomTestUtil.WaitForScene("Room_03");
             Assert.AreEqual(crate, swallower.Held, "still in the belly after changing room");
             swallower.Spit();
             yield return null;
-            Assert.AreEqual("TestRoom", crate.gameObject.scene.name, "spat out into the new room");
+            Assert.AreEqual("Room_03", crate.gameObject.scene.name, "spat out into the new room");
         }
 
         [UnityTest]
@@ -326,23 +327,6 @@ namespace Area404.Tests
             yield return new WaitForSecondsRealtime(0.2f);
             while (LossHandler.Instance.IsRunning) yield return null;
             Assert.IsNull(swallower.Held);
-        }
-
-        [UnityTest]
-        public IEnumerator SpawnIsSafeAndGuardsPatrol()
-        {
-            yield return RoomTestUtil.LoadRoom("Room_04");
-            var guards = Object.FindObjectsByType<Guard>(FindObjectsSortMode.None);
-            var start = guards.Select(g => g.transform.position).ToArray();
-            var furthest = new float[guards.Length];
-            for (float t = 0f; t < 12f; t += Time.deltaTime)
-            {
-                Assert.IsFalse(LossHandler.Instance.IsRunning, "caught standing at the spawn");
-                for (int i = 0; i < guards.Length; i++)
-                    furthest[i] = Mathf.Max(furthest[i], Vector3.Distance(start[i], guards[i].transform.position));
-                yield return null;
-            }
-            for (int i = 0; i < guards.Length; i++) Assert.Greater(furthest[i], 1f, $"{guards[i].name} should patrol");
         }
     }
 }

@@ -274,7 +274,7 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator Door_OnlyTheBlueKeyOpensIt_ThenOnToRoom04()
+        public IEnumerator Door_OnlyTheBlueKeyOpensIt_ThenTheEndScreen()
         {
             ParkAll();
             yield return SwallowFromBehind(red);
@@ -302,9 +302,22 @@ namespace Area404.Tests
             yield return new WaitForSeconds(0.8f);
             Assert.IsTrue(keyhole.Door.IsOpen);
 
+            var end = Object.FindAnyObjectByType<GameEnd>();
+            Assert.IsFalse(end.Reached, "no end screen before going through the door");
             player.Teleport(new Vector3(9f, 0.8f, 6.5f), Quaternion.identity);
-            yield return RoomTestUtil.WaitForScene("Room_04");
-            Assert.AreEqual(blue.GetComponent<Swallowable>(), swallower.Held, "the blue-key guard travels in the belly");
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsTrue(end.Reached, "through the door: the end of the game");
+            StringAssert.Contains("TO BE CONTINUED", end.ScreenText);
+            Assert.IsTrue(GameplayLock.Locked, "controls and guards stop on the end screen");
+            Assert.IsTrue(player.IsLocked);
+
+            // Play again: back to Room_01 with an empty belly.
+            IntroCutscene.Skip = true;
+            end.PlayAgain();
+            yield return RoomTestUtil.WaitForScene("Room_01");
+            Assert.IsFalse(GameplayLock.Locked);
+            Assert.IsNull(swallower.Held, "a new game starts with an empty belly");
+            Assert.AreEqual(50f, player.Meter.Value);
         }
 
         [UnityTest]

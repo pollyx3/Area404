@@ -21,7 +21,7 @@ namespace Area404.Tests
         [UnityTest]
         public IEnumerator IntroPlaysOnceThenGameStarts()
         {
-            yield return RoomTestUtil.LoadRoom("TestRoom");
+            yield return RoomTestUtil.LoadRoom("Room_02"); // start anywhere but Room_01
             IntroCutscene.Skip = false;
             IntroCutscene.ResetPlayed();
             GameManager.Instance.ClearCheckpoint();

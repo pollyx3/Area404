@@ -1320,6 +1320,7 @@ GameObject:
   m_Component:
   - component: {fileID: 609556857}
   - component: {fileID: 609556856}
+  - component: {fileID: 609556858}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -1407,6 +1408,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &609556858
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609556855}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &616228520
 GameObject:
   m_ObjectHideFlags: 0
@@ -2168,31 +2198,14 @@ GameObject:
   m_Component:
   - component: {fileID: 965565085}
   - component: {fileID: 965565084}
-  - component: {fileID: 965565083}
+  - component: {fileID: 965565086}
   m_Layer: 2
-  m_Name: Exit_to_Room_04 (needs open door)
+  m_Name: Exit_End_of_Game (needs open door)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &965565083
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 965565082}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 95d0228d1a1ccb94a930cb3671b57790, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Area404::Area404.RoomExit
-  targetScene: Room_04
-  targetSpawnId: default
-  requiredDoor: {fileID: 1359503775}
-  minFeetHeight: -100
-  requiredBrokenFan: {fileID: 0}
 --- !u!65 &965565084
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2229,6 +2242,29 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &965565086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 965565082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3847eb92f81286d3797c7e3906921eaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Area404::Area404.GameEnd
+  requiredDoor: {fileID: 1359503775}
+  title: TO BE CONTINUED
+  subtitle: 'You made it out of the guard room.
+
+    Thanks for playing Area 404!'
+  restartPrompt: Press R to play again
+  backgroundColor: {r: 0.03, g: 0.04, b: 0.06, a: 0.85}
+  textColor: {r: 0.45, g: 1, b: 0.6, a: 1}
+  titleSize: 90
+  subtitleSize: 34
+  firstRoom: Room_01
 --- !u!1 &1002065581
 GameObject:
   m_ObjectHideFlags: 0

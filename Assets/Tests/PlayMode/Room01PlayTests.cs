@@ -161,6 +161,33 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator BrokenTankFound_TheGuardPatrolsOnAlert_FasterAndLookingToTheSide()
+        {
+            var alert = GuardAlert.Current;
+            HidePlayer();
+            float normal = 0f;
+            yield return RoomTestUtil.TopPatrolSpeed(guard, 5f, v => normal = v);
+            Assert.IsFalse(alert.IsActive, "no alert before the tank breaks");
+            Assert.AreEqual(0, guard.SideLooks, "no side looks on a normal patrol");
+
+            tank.Break(player); // loud: the guard comes over, sees it shattered
+            float end = Time.time + 12f;
+            while (!alert.IsActive && Time.time < end) yield return null;
+            Assert.IsTrue(alert.IsActive, "the guard found the broken tank: alert");
+            end = Time.time + 15f;
+            while (guard.IsInvestigating && Time.time < end) yield return null;
+            Assert.IsFalse(guard.IsInvestigating, "back on its patrol");
+
+            float fast = 0f;
+            yield return RoomTestUtil.TopPatrolSpeed(guard, 15f, v => fast = v);
+            Debug.Log($"Room_01 guard: {normal:0.00} m/s before, {fast:0.00} m/s on alert, {guard.SideLooks} side looks");
+            Assert.AreEqual(1.5f, fast / normal, 0.15f, "walks 50% faster on alert");
+            Assert.Greater(guard.SideLooks, 0, "stops halfway along its patrol to look to the side");
+            Assert.IsTrue(alert.IsActive, "the alert stays on");
+            player.GetComponent<Rigidbody>().isKinematic = false;
+        }
+
+        [UnityTest]
         public IEnumerator WholeTankIsNotSuspicious()
         {
             HidePlayer();
@@ -282,7 +309,7 @@ namespace Area404.Tests
         public IEnumerator CaughtInRoom01_RespawnsBackInTheGlassTank()
         {
             // Arrive the normal way (from another room), break out, then get caught.
-            yield return RoomTestUtil.LoadRoom("TestRoom");
+            yield return RoomTestUtil.LoadRoom("Room_02");
             GameManager.Instance.GoToRoom("Room_01", null);
             yield return RoomTestUtil.WaitForScene("Room_01");
             tank = Object.FindAnyObjectByType<GlassTank>();

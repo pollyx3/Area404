@@ -139,6 +139,38 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator HammerTaken_TheGuardFindsTheBrokenCrateOnItsPatrol_AndGoesOnAlert()
+        {
+            var alert = GuardAlert.Current;
+            HidePlayer();
+            float normal = 0f;
+            yield return RoomTestUtil.TopPatrolSpeed(guard, 5f, v => normal = v);
+
+            // Smash the crate (loud): the guard comes to look, but the hammer is still there.
+            crate.Break(player);
+            yield return null;
+            float end = Time.time + 20f;
+            while (guard.IsInvestigating && Time.time < end) yield return null;
+            Assert.IsFalse(guard.IsInvestigating, "back on its patrol");
+            Assert.IsFalse(alert.IsActive, "nothing missing yet");
+
+            // The hammer is swallowed while the guard is away; its own patrol has to bring it back to see that.
+            crate.Contents[0].SetActive(false);
+            float taken = Time.time;
+            end = Time.time + 40f;
+            while (!alert.IsActive && Time.time < end) yield return null;
+            Debug.Log($"Room_02 guard noticed the hammer gone after {Time.time - taken:0.0}s");
+            Assert.IsTrue(alert.IsActive, "the patrolling guard notices the broken crate with the hammer gone");
+
+            float fast = 0f;
+            yield return RoomTestUtil.TopPatrolSpeed(guard, 15f, v => fast = v);
+            Debug.Log($"Room_02 guard: {normal:0.00} m/s before, {fast:0.00} m/s on alert, {guard.SideLooks} side looks");
+            Assert.AreEqual(1.5f, fast / normal, 0.15f, "walks 50% faster on alert");
+            Assert.Greater(guard.SideLooks, 0, "stops halfway along its patrol to look to the side");
+            player.GetComponent<Rigidbody>().isKinematic = false;
+        }
+
+        [UnityTest]
         public IEnumerator ArrivesInTheMiddleOfTheLeftSide()
         {
             yield return RoomTestUtil.LoadRoom("Room_01");
