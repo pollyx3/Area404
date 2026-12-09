@@ -66,7 +66,7 @@ namespace Area404.Tests
             Bounds small = LookBounds();
             Debug.Log($"Disguised look height: normal {normal:0.00}, big {big.size.y:0.00}, small {small.size.y:0.00}");
 
-            Assert.Greater(big.size.y, normal * 1.6f, "grows with the meter while disguised");
+            Assert.Greater(big.size.y, normal * 1.3f, "grows with the meter while disguised");
             Assert.Less(small.size.y, normal * 0.8f, "shrinks with the meter while disguised");
             Assert.AreEqual(player.Collider.bounds.min.y, small.min.y, 0.15f, "still standing on its feet");
         }

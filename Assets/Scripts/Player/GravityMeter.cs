@@ -9,7 +9,7 @@ namespace Area404
 
     /// <summary>
     /// The meter is the alien's size (5%..100%), like a balloon: 50% = normal,
-    /// lower = smaller and lighter, higher = bigger and heavier (100% = twice the normal size).
+    /// lower = smaller and lighter, higher = bigger and heavier (100% = the biggest size, 1.5x normal).
     /// Nothing bad happens at 100%. It never moves on its own: Up Arrow raises it, Down Arrow lowers it.
     /// </summary>
     public class GravityMeter : MonoBehaviour

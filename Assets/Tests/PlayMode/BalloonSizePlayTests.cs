@@ -71,7 +71,7 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator NeverMoreThanTwiceTheNormalSize_EvenWhileBouncing()
+        public IEnumerator NeverBiggerThanTheBiggestSize_EvenWhileBouncing()
         {
             float tallest = 0f, widest = 0f, biggestCollider = 0f;
             for (int i = 0; i < 3; i++)
@@ -88,9 +88,10 @@ namespace Area404.Tests
                 }
             }
             Debug.Log($"Biggest seen: height {tallest:0.000}, width {widest:0.000}, collider {biggestCollider:0.000}");
-            Assert.LessOrEqual(tallest, 3.2f + 0.01f, "never taller than twice 1.6m");
-            Assert.LessOrEqual(widest, 1.6f + 0.01f, "never wider than twice 0.8m");
-            Assert.LessOrEqual(biggestCollider, 3.2f + 0.01f);
+            float max = balloon.BiggestSize;
+            Assert.LessOrEqual(tallest, 1.6f * max + 0.01f, "never taller than the biggest size");
+            Assert.LessOrEqual(widest, 0.8f * max + 0.01f, "never wider than the biggest size");
+            Assert.LessOrEqual(biggestCollider, 1.6f * max + 0.01f);
         }
 
         [UnityTest]
@@ -103,7 +104,8 @@ namespace Area404.Tests
                 g.SetPatrol(null);
                 g.PlaceAt(new Vector3(-11f, 0f, -6f), Quaternion.Euler(0f, 270f, 0f));
             }
-            var shelf = GameObject.Find("Shelf (2.5 high, light only)").GetComponent<Collider>().bounds;
+            var shelfCol = GameObject.Find("Shelf (2.5 high, light only)").GetComponent<Collider>();
+            var shelf = shelfCol.bounds;
             meter.SetValue(100f);
             player.Teleport(new Vector3(shelf.center.x, 0.8f, shelf.min.z - 2.5f), Quaternion.identity);
             yield return new WaitForSeconds(1.5f);
@@ -113,9 +115,12 @@ namespace Area404.Tests
                 yield return new WaitForFixedUpdate();
             }
             Bounds alien = player.Collider.bounds;
-            Debug.Log($"Big alien under the shelf: front at z {alien.max.z:0.00}, shelf front at z {shelf.min.z:0.00}");
-            Assert.LessOrEqual(alien.max.z, shelf.min.z + 0.02f, "the shelf stops the big alien (too tall to fit under it)");
-            Assert.Greater(alien.max.y, shelf.min.y, "the alien is taller than the gap under the shelf");
+            bool inside = Physics.ComputePenetration(player.Collider, player.transform.position, player.transform.rotation,
+                shelfCol, shelfCol.transform.position, shelfCol.transform.rotation, out _, out float depth);
+            Debug.Log($"Big alien at the shelf: front z {alien.max.z:0.00} (shelf front {shelf.min.z:0.00}), top {alien.max.y:0.00} (shelf bottom {shelf.min.y:0.00}), overlap {(inside ? depth : 0f):0.000}");
+            Assert.Greater(alien.max.y, shelf.min.y, "the big alien is taller than the gap under the shelf");
+            Assert.IsFalse(inside && depth > 0.02f, "the shelf is solid: the alien never ends up inside it");
+            Assert.Less(alien.center.z, shelf.min.z, "it can't walk under the shelf");
         }
 
         [UnityTest]
@@ -152,21 +157,22 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator UpToTwiceTheNormalSize()
+        public IEnumerator UpToOneAndAHalfTimesTheNormalSize()
         {
+            Assert.AreEqual(1.5f, balloon.BiggestSize, 0.001f, "the biggest size is 1.5x");
             meter.SetValue(100f);
             yield return new WaitForSeconds(1.5f);
-            Assert.AreEqual(2f, balloon.Size, 0.03f, "100% = twice the normal size");
-            Assert.AreEqual(3.2f, Height, 0.1f);
+            Assert.AreEqual(1.5f, balloon.Size, 0.02f, "100% = 1.5x the normal size");
+            Assert.AreEqual(2.4f, Height, 0.08f, "2.4m tall at the most");
             Assert.IsFalse(LossHandler.Instance.IsRunning, "no black hole");
         }
 
         [UnityTest]
-        public IEnumerator GrowingTooBigInTheTankShattersIt()
+        public IEnumerator GrowingToTheTopInTheTankShattersIt()
         {
             yield return RoomTestUtil.LoadRoom("Room_01");
             var tank = Object.FindAnyObjectByType<GlassTank>();
-            meter.SetValue(95f);
+            meter.SetValue(100f);
             yield return new WaitForSeconds(1.5f);
             Assert.IsTrue(tank.IsBroken, "the alien bursts the tank");
         }

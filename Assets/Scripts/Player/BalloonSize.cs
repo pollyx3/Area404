@@ -6,7 +6,7 @@ namespace Area404
     /// The meter is the alien's SIZE, like a balloon: bigger = heavier, smaller = lighter.
     /// The whole alien grows and shrinks — its collision body too, so a big alien really bumps into
     /// shelves, walls and guards — from the feet up, with a soft spring. It never goes past its limits:
-    /// at most twice the normal size, at least the smallest size. On every change the drawn body also
+    /// at most 1.5x the normal size, at least the smallest size. On every change the drawn body also
     /// bounces (wider + shorter, then back), always within those limits.
     /// </summary>
     [DefaultExecutionOrder(-10)] // resize before the player controller moves the body
@@ -19,8 +19,9 @@ namespace Area404
 
         [Header("Size at the meter's ends (1 = normal at 50%)")]
         [SerializeField, Range(0.3f, 1f)] float smallestSize = 0.65f;
-        [Tooltip("The biggest the alien ever gets (2 = twice the normal size). Never exceeded, not even by the bounce.")]
-        [SerializeField, Range(1f, 2f)] float biggestSize = 2f;
+        [Tooltip("The biggest the alien ever gets (1.5 = one and a half times the normal size). Never exceeded, not even by the bounce. " +
+                 "Room_01's glass tank shatters when the alien's head reaches its lid, at about 1.5x: keep this at 1.5 or more.")]
+        [SerializeField, Range(1f, 2f)] float biggestSize = 1.5f;
 
         [Header("Balloon feel")]
         [Tooltip("How stiff the inflate/deflate spring is (higher = faster).")]
