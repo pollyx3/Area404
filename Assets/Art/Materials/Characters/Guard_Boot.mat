@@ -106,9 +106,12 @@ Material:
     - _OcclusionStrength: 1
     - _OutlineWidth: 0.0035
     - _Parallax: 0.005
+    - _PlateBevel: 0
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _RimStrength: 0.25
+    - _RivetInset: 0.08
+    - _RivetSize: 0
     - _ShadeSoftness: 0.06
     - _ShadeStep: 0.05
     - _Smoothness: 0.65
@@ -131,6 +134,7 @@ Material:
     - _GroutColor: {r: 0.8, g: 0.85, b: 0.9, a: 1}
     - _OutlineColor: {r: 0.07, g: 0.08, b: 0.18, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RivetColor: {r: 0.8, g: 0.8399999, b: 0.9, a: 1}
     - _ShadeColor: {r: 0.6, g: 0.62, b: 0.85, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _TileColor2: {r: 1, g: 1, b: 1, a: 1}

@@ -23,6 +23,10 @@ Shader "Area404/Toon"
         _TileColor2 ("Tile Checker Color", Color) = (1, 1, 1, 1)
         _GroutColor ("Grout Color", Color) = (0.8, 0.85, 0.9, 1)
         _GroutWidth ("Grout Width (fraction)", Range(0, 0.3)) = 0.05
+        _PlateBevel ("Plate Edge Bevel (metal plates)", Range(0, 0.4)) = 0
+        _RivetSize ("Rivet Size (0 = none)", Range(0, 0.1)) = 0
+        _RivetInset ("Rivet Inset", Range(0, 0.3)) = 0.08
+        _RivetColor ("Rivet Color", Color) = (0.8, 0.84, 0.9, 1)
     }
 
     SubShader
@@ -50,6 +54,10 @@ Shader "Area404/Toon"
             half4 _TileColor2;
             half4 _GroutColor;
             half _GroutWidth;
+            half _PlateBevel;
+            half _RivetSize;
+            half _RivetInset;
+            half4 _RivetColor;
         CBUFFER_END
         ENDHLSL
 
@@ -127,6 +135,25 @@ Shader "Area404/Toon"
                 float fade = saturate((w - 0.15) / 0.3);
                 c = lerp(c, (baseCol + _TileColor2.rgb) * 0.5, fade);
                 grout *= 1 - fade * 0.6;
+
+                // Metal plates: a lit bevel on two edges and a shaded one on the other two,
+                // plus a rivet near each corner.
+                if (_PlateBevel > 0)
+                {
+                    float gw = _GroutWidth * 0.5;
+                    float hi = 1 - smoothstep(gw, gw + _PlateBevel * 0.25 + w, min(1 - f.y, f.x));
+                    float lo = 1 - smoothstep(gw, gw + _PlateBevel * 0.25 + w, min(f.y, 1 - f.x));
+                    c *= 1 + hi * 0.22 - lo * 0.18;
+                }
+                if (_RivetSize > 0)
+                {
+                    float2 q = abs(f - 0.5) - (0.5 - _RivetInset);
+                    float d = length(q);
+                    float rivet = 1 - smoothstep(_RivetSize, _RivetSize + w, d);
+                    float shadow = 1 - smoothstep(_RivetSize, _RivetSize * 1.6 + w, length(q + float2(-0.012, 0.012)));
+                    c *= 1 - shadow * 0.25 * (1 - rivet);
+                    c = lerp(c, _RivetColor.rgb, rivet * (1 - fade));
+                }
                 return lerp(c, _GroutColor.rgb, grout);
             }
 
