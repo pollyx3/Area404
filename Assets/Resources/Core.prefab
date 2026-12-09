@@ -6490,6 +6490,7 @@ GameObject:
   - component: {fileID: 3282174164783169033}
   - component: {fileID: 1384832233933374439}
   - component: {fileID: 4073473883964611969}
+  - component: {fileID: 777733519901098899}
   m_Layer: 7
   m_Name: Player
   m_TagString: Untagged
@@ -6763,6 +6764,34 @@ MonoBehaviour:
   squashAmount: 0.18
   squashStiffness: 160
   squashDamping: 9
+--- !u!114 &777733519901098899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6966883045593180182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 977662cb18737534e80db22503a1ff20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Area404::Area404.AlienJelly
+  model: {fileID: 0}
+  stepsPerMeter: 0.9
+  hopHeight: 0.08
+  footLift: 0.1
+  footStride: 0.14
+  handSwing: 0.1
+  walkLean: 9
+  waddle: 6
+  fullSpeed: 5
+  stiffness: 120
+  damping: 7
+  wobbleKick: 5
+  landSquash: 0.045
+  jumpStretch: 0.03
+  breathe: 0.022
+  earFlop: 25
 --- !u!1 &7380040345639816522
 GameObject:
   m_ObjectHideFlags: 0
