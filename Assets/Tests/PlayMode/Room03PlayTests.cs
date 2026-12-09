@@ -213,6 +213,38 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator BodyPartlyInTheCone_IsStillFound()
+        {
+            ParkAll();
+            green.PlaceAt(new Vector3(0f, 0f, -3f), Quaternion.identity); // looking up the room (+z)
+            // The body lies across the edge of the (narrow, 45 degree) cone: its middle just outside, its head inside.
+            var swallowable = pen.GetComponent<Swallowable>();
+            swallowable.OnSwallowed();
+            swallowable.OnSpat(new Vector3(2f, 0f, 0.5f), Vector3.right);
+            player.Teleport(Spawn, Quaternion.identity);
+            yield return new WaitForSeconds(0.3f);
+            var body = pen.GetComponent<UnconsciousBody>();
+            Assert.IsFalse(green.CanSee(body.Center), "test setup: the middle of the body is outside the cone");
+            Assert.IsTrue(body.IsDiscovered, "the guard sees part of the body: it notices it");
+            Assert.IsTrue(alert.IsActive, "and the alarm goes off");
+        }
+
+        [UnityTest]
+        public IEnumerator BodyOutOfView_IsNotFound()
+        {
+            ParkAll();
+            green.PlaceAt(new Vector3(0f, 0f, -3f), Quaternion.identity);
+            // Well to the side of the cone: not even its head is in view.
+            var swallowable = pen.GetComponent<Swallowable>();
+            swallowable.OnSwallowed();
+            swallowable.OnSpat(new Vector3(4.5f, 0f, -1f), Vector3.right);
+            player.Teleport(Spawn, Quaternion.identity);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(pen.GetComponent<UnconsciousBody>().IsDiscovered);
+            Assert.IsFalse(alert.IsActive);
+        }
+
+        [UnityTest]
         public IEnumerator LookBack_TurnsAroundFor2Seconds_ThenBack()
         {
             ParkAll(); // no alert here, so no side looks interfere
@@ -303,9 +335,16 @@ namespace Area404.Tests
             Assert.IsTrue(keyhole.Door.IsOpen);
 
             var end = Object.FindAnyObjectByType<GameEnd>();
-            Assert.IsFalse(end.Reached, "no end screen before going through the door");
-            player.Teleport(new Vector3(9f, 0.8f, 6.5f), Quaternion.identity);
-            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(end.Reached, "standing at the keyhole with the door open: no end screen yet");
+            // Walk into the open doorway.
+            player.Teleport(new Vector3(9f, 0.8f, 5.5f), Quaternion.identity);
+            yield return new WaitForSeconds(0.2f);
+            for (float t = 0f; t < 1.5f && !end.Reached; t += Time.fixedDeltaTime)
+            {
+                player.AddPush(Vector3.forward * 4f);
+                yield return new WaitForFixedUpdate();
+            }
             Assert.IsTrue(end.Reached, "through the door: the end of the game");
             StringAssert.Contains("TO BE CONTINUED", end.ScreenText);
             Assert.IsTrue(GameplayLock.Locked, "controls and guards stop on the end screen");

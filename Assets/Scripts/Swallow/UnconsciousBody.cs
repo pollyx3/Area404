@@ -31,6 +31,30 @@ namespace Area404
                 return c != null && c.enabled ? c.bounds.center : transform.position;
             }
         }
+        /// <summary>
+        /// The points a guard can spot: the middle and both ends (head and feet) of the lying body.
+        /// Seeing any of them is enough, so a body only partly inside a guard's cone is still noticed.
+        /// </summary>
+        public Vector3[] SightPoints
+        {
+            get
+            {
+                Vector3 c = Center;
+                float half = 0f;
+                var cap = GetComponent<CapsuleCollider>();
+                if (cap != null && cap.enabled)
+                    half = Mathf.Max(0f, cap.height * 0.5f * transform.lossyScale.y - EndInset);
+                Vector3 axis = transform.up; // lying down, the guard's up points along the body
+                sightPoints[0] = c;
+                sightPoints[1] = c + axis * half;
+                sightPoints[2] = c - axis * half;
+                return sightPoints;
+            }
+        }
+        // How far in from the very tip of the head/feet a guard has to see.
+        const float EndInset = 0.15f;
+        readonly Vector3[] sightPoints = new Vector3[3];
+
         public GuardType Type { get; private set; }
         /// <summary>Seconds left until it wakes up (counts only while it lies on the floor).</summary>
         public float SecondsLeft { get; private set; } = float.PositiveInfinity;

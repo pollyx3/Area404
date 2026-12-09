@@ -64,10 +64,11 @@ public static class BuildRoom03
 
         // No Room_04 yet: going through the open door ends the game (end screen).
         var exit = new GameObject("Exit_End_of_Game (needs open door)") { layer = IgnoreRaycast };
-        exit.transform.position = new Vector3(doorX, 0.8f, 6.45f);
+        // A thin strip right at the doorway, so standing at the keyhole to open the door doesn't end the game.
+        exit.transform.position = new Vector3(doorX, 0.8f, 6.83f);
         var exitBox = exit.AddComponent<BoxCollider>();
         exitBox.isTrigger = true;
-        exitBox.size = new Vector3(2.52f, 1.6f, 1.12f);
+        exitBox.size = new Vector3(2.52f, 1.6f, 0.35f);
         var end = exit.AddComponent<GameEnd>();
         Set(end, "requiredDoor", doorComp);
 

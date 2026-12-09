@@ -143,6 +143,9 @@ namespace Area404.Tests
         {
             var alert = GuardAlert.Current;
             HidePlayer();
+            yield return null;
+            Assert.IsFalse(alert.BannerShowing, "no ALARM banner before the alert");
+            Assert.AreEqual(guard.Type.coneColor, guard.GetComponentInChildren<VisionCone>().CurrentColor, "normal (yellow) cone");
             float normal = 0f;
             yield return RoomTestUtil.TopPatrolSpeed(guard, 5f, v => normal = v);
 
@@ -161,6 +164,9 @@ namespace Area404.Tests
             while (!alert.IsActive && Time.time < end) yield return null;
             Debug.Log($"Room_02 guard noticed the hammer gone after {Time.time - taken:0.0}s");
             Assert.IsTrue(alert.IsActive, "the patrolling guard notices the broken crate with the hammer gone");
+            yield return null;
+            Assert.IsTrue(alert.BannerShowing, "an ALARM banner is on screen");
+            Assert.AreEqual(alert.AlertConeColor, guard.GetComponentInChildren<VisionCone>().CurrentColor, "the guard's cone turns red");
 
             float fast = 0f;
             yield return RoomTestUtil.TopPatrolSpeed(guard, 15f, v => fast = v);

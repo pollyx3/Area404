@@ -35,19 +35,31 @@ namespace Area404
             }
         }
 
-        void Start()
+        void Start() => ApplyColor(false);
+
+        bool showingAlert;
+
+        /// <summary>The color the cone is drawn in right now (yellow normally, red while the room's alarm is on).</summary>
+        public Color CurrentColor { get; private set; }
+
+        void ApplyColor(bool alert)
         {
-            if (guard != null && guard.Type != null)
-            {
-                var r = GetComponent<MeshRenderer>();
-                var block = new MaterialPropertyBlock();
-                r.GetPropertyBlock(block);
-                block.SetColor("_BaseColor", guard.Type.coneColor);
-                r.SetPropertyBlock(block);
-            }
+            if (guard == null || guard.Type == null) return;
+            showingAlert = alert;
+            CurrentColor = alert && GuardAlert.Current != null ? GuardAlert.Current.AlertConeColor : guard.Type.coneColor;
+            var r = GetComponent<MeshRenderer>();
+            var block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            block.SetColor("_BaseColor", CurrentColor);
+            r.SetPropertyBlock(block);
         }
 
-        void LateUpdate() => Rebuild();
+        void LateUpdate()
+        {
+            bool alert = GuardAlert.Current != null && GuardAlert.Current.IsActive;
+            if (alert != showingAlert) ApplyColor(alert);
+            Rebuild();
+        }
 
         public void Rebuild()
         {

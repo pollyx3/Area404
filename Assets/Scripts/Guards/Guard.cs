@@ -369,7 +369,9 @@ namespace Area404
             {
                 var b = bodies[i];
                 if (b == null || b.IsDiscovered || b.gameObject == gameObject) continue;
-                if (CanSee(b.Center)) b.MarkDiscovered(this);
+                // Any part of the body in view is enough (head, middle or feet).
+                foreach (var point in b.SightPoints)
+                    if (CanSee(point)) { b.MarkDiscovered(this); break; }
             }
 
             // Notice what the alien broke (shattered tank, smashed crate with the hammer gone...): same alarm.
