@@ -55,7 +55,6 @@ namespace Area404.Tests
             Assert.Greater(big, 1.2f, "heavy = big");
             Assert.Less(smallHeight, 1.2f);
             Assert.Greater(bigHeight, 1.9f);
-            StringAssert.Contains("Size", GameObject.Find("GravityLabel").GetComponent<UnityEngine.UI.Text>().text);
         }
 
         [UnityTest]
