@@ -42,8 +42,9 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
   cartridge is out of reach; jump up onto the shelf and press E there.
 - **Guards.** One in aisle 2, one in aisle 3 and one by the exit, all the slow guard (long sight, slow walk).
   None in the spawn area.
-- **Crates.** Two swallowable crates (the Item_Crate prefab, under the scene's Crates object): one in the
-  spawn area, one in aisle 2. Like a knocked-out guard, a crate spat into an open doorway keeps the door
+- **Crates.** Two big (1 m) swallowable crates (the Item_Crate prefab, under the scene's Crates object): one in the
+  spawn area, one in aisle 2. They are immovable (Swallowable, Immovable): they can't be pushed, only
+  swallowed and spat out. Like a knocked-out guard, a crate spat into an open doorway keeps the door
   from closing, and it never wakes up.
 - **The pillar** (1.6 x 1.6 m, 2.2 m tall) in the front of the exit area. Walking down from the exit, the
   exit guard looks right at it, so it is the place to hide.

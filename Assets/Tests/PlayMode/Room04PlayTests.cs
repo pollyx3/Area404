@@ -315,7 +315,7 @@ namespace Area404.Tests
         /// <summary>Stand next to a crate and swallow it.</summary>
         IEnumerator SwallowCrate(Swallowable crate)
         {
-            player.Teleport(crate.transform.position + new Vector3(-0.9f, 0.5f, 0f), Quaternion.Euler(0f, 90f, 0f));
+            player.Teleport(new Vector3(crate.transform.position.x - 1.1f, 0.8f, crate.transform.position.z), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(crate, swallower.Target, $"{crate.name} is in reach");
             Assert.IsTrue(swallower.TrySwallowTarget());
@@ -337,12 +337,27 @@ namespace Area404.Tests
             Assert.Less(crateSpawn.transform.position.x, -1.3f);
             Assert.Less(crateAisle2.transform.position.z, 0.5f, "one in aisle 2");
             Assert.Greater(crateAisle2.transform.position.x, -4.75f);
+            Assert.AreEqual(1f, crateSpawn.transform.lossyScale.x, 0.01f, "a big crate, 1 m");
+
+            // It can't be pushed: walking into it leaves it where it is.
+            Vector3 start = crateSpawn.transform.position;
+            player.Teleport(new Vector3(start.x - 1.2f, 0.8f, start.z), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.2f);
+            for (float t = 0f; t < 1f; t += Time.fixedDeltaTime)
+            {
+                player.AddPush(Vector3.right * 4f);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.Less(Vector3.Distance(start, crateSpawn.transform.position), 0.01f, "the crate doesn't budge");
+            Assert.Less(player.transform.position.x, start.x - 0.5f, "the alien stops at the crate");
 
             yield return GrabCartridge(c1);
             yield return Insert();
             Assert.IsTrue(d1.IsOpen);
             yield return SwallowCrate(crateSpawn);
             yield return SpitIntoDoorway(d1);
+            Assert.IsTrue(crateSpawn.GetComponent<Rigidbody>().isKinematic, "spat out, it still can't be pushed");
+            Assert.AreEqual(0.5f, crateSpawn.transform.position.y, 0.05f, "it stands on the floor");
             yield return GrabCartridge(c2);
             yield return Insert();
             Assert.IsTrue(d2.IsOpen, "door 2 opens");

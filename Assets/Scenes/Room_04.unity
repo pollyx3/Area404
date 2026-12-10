@@ -1024,6 +1024,7 @@ MonoBehaviour:
   power: 0
   behindAngle: 100
   unconsciousSeconds: 10
+  immovable: 0
 --- !u!54 &491572951
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -5064,13 +5065,33 @@ PrefabInstance:
       propertyPath: m_Name
       value: Crate_Spawn
       objectReference: {fileID: 0}
+    - target: {fileID: 947731862893671450, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: m_IsKinematic
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2539569666995180382, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: immovable
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
       propertyPath: m_LocalPosition.x
       value: -8
       objectReference: {fileID: 0}
     - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.3
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
       propertyPath: m_LocalPosition.z
@@ -5902,13 +5923,33 @@ PrefabInstance:
       propertyPath: m_Name
       value: Crate_Aisle2
       objectReference: {fileID: 0}
+    - target: {fileID: 947731862893671450, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: m_IsKinematic
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2539569666995180382, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: immovable
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.8
       objectReference: {fileID: 0}
     - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.3
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 5264222686445529686, guid: ccf4b38f96e6efb46842a445c515761e, type: 3}
       propertyPath: m_LocalPosition.z
@@ -6459,6 +6500,7 @@ MonoBehaviour:
   power: 0
   behindAngle: 100
   unconsciousSeconds: 10
+  immovable: 0
 --- !u!54 &1874145816
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -7388,6 +7430,7 @@ MonoBehaviour:
   power: 0
   behindAngle: 100
   unconsciousSeconds: 10
+  immovable: 0
 --- !u!54 &2116006321
 Rigidbody:
   m_ObjectHideFlags: 0
