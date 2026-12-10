@@ -44,6 +44,9 @@ namespace Area404
         /// <summary>How far open the door is: 0 = shut, 1 = all the way open.</summary>
         public float Openness => openness;
         public bool BouncesWhenBlocked => bouncesWhenBlocked;
+        /// <summary>Which way (in the parent's space) and how far the door moves to open.</summary>
+        public Vector3 OpenOffset => openOffset;
+        public bool IntoWall => intoWall;
 
         void Awake() => Init();
 

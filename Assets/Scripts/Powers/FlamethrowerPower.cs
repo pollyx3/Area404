@@ -15,6 +15,10 @@ namespace Area404
         [SerializeField] Transform mouth;
         [SerializeField, Min(0.5f)] float range = 2.6f;
         [SerializeField, Min(0.05f)] float radius = 0.3f;
+        [Tooltip("How far above or below the mouth the flame still reaches a lock (the alien's size moves its mouth).")]
+        [SerializeField, Min(0f)] float spread = 0.9f;
+        [Tooltip("How far to the side of straight ahead the flame still reaches (degrees).")]
+        [SerializeField, Range(5f, 60f)] float coneAngle = 30f;
         [SerializeField] LayerMask hitMask = (1 << 0) | (1 << 6) | (1 << 8) | (1 << 10); // Default, Ground, Guard, Swallowable
 
         /// <summary>Raised every frame the flame is on (for smoke detectors later).</summary>
@@ -46,12 +50,42 @@ namespace Area404
             Vector3 origin = transform.position + Vector3.up * mouthHeight;
             LastHeated = null;
             if (Physics.SphereCast(origin, radius, dir, out RaycastHit hit, range + mouthForward, hitMask, QueryTriggerInteraction.Ignore))
-            {
                 LastHeated = hit.collider.GetComponentInParent<IHeatable>();
-                LastHeated?.AddHeat(Time.deltaTime);
-            }
+            // The flame is a cone, not a thin beam: a small (or big) alien's mouth is lower (or higher) than
+            // the lock, so also heat a heatable thing the flame reaches a little above or below the mouth.
+            if (LastHeated == null) LastHeated = HeatableInFlame(origin, dir, range + mouthForward);
+            LastHeated?.AddHeat(Time.deltaTime);
             Burning?.Invoke(origin + dir * (mouthForward + range * 0.5f));
             if (fireLight != null) fireLight.intensity = 2f + Mathf.PerlinNoise(Time.time * 12f, 0f) * 1.5f;
+        }
+
+        readonly Collider[] near = new Collider[16];
+
+        /// <summary>The closest meltable lock inside the flame (up to `spread` above or below the mouth,
+        /// within `coneAngle` of straight ahead) that nothing else blocks.</summary>
+        IHeatable HeatableInFlame(Vector3 origin, Vector3 dir, float reach)
+        {
+            int n = Physics.OverlapCapsuleNonAlloc(origin + dir * (reach * 0.5f) + Vector3.down * spread,
+                origin + dir * (reach * 0.5f) + Vector3.up * spread, reach * 0.5f + radius, near, hitMask, QueryTriggerInteraction.Ignore);
+            MeltableLock best = null;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                // Only locks: burnable things (the crate) still catch fire only when the flame really hits them.
+                var h = near[i].GetComponentInParent<MeltableLock>();
+                if (h == null) continue;
+                Vector3 p = near[i].ClosestPoint(origin);
+                Vector3 to = p - origin;
+                Vector3 flat = new Vector3(to.x, 0f, to.z);
+                if (flat.magnitude > reach || Mathf.Abs(to.y) > spread + radius) continue;
+                if (flat.sqrMagnitude > 0.0001f && Vector3.Angle(dir, flat) > coneAngle) continue;
+                // Nothing in between (a ray that hits the thing itself first is fine).
+                Vector3 c = near[i].bounds.center;
+                if (Physics.Raycast(origin, (c - origin).normalized, out RaycastHit first, (c - origin).magnitude, hitMask, QueryTriggerInteraction.Ignore)
+                    && first.collider.GetComponentInParent<MeltableLock>() != h) continue;
+                if (flat.magnitude < bestDist) { bestDist = flat.magnitude; best = h; }
+            }
+            return best;
         }
     }
 }

@@ -61,6 +61,9 @@ namespace Area404
         // Where the guard stands when the room starts; a knocked-out guard wakes up back here.
         Vector3 homePosition;
         Quaternion homeRotation;
+        // Where a guard that woke up is walking to: its post, or (with no way back) its patrol or another guard.
+        Vector3 returnGoal;
+        bool goalIsPost = true;
         float fallSpeed;
 
         /// <summary>True while the guard is falling (it doesn't walk or turn meanwhile).</summary>
@@ -213,6 +216,8 @@ namespace Area404
             PlaceAt(feetPosition, rotation);
             returning = true;
             route = null;
+            returnGoal = homePosition;
+            goalIsPost = true;
         }
 
         /// <summary>
@@ -226,11 +231,12 @@ namespace Area404
             if (!returning) return false;
             float stepLength = MoveSpeed * Time.fixedDeltaTime;
             Vector3 pos = body.position;
-            Vector3 flatToHome = homePosition - pos;
+            Vector3 flatToHome = returnGoal - pos;
             flatToHome.y = 0f;
 
             if (flatToHome.magnitude < 0.02f)
             {
+                if (!goalIsPost) { EndReturn("joined in and patrols from here"); return false; }
                 // At the post: face the start direction, then patrol.
                 Quaternion face = Quaternion.Euler(0f, homeRotation.eulerAngles.y, 0f);
                 Quaternion turned = Quaternion.RotateTowards(body.rotation, face, type.turnSpeed * Time.fixedDeltaTime);
@@ -240,18 +246,19 @@ namespace Area404
             }
 
             Vector3 target;
-            if (pos.y > homePosition.y + stepHeight)
+            if (pos.y > returnGoal.y + stepHeight)
             {
                 // Up on something: head for the post until it walks off the edge and lands.
                 if (WallAhead(flatToHome.normalized)) { EndReturn("is stuck up high and patrols from here"); return false; }
-                target = homePosition;
+                target = returnGoal;
             }
             else
             {
                 if (route == null)
                 {
-                    route = GuardPath.Find(pos, homePosition, obstacleMask, groundMask, 0.35f, 1.7f, stepHeight);
+                    route = GuardPath.FindFrom(pos, returnGoal, obstacleMask, groundMask, 0.35f, 1.7f, stepHeight);
                     routeIndex = 0;
+                    if (route == null && JoinOthers(pos)) return true;
                     if (route == null) { EndReturn("can't find a way back and patrols from here"); return false; }
                 }
                 target = route[routeIndex];
@@ -275,6 +282,43 @@ namespace Area404
                 body.MovePosition(next);
             }
             return true;
+        }
+
+        /// <summary>
+        /// No way back to the post: walk instead to the nearest point of its own patrol it can reach, or else
+        /// to the nearest other guard (and patrol on from there). Returns true if it found somewhere to go.
+        /// </summary>
+        bool JoinOthers(Vector3 pos)
+        {
+            var goals = new System.Collections.Generic.List<Vector3>();
+            if (patrolPoints != null)
+                for (int i = 0; i < patrolPoints.Length; i++) goals.Add(new Vector3(patrolPoints[i].x, homePosition.y, patrolPoints[i].z));
+            int own = goals.Count;
+            foreach (var g in FindObjectsByType<Guard>(FindObjectsSortMode.None))
+                if (g != this && g.isActiveAndEnabled) goals.Add(g.body != null ? g.body.position : g.transform.position);
+            // Own patrol first, nearest first; then the other guards, nearest first.
+            int Order(int a, int b)
+            {
+                bool ownA = a < own, ownB = b < own;
+                if (ownA != ownB) return ownA ? -1 : 1;
+                return (goals[a] - pos).sqrMagnitude.CompareTo((goals[b] - pos).sqrMagnitude);
+            }
+            var order = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < goals.Count; i++) order.Add(i);
+            order.Sort(Order);
+            foreach (int i in order)
+            {
+                var r = GuardPath.FindFrom(pos, goals[i], obstacleMask, groundMask, 0.35f, 1.7f, stepHeight);
+                if (r == null) continue;
+                // Walk there, then patrol on (the "post" is now that spot).
+                route = r;
+                routeIndex = 0;
+                returnGoal = new Vector3(goals[i].x, homePosition.y, goals[i].z);
+                goalIsPost = false;
+                Debug.Log($"[Area404] {name} can't get back to its post and walks to {(i < own ? "its patrol" : "another guard")} instead");
+                return true;
+            }
+            return false;
         }
 
         void EndReturn(string what)

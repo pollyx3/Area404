@@ -65,12 +65,8 @@ hiding the body, and keys.
    (Your belly holds one guard: spit the one you have out (Q) before swallowing the blue-key guard.)
 5. Stand next to the door and press F. It opens (and the lock stays blue). Walk through to Room 4.
 
-## Hints on screen
-- In the pen (until the pen guard is swallowed): "You're locked in with a guard. Hide behind the pillar.
-  When it walks away from you, sneak up behind it and press E to swallow it."
-- Just outside the pen doorway: "A guard in your belly is a disguise: the other guards think you're one of
-  them. The door takes one of the guards' keys. Try a key on the lock (F) to see which color it takes.
-  Spit a guard out (Q) where nobody will see the body."
+## On screen
+- No hint texts (only Room 1 has them). Key badges next to things show what to press (E, F, Q).
 
 ## Tuning (in the Inspector)
 - Pen size, doorway and wall heights: PenEastX, PenSouthZ, DoorwayHeight, GuardInX and GuardOutX (how far the
@@ -82,4 +78,3 @@ hiding the body, and keys.
 - Core prefab, Player, Swallower: Swallow Seconds and Spit Seconds (the half-second lock).
 - Keyhole_Blue, Keyhole component: which key it takes, its key color, its gray locked color, how long
   a wrong key reveals the color (1 s), and how close you must stand.
-- The Hint_* objects: hint text.

@@ -36,9 +36,8 @@ the fire spreads to the alien, and the player loses ("BURNED!"): back to the las
   about 1.3 m of it. Time the fan smash and the jump into the vent for when it's walking away.
 - Standing at the arrival spot is safe.
 
-## Hints on screen
-- Near the crate: "A wooden crate! Climb on top, turn heavy (Up arrow) and jump on it a few times to break it open."
-- Under the vent: "A vent with a spinning fan. Turn light (Down arrow), jump up and press F in mid-air to smash it with the hammer. Then jump in!"
+## On screen
+- No hint texts (only Room 1 has them). Key badges next to things show what to press (E, F, Q).
 
 ## Tuning (in the Inspector)
 - Hammer size: Core prefab, Player/HammerSwing scale. Swing timing and width: Player, Hammer Power (Swing Seconds, Hold Seconds, Swing Arc).

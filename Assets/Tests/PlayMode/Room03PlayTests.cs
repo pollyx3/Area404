@@ -431,6 +431,37 @@ namespace Area404.Tests
             Assert.Less(Vector3.Distance(pen.transform.position, pen.HomePosition), 0.1f, "back at its post, on the floor");
         }
 
+        // Corners and spots next to the furniture where a player may spit a guard (the computer corner first).
+        static readonly Vector3[] SpitSpots =
+        {
+            new Vector3(-11.4f, 0f, -5.4f), new Vector3(-10.6f, 0f, -6.2f), new Vector3(-11.9f, 0f, -3.6f),
+            new Vector3(-1.2f, 0f, -6.2f), new Vector3(11.8f, 0f, -6.3f), new Vector3(11.6f, 0f, 5.4f),
+        };
+
+        [UnityTest]
+        public IEnumerator GuardSpatInACorner_WakesAndWalksBack([ValueSource(nameof(SpitSpotIndexes))] int spot)
+        {
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
+            var body = pen.GetComponent<Swallowable>();
+            player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
+            foreach (var dir in new[] { Vector3.back, Vector3.left, Vector3.forward, Vector3.right })
+            {
+                // Lie toward the corner, like spitting while facing it.
+                body.OnSwallowed();
+                body.OnSpat(SpitSpots[spot], dir);
+                yield return null;
+                pen.GetComponent<UnconsciousBody>().WakeUp();
+                Vector3 home = pen.HomePosition;
+                for (float t = 0f; t < 25f && pen.IsReturning; t += Time.deltaTime) yield return null;
+                Debug.Log($"Spot {SpitSpots[spot]} lying {dir}: ended at {pen.transform.position}, post {home}");
+                Assert.IsFalse(pen.IsReturning, $"stuck walking back from {SpitSpots[spot]} (lying {dir})");
+                Assert.Less(new Vector2(pen.transform.position.x - home.x, pen.transform.position.z - home.z).magnitude, 0.5f,
+                    $"got back to its post from {SpitSpots[spot]} (lying {dir})");
+            }
+        }
+
+        static System.Collections.Generic.IEnumerable<int> SpitSpotIndexes() => Enumerable.Range(0, SpitSpots.Length);
+
         [UnityTest]
         public IEnumerator GuardPlacedInTheAir_FallsToTheFloor()
         {

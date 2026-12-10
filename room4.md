@@ -11,8 +11,15 @@ You need to open all doors in order to get to the exit, and also to get all cart
 The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see the room as the camera does
 (the spawn and its door at the lower left, the exit at the upper right).
 
-- **Look.** Graybox, like the early rooms: plain gray floor, walls and shelves (the pre-art-pass graybox
-  materials in Assets/Art/Materials/Graybox). The alien and the guards are the usual ones.
+- **Look.** An archive, in the cartoon style of the other rooms (sketch: `firstgame/Assets/ROOM 4.png.kra`):
+  a yellow floor of long straight planks, plain walls like the other rooms. The three sliding doors are mobile
+  archive shelves (double-sided bookshelves with a column of file drawers, a crank wheel, posts and top band in
+  the door's color)
+  that roll into the dividing wall when they open (SlidingShelfLook; the part inside the wall is cut away).
+  Fixed bookcases (books in yellows, browns and greys) and file-drawer cabinets stand along the walls (low ones on the front wall, so the camera sees
+  in), the archivist's desk with a chair is in the spawn area's back corner, and the hiding pillar is a stack
+  of archive boxes. The decoration is under the scene's Decor object; the materials are in
+  Assets/Art/Materials/Graybox (Room 4 only) and Assets/Art/Materials/Props (Arch*).
 - **Size.** 25.2 x 14 m, like Room 3.
 - **Arrival.** Room 3 is left through a door, so the player arrives through a (closed) door in the left
   wall at the lower-left corner. The checkpoint is at the spawn.
@@ -90,13 +97,9 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
    toward it. When it reaches the bottom of its walk (still looking at the pillar), go around the left of
    the pillar, up behind the guard, and out of the exit in the right wall: the end screen.
 
-## Hints on screen
-- In the spawn area: "The doors open with colored cartridges. Jump onto the shelf under one and press E
-  to swallow it. Bring it to the slot on the wall and press F. The slot holds one cartridge at a time."
-- In the exit area, past door 3: "A guard walks between the exit and the pillar. Hide behind the pillar
-  while it comes down, then go around it and slip out the door behind its back."
-- In aisle 2: "A new cartridge pops the old one out, and its door shuts. Doors don't close on anything in
-  the way... A knocked-out guard lying in a doorway keeps that door open."
+## On screen
+- No hint texts (only Room 1 has them). Key badges next to things show what to press: E over a cartridge or
+  a guard you can swallow, F at the slot, Q and F over the alien.
 
 ## Tuning (in the Inspector)
 - The layout (dividers and their thickness, doors, shelves and their height, the invisible walls' top,
@@ -109,4 +112,3 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
 - Each guard: Guard (patrol points), Swallowable (Unconscious Seconds, 10). The guard prefabs hold the defaults.
 - Alarm object, Guard Alert component: speed multiplier, side-look angle and seconds.
 - Exit_End_of_Game, GameEnd: the end screen's text.
-- The Hint_* objects: hint text.

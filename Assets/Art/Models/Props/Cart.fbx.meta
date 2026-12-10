@@ -7,6 +7,106 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: ArchAccent
+    second: {fileID: 2100000, guid: 04950ce145e30a64ab462bbea8805006, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookBrown
+    second: {fileID: 2100000, guid: 4506fd78b3a373246809eee084d20ddf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookGrey
+    second: {fileID: 2100000, guid: 2777f9c228983414ca9b489121eb013e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookMustard
+    second: {fileID: 2100000, guid: b31802192ef96044594a42fdf409c462, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookNavy
+    second: {fileID: 2100000, guid: c59bb0b9dc3b47d469310cc7b76ba484, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookOchre
+    second: {fileID: 2100000, guid: 211c888b1b579464bab0ec0f6f76c249, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookOrange
+    second: {fileID: 2100000, guid: eee6993de5c37944ba9c4e91833edb15, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookPurple
+    second: {fileID: 2100000, guid: f4475c315945c344dab2ae93e49d928c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookRed
+    second: {fileID: 2100000, guid: 4ebdce6bed79172438d8e7762330e5f8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookSlate
+    second: {fileID: 2100000, guid: 740ee29ef9f0e43468deaf6e59030792, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookTan
+    second: {fileID: 2100000, guid: d9a9f413e2887ab48b0b9a88663ad9f7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchBookTeal
+    second: {fileID: 2100000, guid: 1ff72d91b3269f649a20508d91ae528c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchCard
+    second: {fileID: 2100000, guid: 71c78c4549982c74dba50461cdf04e01, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchCell
+    second: {fileID: 2100000, guid: 76f22099c8470b44998b351b87abd901, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchDrawer
+    second: {fileID: 2100000, guid: dc76f67019da5c04d887d6bf1e4f6701, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchFrame
+    second: {fileID: 2100000, guid: 79f9cbe18e13bb64f841d33518f3fd84, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchLamp
+    second: {fileID: 2100000, guid: 0f911bfa640c82f41ab3e4b720670360, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchPaper
+    second: {fileID: 2100000, guid: 6d4ce66461bc1054db5e970dd34f55c1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchPaper2
+    second: {fileID: 2100000, guid: 9ebb455a77aad4f408e387d25323787d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ArchPaper3
+    second: {fileID: 2100000, guid: 265a8aa2209e7e84bb0e49ef2534b034, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: PropBlack
     second: {fileID: 2100000, guid: 9f2358034506f0a4ab89a08b6889712c, type: 2}
   - first:

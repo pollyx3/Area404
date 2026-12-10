@@ -293,6 +293,24 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator FireMeltsTheLock_AtAnySize([Values(5f, 50f, 100f)] float meterValue)
+        {
+            // The meter changes the alien's size, and with it the height of its mouth: the flame must
+            // still reach the lock (a small alien is what you are after jumping up to the lighter).
+            tank.Break(null, silent: true);
+            ParkGuard();
+            yield return GetFlamethrower();
+            player.GetComponent<GravityMeter>().SetValue(meterValue);
+            player.Teleport(MeltSpot + Vector3.left * 0.6f, Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(1f);
+            powers.Toggle();
+            yield return new WaitForSeconds(1f);
+            Debug.Log($"Meter {meterValue}%: lock after 1s of fire {lockPart.Progress:P0}");
+            Assert.Greater(lockPart.Progress, 0.05f, $"the flame reaches the lock at {meterValue}%");
+            StringAssert.Contains("Lock melted:", SwallowHUD.Instance.CurrentPrompt, "the % shows");
+        }
+
+        [UnityTest]
         public IEnumerator FireGoesOutByItself_AndCanBeLitAgain()
         {
             tank.Break(null, silent: true);

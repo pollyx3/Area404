@@ -119,78 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &24602024
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 24602027}
-  - component: {fileID: 24602026}
-  - component: {fileID: 24602025}
-  m_Layer: 2
-  m_Name: Hint_Pen
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &24602025
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 24602024}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e0d5067a9be9824690dd39cbc3be57e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Area404::Area404.HintZone
-  hint: 'You''re locked in with a guard. Hide behind the pillar.
-
-    When it walks
-    away from you, sneak up behind it and press E to swallow it.'
-  onlyWhileActive: {fileID: 0}
-  untilSwallowed: {fileID: 1459637196}
---- !u!65 &24602026
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 24602024}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: -7.8000007, y: 3, z: 8.200001}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &24602027
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 24602024}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -8.9, y: 1.5, z: 2.7}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &55723932
 GameObject:
   m_ObjectHideFlags: 0
@@ -2317,80 +2245,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &1009416999
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1009417002}
-  - component: {fileID: 1009417001}
-  - component: {fileID: 1009417000}
-  m_Layer: 2
-  m_Name: Hint_Disguise
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1009417000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1009416999}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e0d5067a9be9824690dd39cbc3be57e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Area404::Area404.HintZone
-  hint: 'A guard in your belly is a disguise: the other guards think you''re one
-    of them.
-
-    The door takes one of the guards'' keys. Try a key on the lock
-    (F) to see which color it takes. Spit a guard out (Q) where nobody will see the
-    body.'
-  onlyWhileActive: {fileID: 0}
-  untilSwallowed: {fileID: 0}
---- !u!65 &1009417001
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1009416999}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 4, y: 3, z: 5}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &1009417002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1009416999}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.7, y: 1.5, z: 3.7}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1078657077
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3840,17 +3694,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
---- !u!114 &1459637196 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 335729874206132037, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
-  m_PrefabInstance: {fileID: 1459637195}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 126e4d3b752ce3f4baea865c5667a8c6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Area404::Area404.Swallowable
 --- !u!1001 &1540980545
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5227,7 +5070,5 @@ SceneRoots:
   - {fileID: 1087097572}
   - {fileID: 1651237235}
   - {fileID: 536155018}
-  - {fileID: 24602027}
-  - {fileID: 1009417002}
   - {fileID: 1738113753}
   - {fileID: 1760082420}

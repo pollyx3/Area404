@@ -155,6 +155,11 @@ MonoBehaviour:
   sideLookSeconds: 2
   alarmLight: {fileID: 224261116}
   alertToast: ALARM! The guards are on alert
+  alertConeColor: {r: 1, g: 0.12, b: 0.08, a: 0.38}
+  bannerText: '! ALARM !'
+  bannerColor: {r: 1, g: 0.22, b: 0.15, a: 1}
+  bannerSize: 52
+  pulsesPerSecond: 1.5
 --- !u!4 &45537050
 Transform:
   m_ObjectHideFlags: 0
@@ -606,78 +611,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 311166842}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &369979588
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 369979591}
-  - component: {fileID: 369979590}
-  - component: {fileID: 369979589}
-  m_Layer: 2
-  m_Name: Hint_Vent
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &369979589
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 369979588}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e0d5067a9be9824690dd39cbc3be57e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Area404::Area404.HintZone
-  hint: 'A vent with a spinning fan. Shrink (Down arrow), jump up and
-
-    press
-    F in mid-air to smash it with the hammer. Then jump in!'
-  onlyWhileActive: {fileID: 59845191}
-  untilSwallowed: {fileID: 0}
---- !u!65 &369979590
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 369979588}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 5, y: 4, z: 4}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &369979591
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 369979588}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7, y: 2, z: 5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &413987773
 GameObject:
   m_ObjectHideFlags: 0
@@ -947,78 +880,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 494203103}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &518168490
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 518168493}
-  - component: {fileID: 518168492}
-  - component: {fileID: 518168491}
-  m_Layer: 2
-  m_Name: Hint_Crate
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &518168491
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 518168490}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e0d5067a9be9824690dd39cbc3be57e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Area404::Area404.HintZone
-  hint: 'A wooden crate! Climb on top, grow big (Up arrow)
-
-    and jump on it a
-    few times to break it open.'
-  onlyWhileActive: {fileID: 2037700989}
-  untilSwallowed: {fileID: 0}
---- !u!65 &518168492
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 518168490}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 6, y: 3, z: 5}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &518168493
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 518168490}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.5, y: 1.5, z: -4.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &559870273
 GameObject:
   m_ObjectHideFlags: 0
@@ -4248,10 +4109,8 @@ SceneRoots:
   - {fileID: 2000208676}
   - {fileID: 904362011}
   - {fileID: 789037438}
-  - {fileID: 518168493}
   - {fileID: 639402021}
   - {fileID: 1498587563}
-  - {fileID: 369979591}
   - {fileID: 457296147}
   - {fileID: 1026498783}
   - {fileID: 1892465817}

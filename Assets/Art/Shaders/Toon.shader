@@ -27,6 +27,9 @@ Shader "Area404/Toon"
         _RivetSize ("Rivet Size (0 = none)", Range(0, 0.1)) = 0
         _RivetInset ("Rivet Inset", Range(0, 0.3)) = 0.08
         _RivetColor ("Rivet Color", Color) = (0.8, 0.84, 0.9, 1)
+        _TileAspect ("Tile Length (times the size, along X)", Float) = 1
+        _TileStagger ("Tile Row Offset", Range(0, 1)) = 0
+        _ClipPlane ("Clip Plane (world: xyz normal, w offset; 0 = off)", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -58,7 +61,13 @@ Shader "Area404/Toon"
             half _RivetSize;
             half _RivetInset;
             half4 _RivetColor;
+            float _TileAspect;
+            half _TileStagger;
+            float4 _ClipPlane;
         CBUFFER_END
+
+        // Everything past the clip plane is cut away (a shelf sliding into a wall). Off when the plane is 0.
+        void ClipByPlane(float3 posWS) { clip(-(dot(_ClipPlane.xyz, posWS) + _ClipPlane.w)); }
         ENDHLSL
 
         Pass
@@ -124,6 +133,8 @@ Shader "Area404/Toon"
                 float3 a = abs(n);
                 float2 uv = a.y > max(a.x, a.z) ? posWS.xz : (a.x > a.z ? posWS.zy : posWS.xy);
                 uv /= max(_TileSize, 0.01);
+                uv.x /= max(_TileAspect, 0.01);
+                uv.x += floor(uv.y) * _TileStagger;
                 float checker = fmod(abs(floor(uv.x) + floor(uv.y)), 2.0);
                 half3 c = lerp(baseCol, _TileColor2.rgb, checker);
                 float2 f = frac(uv);
@@ -160,6 +171,7 @@ Shader "Area404/Toon"
             half4 Frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                ClipByPlane(i.positionWS);
                 float3 n = normalize(i.normalWS);
                 float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
@@ -246,6 +258,7 @@ Shader "Area404/Toon"
             {
                 float4 positionCS : SV_POSITION;
                 half fog : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -267,12 +280,14 @@ Shader "Area404/Toon"
                 }
                 o.positionCS = pos;
                 o.fog = ComputeFogFactor(pos.z);
+                o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 return o;
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
                 if (_OutlineWidth <= 0) discard;
+                ClipByPlane(i.positionWS);
                 return half4(MixFog(_OutlineColor.rgb, i.fog), 1);
             }
             ENDHLSL
@@ -295,7 +310,7 @@ Shader "Area404/Toon"
             float3 _LightPosition;
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
 
             Varyings Vert(Attributes v)
             {
@@ -315,9 +330,10 @@ Shader "Area404/Toon"
                     pos.z = max(pos.z, UNITY_NEAR_CLIP_VALUE);
                 #endif
                 o.positionCS = pos;
+                o.positionWS = posWS;
                 return o;
             }
-            half4 Frag(Varyings i) : SV_Target { return 0; }
+            half4 Frag(Varyings i) : SV_Target { ClipByPlane(i.positionWS); return 0; }
             ENDHLSL
         }
 
@@ -332,9 +348,9 @@ Shader "Area404/Toon"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             struct Attributes { float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; };
-            Varyings Vert(Attributes v) { Varyings o; UNITY_SETUP_INSTANCE_ID(v); o.positionCS = TransformObjectToHClip(v.positionOS.xyz); return o; }
-            half4 Frag(Varyings i) : SV_Target { return i.positionCS.z; }
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
+            Varyings Vert(Attributes v) { Varyings o; UNITY_SETUP_INSTANCE_ID(v); o.positionWS = TransformObjectToWorld(v.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); return o; }
+            half4 Frag(Varyings i) : SV_Target { ClipByPlane(i.positionWS); return i.positionCS.z; }
             ENDHLSL
         }
 
@@ -349,15 +365,16 @@ Shader "Area404/Toon"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; };
             Varyings Vert(Attributes v)
             {
                 Varyings o; UNITY_SETUP_INSTANCE_ID(v);
-                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 return o;
             }
-            half4 Frag(Varyings i) : SV_Target { return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
+            half4 Frag(Varyings i) : SV_Target { ClipByPlane(i.positionWS); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
             ENDHLSL
         }
     }
