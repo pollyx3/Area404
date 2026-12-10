@@ -151,6 +151,21 @@ namespace Area404
             HeldChanged?.Invoke(Held);
         }
 
+        /// <summary>
+        /// Hand over what's in the belly (e.g. a cartridge put into its slot): it leaves the belly at once,
+        /// with no spit. It comes back inactive, in the room's scene; the caller places it. Null if nothing.
+        /// </summary>
+        public Swallowable Release()
+        {
+            if (Held == null || busy) return null;
+            var s = Held;
+            Held = null;
+            s.transform.SetParent(null, true);
+            SceneManager.MoveGameObjectToScene(s.gameObject, SceneManager.GetActiveScene());
+            HeldChanged?.Invoke(null);
+            return s;
+        }
+
         /// <summary>Same as pressing Q: put what's in the belly on the floor in front.</summary>
         public void Spit()
         {

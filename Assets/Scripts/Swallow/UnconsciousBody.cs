@@ -9,6 +9,7 @@ namespace Area404
     /// raise <see cref="Discovered"/> (the room's <see cref="GuardAlert"/> turns that into the alert).
     /// Can be swallowed again to hide it. After a while (Swallowable → Unconscious Seconds) it wakes up:
     /// it stands up where it lies, raises the alert, walks back to its post and starts its patrol over.
+    /// A body that a closing door keeps hitting (see <see cref="Door"/>) stays knocked out meanwhile.
     /// </summary>
     public class UnconsciousBody : MonoBehaviour
     {
@@ -100,9 +101,16 @@ namespace Area404
             if (cone != null) cone.gameObject.SetActive(false);
         }
 
+        float pinnedUntil = -1f;
+        /// <summary>True while a door is pressing on the body: it doesn't wake up meanwhile.</summary>
+        public bool IsPinned => Time.time < pinnedUntil;
+
+        /// <summary>A door is pressing on the body: keep it knocked out for at least this long.</summary>
+        public void Pin(float seconds) => pinnedUntil = Mathf.Max(pinnedUntil, Time.time + seconds);
+
         void Update()
         {
-            if (float.IsPositiveInfinity(SecondsLeft)) return;
+            if (float.IsPositiveInfinity(SecondsLeft) || IsPinned) return;
             SecondsLeft -= Time.deltaTime;
             if (SecondsLeft <= 0f) WakeUp();
         }

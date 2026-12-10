@@ -62,15 +62,16 @@ public static class BuildRoom03
         SetColor(kh, "color", KeyColor("blue"));
         Set(kh, "keyholeVisual", keyhole.GetComponent<Renderer>());
 
-        // No Room_04 yet: going through the open door ends the game (end screen).
-        var exit = new GameObject("Exit_End_of_Game (needs open door)") { layer = IgnoreRaycast };
-        // A thin strip right at the doorway, so standing at the keyhole to open the door doesn't end the game.
+        // Through the open door: on to Room_04.
+        var exit = new GameObject("Exit_to_Room_04 (needs open door)") { layer = IgnoreRaycast };
+        // A thin strip right at the doorway, so standing at the keyhole to open the door doesn't leave the room.
         exit.transform.position = new Vector3(doorX, 0.8f, 6.83f);
         var exitBox = exit.AddComponent<BoxCollider>();
         exitBox.isTrigger = true;
         exitBox.size = new Vector3(2.52f, 1.6f, 0.35f);
-        var end = exit.AddComponent<GameEnd>();
-        Set(end, "requiredDoor", doorComp);
+        var toRoom04 = exit.AddComponent<RoomExit>();
+        Set(toRoom04, "targetScene", "Room_04");
+        Set(toRoom04, "requiredDoor", doorComp);
 
         // ---------- Pen: ordinary walls, with invisible walls above them up to GlassHeight ----------
         var pen = new GameObject("Pen").transform;

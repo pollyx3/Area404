@@ -1,0 +1,112 @@
+# Room 4 - Archive Room
+
+In this room the player solves a puzzle where it has to open multiple doors.
+Each door has its own colored cartridge to open it. There is one cartridge slot in which you can
+fit only one cartridge at a time (and therefore open only one door at a time).
+You need to open all doors in order to get to the exit, and also to get all cartridges.
+
+## Layout
+![Room 4 layout sketch](room4_layout.jpg)
+
+The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see the room as the camera does
+(the spawn and its door at the lower left, the exit at the upper right).
+
+- **Look.** Graybox, like the early rooms: plain gray floor, walls and shelves (the pre-art-pass graybox
+  materials in Assets/Art/Materials/Graybox). The alien and the guards are the usual ones.
+- **Size.** 25.2 x 14 m, like Room 3.
+- **Arrival.** Room 3 is left through a door, so the player arrives through a (closed) door in the left
+  wall at the lower-left corner. The checkpoint is at the spawn.
+- **Dividing walls.** Four thin walls (0.5 m thick, 3 m tall) stand alternately against the front and the
+  back wall: divider 1 (front), divider 2 (back), divider 3 (front), divider 4 (back). Their ends overlap
+  in the middle of the room, and three doors close the gaps between them, so the room is a chain of areas:
+  - **Spawn area** (left): the spawn, the slot, and cartridge 1 on divider 1.
+  - **Door 1 (red)**, between the end of divider 1 and divider 2.
+  - **Aisle 2** (front middle): cartridge 2 on divider 3. A guard walks back and forth along it.
+  - **Door 2 (green)**, between divider 2 and the end of divider 3.
+  - **Aisle 3** (back middle): cartridge 3 on divider 4. A guard walks back and forth along it.
+  - **Door 3 (blue)**, between the end of divider 3 and divider 4.
+  - **Exit area** (right): the exit, a doorway in the right wall near the back. A guard walks back and
+    forth from the exit doorway down toward a pillar in the open front part of the area.
+- **No jumping over.** Invisible walls stand on top of every divider and door, up to the top of the room,
+  so they can't be jumped over at any gravity or size. (An open doorway is open, of course.)
+- **The slot.** On the left wall, up from the spawn.
+- **Shelves and cartridges.** Each cartridge sits on a small bracket high up on its divider (2.45 m),
+  facing the area it is reached from, above a shelf (1.1 m high, 1 m deep, 1.6 m wide). From the floor the
+  cartridge is out of reach; jump up onto the shelf and press E there.
+- **Guards.** One in aisle 2, one in aisle 3 and one by the exit, all the slow guard (long sight, slow walk).
+  None in the spawn area.
+- **The pillar** (1.6 x 1.6 m, 2.2 m tall) in the front of the exit area. Walking down from the exit, the
+  exit guard looks right at it, so it is the place to hide.
+
+## Rules
+- **Swallowing a guard.** Get behind the guard, out of its view cone, and press E. This is the same
+  control as in the other rooms. You can't swallow it while it can see you, or from the side.
+- **Disguise.** While a guard is in your belly the alien looks like a guard. Guards of the same type
+  don't catch it, even when they look right at it. The disguise also holds during the swallow animation.
+- **One thing at a time.** With something in the belly you can't swallow anything else: the screen says
+  "Spit out <name> first (Q)". There is no automatic spit.
+- **Swallow / spit lock.** Swallowing and spitting each take half a second. During it the alien can't
+  walk, jump, change gravity, use powers or keys; only swallow or spit.
+- **Spitting a guard out.** Q puts it on the floor in front of you as an unconscious body. You're seen
+  as the alien again.
+- **Waking up.** A spat-out guard is unconscious for 10 seconds, then stands up where it lies and the
+  alarm goes off at once (alert mode, below). It walks back to its post (where it stood when the room
+  started), around walls and shelves, turns to face the way it faced then, and starts its patrol over.
+  Swallowing the body again before it wakes hides it; spitting it out again restarts the 10 seconds.
+- **A body in a doorway.** A closing door that hits an unconscious guard keeps it knocked out: it doesn't
+  wake up while the door keeps pressing on it. Take the body away and its 10 seconds run again.
+- **Bodies and alert.** If any guard sees an unconscious body (or a guard wakes up), the alarm goes off (a red light and a
+  message) and the guards go into alert mode until the player leaves the room:
+  - they keep their patrol,
+  - they walk 50% faster,
+  - halfway along every leg of its patrol, each guard stops, turns 90 degrees to look to the side
+    (right on one leg, left on the next) for 2 seconds, then turns back and walks on. It's always
+    at the same spots, so the player can learn the pattern.
+- **Cartridges.** The colored cartridges are located above the shelves. Jump onto the shelf and hit E.
+  - Q spits the cartridge out.
+  - F near the cartridge slot puts it into the slot and opens the matching door.
+  - F anywhere else prints a message: "Please insert the cartridge into the slot".
+  - F at the slot without a cartridge says where the cartridges are.
+- **The slot.** It holds one cartridge. Putting a new one in pops the old one out onto the floor in front
+  of the slot (it can be swallowed again), and the old one's door closes.
+- **Doors.** Sliding colored doors between the dividers are opened by inserting the cartridges into the slot.
+  They slide sideways into a dividing wall to open (door 1 into divider 1, doors 2 and 3 into the divider on
+  their right) and back out to close. When their matching cartridge is replaced, the door closes. If
+  something is blocking it from being closed (the player, a guard, a body, an object), it slides open
+  again, waits 1.5 seconds, and tries again, until the blocking object is removed.
+
+## Walkthrough
+1. Jump onto the shelf by the spawn, swallow cartridge 1 (C1), and insert it into the slot. Door 1 (D1) opens.
+2. Walk to aisle 2 (look out for the guard that patrols there). Jump onto its shelf and swallow cartridge 2 (C2).
+3. Spit C2 out near door 1, swallow the guard from behind, and spit it into the doorway of the open D1.
+4. Swallow C2 again, go back to the slot and insert it. C1 pops out and D1 tries to close, but the lying
+   guard keeps it open. Door 2 (D2) opens. (Be quick: from spitting the guard to inserting C2 you have
+   10 seconds before it wakes up. Once the door presses on it, it stays down.)
+5. Walk to aisle 3 (look out for the guard that patrols there). Jump onto its shelf and swallow cartridge 3 (C3).
+6. Spit C3 out near door 2, swallow the guard, and spit it into the doorway of the open D2.
+7. Swallow C3, go back to the slot through D1 and insert it. D2 tries to close but the lying guard keeps
+   it open. Door 3 (D3) opens.
+8. Walk through D1, D2 and D3 into the exit area. Hide behind the pillar while the exit guard walks down
+   toward it. When it reaches the bottom of its walk (still looking at the pillar), go around the left of
+   the pillar, up behind the guard, and out of the exit in the right wall: the end screen.
+
+## Hints on screen
+- In the spawn area: "The doors open with colored cartridges. Jump onto the shelf under one and press E
+  to swallow it. Bring it to the slot on the wall and press F. The slot holds one cartridge at a time."
+- In the exit area, past door 3: "A guard walks between the exit and the pillar. Hide behind the pillar
+  while it comes down, then go around it and slip out the door behind its back."
+- In aisle 2: "A new cartridge pops the old one out, and its door shuts. Doors don't close on anything in
+  the way... A knocked-out guard lying in a doorway keeps that door open."
+
+## Tuning (in the Inspector)
+- The layout (dividers and their thickness, doors, shelves and their height, the invisible walls' top,
+  guard patrols, slot, spawn, exit) is built by AgentScripts/BuildRoom04.cs; change the numbers there and re-run it:
+  `unity command script run --file AgentScripts/BuildRoom04.cs --entry BuildRoom04.All`
+- Door_* objects, Door component: open offset (how far and which way it slides), Into Wall (slides sideways into the wall), duration, Bounces When
+  Blocked, blockers (which layers stop it), retry seconds (1.5).
+- Cartridge_* objects: Cartridge (color name, color, the door it opens), Swallowable (display name).
+- CartridgeSlot: use range, the messages, Holder (where the cartridge sits) and EjectPoint (where the old one lands).
+- Each guard: Guard (patrol points), Swallowable (Unconscious Seconds, 10). The guard prefabs hold the defaults.
+- Alarm object, Guard Alert component: speed multiplier, side-look angle and seconds.
+- Exit_End_of_Game, GameEnd: the end screen's text.
+- The Hint_* objects: hint text.

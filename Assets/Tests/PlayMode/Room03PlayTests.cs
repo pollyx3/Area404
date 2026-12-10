@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
@@ -310,7 +311,7 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator Door_OnlyTheBlueKeyOpensIt_ThenTheEndScreen()
+        public IEnumerator Door_OnlyTheBlueKeyOpensIt_ThenOnToRoom04()
         {
             ParkAll();
             yield return SwallowFromBehind(red);
@@ -338,29 +339,18 @@ namespace Area404.Tests
             yield return new WaitForSeconds(0.8f);
             Assert.IsTrue(keyhole.Door.IsOpen);
 
-            var end = Object.FindAnyObjectByType<GameEnd>();
             yield return new WaitForSeconds(0.5f);
-            Assert.IsFalse(end.Reached, "standing at the keyhole with the door open: no end screen yet");
+            Assert.AreEqual("Room_03", SceneManager.GetActiveScene().name, "standing at the keyhole with the door open: still here");
             // Walk into the open doorway.
             player.Teleport(new Vector3(9f, 0.8f, 5.5f), Quaternion.identity);
             yield return new WaitForSeconds(0.2f);
-            for (float t = 0f; t < 1.5f && !end.Reached; t += Time.fixedDeltaTime)
+            for (float t = 0f; t < 1.5f && SceneManager.GetActiveScene().name == "Room_03"; t += Time.fixedDeltaTime)
             {
                 player.AddPush(Vector3.forward * 4f);
                 yield return new WaitForFixedUpdate();
             }
-            Assert.IsTrue(end.Reached, "through the door: the end of the game");
-            StringAssert.Contains("TO BE CONTINUED", end.ScreenText);
-            Assert.IsTrue(GameplayLock.Locked, "controls and guards stop on the end screen");
-            Assert.IsTrue(player.IsLocked);
-
-            // Play again: back to Room_01 with an empty belly.
-            IntroCutscene.Skip = true;
-            end.PlayAgain();
-            yield return RoomTestUtil.WaitForScene("Room_01");
-            Assert.IsFalse(GameplayLock.Locked);
-            Assert.IsNull(swallower.Held, "a new game starts with an empty belly");
-            Assert.AreEqual(50f, player.Meter.Value);
+            yield return RoomTestUtil.WaitForScene("Room_04");
+            Assert.AreEqual("Room_04", SceneManager.GetActiveScene().name, "through the door: on to the archive room");
         }
 
         [UnityTest]
@@ -471,7 +461,8 @@ namespace Area404.Tests
             for (float t = 0f; t < 20f && pen.IsReturning; t += Time.deltaTime) yield return null;
             Debug.Log($"Pen guard ended at {pen.transform.position}, post {home}");
             Assert.IsFalse(pen.IsReturning, "got back");
-            Assert.Less(new Vector2(pen.transform.position.x - home.x, pen.transform.position.z - home.z).magnitude, 0.1f,
+            // At 3x speed a frame is several physics steps: it may already have taken its first patrol step.
+            Assert.Less(new Vector2(pen.transform.position.x - home.x, pen.transform.position.z - home.z).magnitude, 0.3f,
                 "back at its post, not behind the pillar where it lay");
 
             // Its own patrol (straight out of the pen doorway along z = 3.7 and back), in alert mode: faster.

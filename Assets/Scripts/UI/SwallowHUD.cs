@@ -42,6 +42,8 @@ namespace Area404
 
         public string CurrentHint => hint != null && hintLabel != null && hintLabel.gameObject.activeSelf ? hintLabel.text : null;
         public string CurrentPrompt => promptLabel != null ? promptLabel.text : null;
+        /// <summary>The message showing right now (for tests), or null.</summary>
+        public string CurrentToast => toastLabel != null && toastLabel.gameObject.activeSelf ? toastLabel.text : null;
 
         public void ShowHint(HintZone zone)
         {
@@ -88,6 +90,9 @@ namespace Area404
 
             var keyhole = Keyhole.NearestInRange(swallower.transform.position);
             if (keyhole != null) Add(keyhole.Prompt(swallower));
+
+            var slot = CartridgeSlot.NearestInRange(swallower.transform.position);
+            if (slot != null) Add(slot.Prompt(swallower));
 
             var lockNear = NearestLock();
             if (lockNear != null) Add($"Lock melted: {lockNear.Progress * 100f:0}%");

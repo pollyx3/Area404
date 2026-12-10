@@ -1129,6 +1129,11 @@ MonoBehaviour:
   sideLookSeconds: 2
   alarmLight: {fileID: 2137656399}
   alertToast: ALARM! The guards are on alert
+  alertConeColor: {r: 1, g: 0.12, b: 0.08, a: 0.38}
+  bannerText: '! ALARM !'
+  bannerColor: {r: 1, g: 0.22, b: 0.15, a: 1}
+  bannerSize: 52
+  pulsesPerSecond: 1.5
 --- !u!4 &536155018
 Transform:
   m_ObjectHideFlags: 0
@@ -2200,7 +2205,7 @@ GameObject:
   - component: {fileID: 965565084}
   - component: {fileID: 965565086}
   m_Layer: 2
-  m_Name: Exit_End_of_Game (needs open door)
+  m_Name: Exit_to_Room_04 (needs open door)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2251,20 +2256,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 965565082}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3847eb92f81286d3797c7e3906921eaf, type: 3}
+  m_Script: {fileID: 11500000, guid: 95d0228d1a1ccb94a930cb3671b57790, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Area404::Area404.GameEnd
+  m_EditorClassIdentifier: Area404::Area404.RoomExit
+  targetScene: Room_04
+  targetSpawnId: default
   requiredDoor: {fileID: 1359503775}
-  title: TO BE CONTINUED
-  subtitle: 'You made it out of the guard room.
-
-    Thanks for playing Area 404!'
-  restartPrompt: Press R to play again
-  backgroundColor: {r: 0.03, g: 0.04, b: 0.06, a: 0.85}
-  textColor: {r: 0.45, g: 1, b: 0.6, a: 1}
-  titleSize: 90
-  subtitleSize: 34
-  firstRoom: Room_01
+  minFeetHeight: -100
+  requiredBrokenFan: {fileID: 0}
 --- !u!1 &1002065581
 GameObject:
   m_ObjectHideFlags: 0
@@ -3433,6 +3432,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Area404::Area404.Door
   openOffset: {x: 0, y: -3.05, z: 0}
   duration: 0.6
+  intoWall: 0
+  bouncesWhenBlocked: 0
+  blockers:
+    serializedVersion: 2
+    m_Bits: 1408
+  retrySeconds: 1.5
 --- !u!23 &1359503776
 MeshRenderer:
   m_ObjectHideFlags: 0
