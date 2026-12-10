@@ -19,6 +19,8 @@ namespace Area404
         [SerializeField] Text hintLabel;
         [SerializeField, Min(0.5f)] float toastSeconds = 2.5f;
         [SerializeField, Min(0.5f)] float lockProgressRange = 3.5f;
+        [Tooltip("With the hammer in the belly, F shows on a smashable thing (a fan) this close.")]
+        [SerializeField, Min(0.5f)] float hammerPromptRange = 3.5f;
 
         float toastUntil;
         HintZone hint;
@@ -124,31 +126,56 @@ namespace Area404
             if (keys == null) return;
             keys.Clear();
             if (GameplayLock.Locked || (LossHandler.Instance != null && LossHandler.Instance.IsRunning)) return;
-            Vector3 overAlien = TopOf(swallower);
-
+            // Only keys you can press here, on the thing they're for: E over what can be swallowed right now,
+            // F at what the thing in the belly is used on (a lock to melt, a fan to smash, a door, the slot).
             var target = swallower.Target;
-            if (target != null)
-            {
-                string why = swallower.TargetBlockedReason;
-                if (why == null) keys.Show(TopOf(target), "E", $"Swallow {target.DisplayName}");
-                else if (held != null) keys.Show(TopOf(target), "Q", $"Spit out {held.DisplayName} first");
-                else keys.Show(TopOf(target), null, why);
-            }
-            if (held != null) keys.Show(overAlien, "Q", $"Spit out {held.DisplayName}");
-
-            var power = powers != null ? powers.Current : null;
-            if (power != null) keys.Show(overAlien, "F", power.PromptLabel);
+            if (target != null && swallower.TargetBlockedReason == null)
+                keys.Show(TopOf(target), "E", $"Swallow {target.DisplayName}");
 
             Vector3 p = swallower.transform.position;
             var keyhole = Keyhole.NearestInRange(p);
-            if (keyhole != null) keys.ShowPrompt(keyhole.transform.position + Vector3.up * 0.5f, keyhole.Prompt(swallower));
+            if (keyhole != null) ShowKeyOnly(keyhole.transform.position + Vector3.up * 0.5f, keyhole.Prompt(swallower));
             var slot = CartridgeSlot.NearestInRange(p);
-            if (slot != null) keys.ShowPrompt(slot.transform.position + Vector3.up * 0.55f, slot.Prompt(swallower));
+            if (slot != null) ShowKeyOnly(slot.transform.position + Vector3.up * 0.55f, slot.Prompt(swallower));
 
-            // A lock: how far it has melted (and, with the fire in the belly, that F melts it).
-            var lockNear = NearestLock(power != null && power.Type == PowerType.Flamethrower);
-            if (lockNear != null)
-                keys.Show(lockNear.transform.position + Vector3.up * 0.45f, null, $"Melted {lockNear.Progress * 100f:0}%");
+            var power = powers != null ? powers.Current : null;
+            if (power == null) return;
+            if (power.Type == PowerType.Flamethrower)
+            {
+                // The lock: F to melt it, and how far it has melted.
+                var lockNear = NearestLock(true);
+                if (lockNear != null)
+                    keys.Show(lockNear.transform.position + Vector3.up * 0.45f, "F", $"Melt the lock  {lockNear.Progress * 100f:0}%");
+            }
+            else if (power.Type == PowerType.Hammer)
+            {
+                var hammerable = NearestHammerable(p);
+                if (hammerable != null) keys.Show(TopOf(hammerable), "F", "Smash");
+            }
+        }
+
+        /// <summary>Show a prompt like "F  Insert the red cartridge" only if it has a key to press.</summary>
+        void ShowKeyOnly(Vector3 at, string prompt)
+        {
+            if (!string.IsNullOrEmpty(prompt) && prompt.Length > 3 && prompt[1] == ' ' && prompt[2] == ' ') keys.ShowPrompt(at, prompt);
+        }
+
+        readonly Collider[] near = new Collider[32];
+
+        /// <summary>Something the hammer can smash (a fan), close by.</summary>
+        Component NearestHammerable(Vector3 p)
+        {
+            int n = Physics.OverlapSphereNonAlloc(p, hammerPromptRange, near, ~0, QueryTriggerInteraction.Collide);
+            Component best = null;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                if (!(near[i].GetComponentInParent<IHammerable>() is Component c) || !c.gameObject.activeInHierarchy) continue;
+                if (c is BreakableFan fan && fan.IsBroken) continue;
+                float d = (c.transform.position - p).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            return best;
         }
 
         /// <summary>A point just above an object (the top of what's drawn of it).</summary>

@@ -21,7 +21,7 @@ namespace Area404.Tests
             SwallowHUD.Instance.Keys.Visible.Cast<KeyPrompts.Entry?>().FirstOrDefault(e => e.Value.key == key);
 
         [UnityTest]
-        public IEnumerator BadgesShowEAtTheLighter_ThenFAndQOverTheAlien()
+        public IEnumerator BadgesShowEAtTheLighter_ThenFOnlyAtTheLock()
         {
             yield return RoomTestUtil.LoadRoom("Room_01");
             var player = RoomTestUtil.Player;
@@ -40,14 +40,20 @@ namespace Area404.Tests
             Assert.IsTrue(swallower.TrySwallowTarget());
             yield return new WaitForSeconds(0.7f);
             Assert.IsFalse(Badge("E").HasValue, "nothing left to swallow here");
-            var f = Badge("F");
-            var q = Badge("Q");
-            Assert.IsTrue(f.HasValue && f.Value.label.Contains("Fire"), "F: the fire");
-            Assert.IsTrue(q.HasValue && q.Value.label.Contains("Spit"), "Q: spit");
-            Assert.Less(Vector2.Distance(new Vector2(f.Value.world.x, f.Value.world.z), new Vector2(player.transform.position.x, player.transform.position.z)), 0.6f,
-                "over the alien");
-        }
+            Assert.IsFalse(Badge("F").HasValue, "no F away from the lock");
+            Assert.IsFalse(Badge("Q").HasValue, "no Q badge");
 
+            // At the door: F on the lock, with how far it has melted.
+            var lk = Object.FindAnyObjectByType<MeltableLock>();
+            player.Teleport(new Vector3(8.2f * RoomTestUtil.S, 0.8f, 0f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            var f = Badge("F");
+            Assert.IsTrue(f.HasValue, "F at the lock");
+            StringAssert.Contains("Melt the lock", f.Value.label);
+            StringAssert.Contains("%", f.Value.label);
+            Assert.Less(Vector3.Distance(f.Value.world, lk.transform.position), 0.8f, "on the lock");
+            Assert.IsFalse(Badge("Q").HasValue, "no Q badge");
+        }
         [UnityTest]
         public IEnumerator NoHintTextsAfterRoom1([Values("Room_02", "Room_03", "Room_04")] string room)
         {
