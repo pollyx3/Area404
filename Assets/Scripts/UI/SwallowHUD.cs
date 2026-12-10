@@ -43,6 +43,15 @@ namespace Area404
             r.anchorMax = Vector2.one;
             r.offsetMin = r.offsetMax = Vector2.zero;
             keys = go.AddComponent<KeyPrompts>();
+            // Time-to-wake-up circles over unconscious guards, under the key badges.
+            var w = new GameObject("WakeUpIndicators", typeof(RectTransform));
+            var wr = (RectTransform)w.transform;
+            wr.SetParent(transform, false);
+            wr.SetAsFirstSibling();
+            wr.anchorMin = Vector2.zero;
+            wr.anchorMax = Vector2.one;
+            wr.offsetMin = wr.offsetMax = Vector2.zero;
+            w.AddComponent<WakeUpIndicators>();
             if (promptLabel != null) { keys.SetFont(promptLabel.font); promptLabel.enabled = false; }
         }
         void OnDestroy() { if (Instance == this) Instance = null; }

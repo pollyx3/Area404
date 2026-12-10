@@ -9,7 +9,9 @@ namespace Area404
     /// raise <see cref="Discovered"/> (the room's <see cref="GuardAlert"/> turns that into the alert).
     /// Can be swallowed again to hide it. After a while (Swallowable → Unconscious Seconds) it wakes up:
     /// it stands up where it lies, raises the alert, walks back to its post and starts its patrol over.
-    /// A body that a closing door keeps hitting (see <see cref="Door"/>) stays knocked out meanwhile.
+    /// Every time a closing door hits the body (see <see cref="Door"/>) its time to wake up starts over,
+    /// so a body a door keeps hitting stays knocked out. A circle over its head shows the time left
+    /// (<see cref="WakeUpIndicators"/>).
     /// </summary>
     public class UnconsciousBody : MonoBehaviour
     {
@@ -59,6 +61,14 @@ namespace Area404
         public GuardType Type { get; private set; }
         /// <summary>Seconds left until it wakes up (counts only while it lies on the floor).</summary>
         public float SecondsLeft { get; private set; } = float.PositiveInfinity;
+        /// <summary>How long it stays out in all (when spat out, and again after each door hit).</summary>
+        public float WakeSeconds { get; private set; } = float.PositiveInfinity;
+        /// <summary>How much of the time to wake up is left: 1 = all of it, 0 = waking up now.</summary>
+        public float WakeFraction => float.IsPositiveInfinity(WakeSeconds) || WakeSeconds <= 0f ? 1f : Mathf.Clamp01(SecondsLeft / WakeSeconds);
+        /// <summary>True if it will wake up by itself (a timer is running).</summary>
+        public bool WillWakeUp => !float.IsPositiveInfinity(SecondsLeft);
+        /// <summary>The head end of the lying body.</summary>
+        public Vector3 Head => SightPoints[1];
 
         int guardLayer;
         float floorY;
@@ -84,6 +94,7 @@ namespace Area404
             lyingForward = forward;
             floorY = floorPoint.y;
             SecondsLeft = wakeAfterSeconds;
+            WakeSeconds = wakeAfterSeconds;
             transform.SetPositionAndRotation(floorPoint + Vector3.up * 0.4f - forward * 0.9f,
                 Quaternion.LookRotation(forward) * Quaternion.Euler(90f, 0f, 0f));
             var rb = GetComponent<Rigidbody>();
@@ -102,15 +113,19 @@ namespace Area404
         }
 
         float pinnedUntil = -1f;
-        /// <summary>True while a door is pressing on the body: it doesn't wake up meanwhile.</summary>
+        /// <summary>True while a door keeps hitting the body (it was hit within the last few seconds).</summary>
         public bool IsPinned => Time.time < pinnedUntil;
 
-        /// <summary>A door is pressing on the body: keep it knocked out for at least this long.</summary>
-        public void Pin(float seconds) => pinnedUntil = Mathf.Max(pinnedUntil, Time.time + seconds);
+        /// <summary>A door hit the body: its time to wake up starts over (the circle fills up again).</summary>
+        public void Pin(float seconds)
+        {
+            pinnedUntil = Mathf.Max(pinnedUntil, Time.time + seconds);
+            if (WillWakeUp) SecondsLeft = WakeSeconds;
+        }
 
         void Update()
         {
-            if (float.IsPositiveInfinity(SecondsLeft) || IsPinned) return;
+            if (!WillWakeUp) return;
             SecondsLeft -= Time.deltaTime;
             if (SecondsLeft <= 0f) WakeUp();
         }

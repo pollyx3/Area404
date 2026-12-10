@@ -275,6 +275,32 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator SpatGuard_HasAWakeUpCircleOverItsHead_ThatEmpties()
+        {
+            yield return StandFacing(target.transform.position, Vector3.back);
+            yield return Swallow();
+            player.Teleport(P(-5f, 0.8f, -3.3f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.3f);
+            swallower.Spit();
+            yield return new WaitForSeconds(0.7f);
+            var body = target.GetComponent<UnconsciousBody>();
+            var circles = WakeUpIndicators.Instance;
+            Assert.IsNotNull(circles);
+            Assert.IsTrue(circles.Shown.Contains(body), "a circle over the body");
+            float start = circles.FillOf(body);
+            Assert.Greater(start, 0.9f, "starts (almost) full");
+            yield return new WaitForSeconds(3f);
+            float later = circles.FillOf(body);
+            Assert.AreEqual(body.SecondsLeft / body.WakeSeconds, later, 0.05f, "shows the time left");
+            Assert.Less(later, start - 0.2f, "empties as the time passes");
+            Assert.Greater((body.Head - target.transform.position).magnitude, 1.2f, "the head is the far end from the feet");
+
+            body.WakeUp();
+            yield return null;
+            Assert.IsFalse(circles.Shown.Contains(body), "gone once it wakes up");
+        }
+
+        [UnityTest]
         public IEnumerator GuardCannotBeSwallowedFromTheSide()
         {
             // Guard faces +z; player stands to its left (outside the cone, but not behind).

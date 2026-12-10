@@ -284,6 +284,17 @@ namespace Area404.Tests
             yield return new WaitForSeconds(2f);
             Assert.IsTrue(d1.IsBlocked, "the body is in the way");
             Assert.IsTrue(body.IsPinned, "the door keeps hitting it");
+            // Every hit fills its wake-up circle up again.
+            float before = -1f;
+            bool refilled = false;
+            for (float t = 0f; t < 4f && !refilled; t += Time.deltaTime)
+            {
+                float f = body.WakeFraction;
+                if (before >= 0f && f > before + 0.05f) { refilled = f > 0.99f; }
+                before = f;
+                yield return null;
+            }
+            Assert.IsTrue(refilled, "a door hit fills the circle up");
 
             yield return new WaitForSeconds(12f); // well past the 10 s it would normally be out for
             Assert.IsFalse(g2.enabled, "still knocked out");
