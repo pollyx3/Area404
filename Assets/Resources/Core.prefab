@@ -6465,7 +6465,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Area404::Area404.Swallower
   belly: {fileID: 732992456334257620}
   reach: 1.6
-  maxAngle: 75
   targetMask:
     serializedVersion: 2
     m_Bits: 1280

@@ -72,6 +72,23 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator SwallowAnObject_AlongsideOrFacingAway()
+        {
+            // Beside the crate, facing along it (it is 90° to the side).
+            yield return StandFacing(crate.transform.position, Vector3.left);
+            Vector3 beside = player.transform.position;
+            player.Teleport(beside, Quaternion.LookRotation(Vector3.forward));
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(crate, swallower.Target, "alongside the crate");
+            // Back to it.
+            player.Teleport(beside, Quaternion.LookRotation(Vector3.left));
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(crate, swallower.Target, "facing away from the crate");
+            yield return Swallow();
+            Assert.AreEqual(crate, swallower.Held);
+        }
+
+        [UnityTest]
         public IEnumerator OnlyOneAtATime_SpitBeforeSwallowingAnother()
         {
             yield return StandFacing(crate.transform.position, Vector3.left);

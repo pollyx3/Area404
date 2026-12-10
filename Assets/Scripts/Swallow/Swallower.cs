@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 namespace Area404
 {
     /// <summary>
-    /// The alien's swallowing: E swallows the nearest thing in front, Q spits it out.
+    /// The alien's swallowing: E swallows the nearest thing within reach (in any direction:
+    /// the alien doesn't have to face it), Q spits it out.
     /// The belly holds ONE thing (object or guard): with something inside, spit it out (Q) before
     /// swallowing something new. Swallowing and spitting each lock the alien while the belly-mouth
     /// animation plays (<see cref="IsLocked"/>): no moving, jumping, gravity or powers, only swallow/spit.
@@ -19,8 +20,6 @@ namespace Area404
         [Tooltip("Where swallowed things are kept (a child of the persistent Core).")]
         [SerializeField] Transform belly;
         [SerializeField, Min(0.5f)] float reach = 1.6f;
-        [Tooltip("Targets must be within this angle of where the alien faces.")]
-        [SerializeField, Range(10f, 180f)] float maxAngle = 75f;
         [SerializeField] LayerMask targetMask = (1 << 8) | (1 << 10);   // Guard, Swallowable
         [SerializeField] LayerMask wallMask = (1 << 6) | (1 << 2);      // Ground, room bounds
         [SerializeField, Min(0.3f)] float spitDistance = 1.3f;
@@ -94,8 +93,6 @@ namespace Area404
             Target = null;
             TargetBlockedReason = null;
             Vector3 pos = transform.position;
-            Vector3 forward = transform.forward;
-            forward.y = 0f;
             int n = Physics.OverlapSphereNonAlloc(pos, reach, hits, targetMask, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             for (int i = 0; i < n; i++)
@@ -105,7 +102,6 @@ namespace Area404
                 Vector3 to = s.transform.position - pos;
                 to.y = 0f;
                 float dist = to.magnitude;
-                if (dist > 0.05f && Vector3.Angle(forward, to) > maxAngle) continue;
                 if (dist < best) { best = dist; Target = s; }
             }
             if (Target == null) return;
