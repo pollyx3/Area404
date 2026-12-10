@@ -399,11 +399,11 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator GuardWakingOnAPillar_WalksOffAndFalls_ThenWalksBackToItsPost()
+        public IEnumerator GuardWakingOnAPillar_WalksOffAndFalls_NeverWalksInTheAir()
         {
             RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
-            // Spit the pen guard onto the top of pillar 1 (2.2 m high) and wake it: on its way back
-            // to its post it walks off the edge.
+            // Spit the pen guard onto the top of pillar 1 (2.2 m high) and wake it: its patrol
+            // (along x) takes it off the edge.
             var body = pen.GetComponent<Swallowable>();
             body.OnSwallowed();
             var pillar = GameObject.Find("Pillar_1").GetComponent<Collider>().bounds;
@@ -412,10 +412,9 @@ namespace Area404.Tests
             pen.GetComponent<UnconsciousBody>().WakeUp();
             player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
             Assert.AreEqual(top.y, pen.transform.position.y, 0.05f, "stands up on the pillar");
-            Assert.IsTrue(pen.IsReturning);
 
             bool fell = false;
-            for (float t = 0f; t < 20f && pen.IsReturning; t += Time.fixedDeltaTime)
+            for (float t = 0f; t < 10f; t += Time.fixedDeltaTime)
             {
                 yield return new WaitForFixedUpdate();
                 fell |= pen.IsFalling;
@@ -426,41 +425,8 @@ namespace Area404.Tests
                     $"walking in the air at {p}");
             }
             Assert.IsTrue(fell, "walked off the pillar and fell");
-            Debug.Log($"Pen guard ended at {pen.transform.position}, post {pen.HomePosition}");
-            Assert.IsFalse(pen.IsReturning, "finished walking back");
-            Assert.Less(Vector3.Distance(pen.transform.position, pen.HomePosition), 0.1f, "back at its post, on the floor");
+            Assert.Less(pen.transform.position.y, 0.1f, "landed on the floor");
         }
-
-        // Corners and spots next to the furniture where a player may spit a guard (the computer corner first).
-        static readonly Vector3[] SpitSpots =
-        {
-            new Vector3(-11.4f, 0f, -5.4f), new Vector3(-10.6f, 0f, -6.2f), new Vector3(-11.9f, 0f, -3.6f),
-            new Vector3(-1.2f, 0f, -6.2f), new Vector3(11.8f, 0f, -6.3f), new Vector3(11.6f, 0f, 5.4f),
-        };
-
-        [UnityTest]
-        public IEnumerator GuardSpatInACorner_WakesAndWalksBack([ValueSource(nameof(SpitSpotIndexes))] int spot)
-        {
-            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
-            var body = pen.GetComponent<Swallowable>();
-            player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
-            foreach (var dir in new[] { Vector3.back, Vector3.left, Vector3.forward, Vector3.right })
-            {
-                // Lie toward the corner, like spitting while facing it.
-                body.OnSwallowed();
-                body.OnSpat(SpitSpots[spot], dir);
-                yield return null;
-                pen.GetComponent<UnconsciousBody>().WakeUp();
-                Vector3 home = pen.HomePosition;
-                for (float t = 0f; t < 25f && pen.IsReturning; t += Time.deltaTime) yield return null;
-                Debug.Log($"Spot {SpitSpots[spot]} lying {dir}: ended at {pen.transform.position}, post {home}");
-                Assert.IsFalse(pen.IsReturning, $"stuck walking back from {SpitSpots[spot]} (lying {dir})");
-                Assert.Less(new Vector2(pen.transform.position.x - home.x, pen.transform.position.z - home.z).magnitude, 0.5f,
-                    $"got back to its post from {SpitSpots[spot]} (lying {dir})");
-            }
-        }
-
-        static System.Collections.Generic.IEnumerable<int> SpitSpotIndexes() => Enumerable.Range(0, SpitSpots.Length);
 
         [UnityTest]
         public IEnumerator GuardPlacedInTheAir_FallsToTheFloor()
@@ -483,24 +449,9 @@ namespace Area404.Tests
             player.Teleport(Spawn, Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(9.5f);
             Assert.IsFalse(alert.IsActive);
-            float waited = 0f;
-            while (!pen.enabled && waited < 1.5f) { waited += Time.deltaTime; yield return null; }
+            yield return new WaitForSeconds(1f);
             Assert.IsTrue(pen.enabled, "the guard woke up");
             Assert.IsTrue(alert.IsActive, "waking up raised the alarm");
-            Vector3 home = pen.HomePosition;
-            Assert.IsTrue(pen.IsReturning, "walks back to its post");
-            for (float t = 0f; t < 20f && pen.IsReturning; t += Time.deltaTime) yield return null;
-            Debug.Log($"Pen guard ended at {pen.transform.position}, post {home}");
-            Assert.IsFalse(pen.IsReturning, "got back");
-            // At 3x speed a frame is several physics steps: it may already have taken its first patrol step.
-            Assert.Less(new Vector2(pen.transform.position.x - home.x, pen.transform.position.z - home.z).magnitude, 0.3f,
-                "back at its post, not behind the pillar where it lay");
-
-            // Its own patrol (straight out of the pen doorway along z = 3.7 and back), in alert mode: faster.
-            float top = 0f;
-            yield return RoomTestUtil.TopPatrolSpeed(pen, 4f, v => top = v);
-            Assert.AreEqual(home.z, pen.transform.position.z, 0.05f, "walks its original line");
-            Assert.Greater(top, pen.Type.moveSpeed * 1.3f, "patrols in alert mode (faster)");
         }
 
         [UnityTest]

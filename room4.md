@@ -61,8 +61,8 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
 - **Spitting a guard out.** Q puts it on the floor in front of you as an unconscious body. You're seen
   as the alien again.
 - **Waking up.** A spat-out guard is unconscious for 15 seconds, then stands up where it lies and the
-  alarm goes off at once (alert mode, below). It walks back to its post (where it stood when the room
-  started), around walls and shelves, turns to face the way it faced then, and starts its patrol over.
+  alarm goes off at once (alert mode, below). It goes on with its patrol from that spot: the same walk,
+  shifted to where it woke up. If that walk runs into a wall it turns around instead of walking into it.
   Swallowing the body again before it wakes hides it; spitting it out again restarts the 15 seconds.
 - **A body in a doorway.** A closing door that hits an unconscious guard keeps it knocked out: it doesn't
   wake up while the door keeps pressing on it. Take the body away and its 15 seconds run again.

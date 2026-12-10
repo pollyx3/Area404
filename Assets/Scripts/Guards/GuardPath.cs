@@ -6,7 +6,7 @@ namespace Area404
     /// <summary>
     /// Finds a walking route on the floor between two points, around walls and pillars (A* on a small grid,
     /// checked with physics: a cell is free if a guard-sized capsule fits there and there is floor under it).
-    /// Used by a guard that woke up and walks back to its post.
+    /// Used by tests to check that a spot can be walked to.
     /// </summary>
     public static class GuardPath
     {
@@ -103,43 +103,6 @@ namespace Area404
             }
             return route;
         }
-
-        /// <summary>
-        /// Like <see cref="Find"/>, but also works when the guard stands squeezed in a corner or partly inside
-        /// furniture (e.g. it woke up where it was spat, between a desk and the wall): it first steps out to the
-        /// nearest spot where it fits, without going through a wall, then takes the route from there.
-        /// </summary>
-        public static List<Vector3> FindFrom(Vector3 from, Vector3 to, LayerMask obstacles, LayerMask ground,
-            float radius = 0.35f, float height = 1.7f, float stepHeight = 0.3f)
-        {
-            var route = Find(from, to, obstacles, ground, radius, height, stepHeight);
-            if (route != null) return route;
-            Vector3 feet = new Vector3(from.x, to.y, from.z);
-            Vector3 waist = feet + Vector3.up * 1f;
-            for (float r = 0.3f; r <= 2.41f; r += 0.3f)
-            {
-                // Try the closest free spots first, all around.
-                for (int i = 0; i < 16; i++)
-                {
-                    float a = i * Mathf.PI / 8f;
-                    Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    Vector3 p = feet + dir * r;
-                    if (!Fits(p, obstacles, ground, radius, height, stepHeight)) continue;
-                    // A ray that starts inside a desk doesn't hit that desk, but it does hit a wall in between.
-                    if (Physics.SphereCast(waist, 0.08f, dir, out _, r, obstacles, QueryTriggerInteraction.Ignore)) continue;
-                    var rest = Find(p, to, obstacles, ground, radius, height, stepHeight);
-                    if (rest == null) continue;
-                    rest.Insert(0, p);
-                    return rest;
-                }
-            }
-            return null;
-        }
-
-        static bool Fits(Vector3 p, LayerMask obstacles, LayerMask ground, float radius, float height, float stepHeight)
-            => !Physics.CheckCapsule(p + Vector3.up * (stepHeight + radius), p + Vector3.up * (height - radius),
-                   radius, obstacles, QueryTriggerInteraction.Ignore)
-               && Physics.Raycast(p + Vector3.up * stepHeight, Vector3.down, stepHeight * 2f, ground, QueryTriggerInteraction.Ignore);
 
         static bool Clear(Vector3 a, Vector3 b, LayerMask obstacles, float radius, float height, float stepHeight)
         {
