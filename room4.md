@@ -42,6 +42,9 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
   cartridge is out of reach; jump up onto the shelf and press E there.
 - **Guards.** One in aisle 2, one in aisle 3 and one by the exit, all the slow guard (long sight, slow walk).
   None in the spawn area.
+- **Crates.** Two swallowable crates (the Item_Crate prefab, under the scene's Crates object): one in the
+  spawn area, one in aisle 2. Like a knocked-out guard, a crate spat into an open doorway keeps the door
+  from closing, and it never wakes up.
 - **The pillar** (1.6 x 1.6 m, 2.2 m tall) in the front of the exit area. Walking down from the exit, the
   exit guard looks right at it, so it is the place to hide.
 
@@ -96,6 +99,9 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
 8. Walk through D1, D2 and D3 into the exit area. Hide behind the pillar while the exit guard walks down
    toward it. When it reaches the bottom of its walk (still looking at the pillar), go around the left of
    the pillar, up behind the guard, and out of the exit in the right wall: the end screen.
+
+Instead of the guards (steps 3 and 6), the crates can jam the doors: swallow the spawn-area crate and spit it
+into the open D1 before inserting C2, and spit the aisle 2 crate into the open D2 before inserting C3.
 
 ## On screen
 - No hint texts (only Room 1 has them). Key badges next to things show what to press: E over a cartridge or

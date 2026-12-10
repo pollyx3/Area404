@@ -312,6 +312,56 @@ namespace Area404.Tests
             Assert.IsTrue(d1.IsFullyClosed, "nothing in the way any more");
         }
 
+        /// <summary>Stand next to a crate and swallow it.</summary>
+        IEnumerator SwallowCrate(Swallowable crate)
+        {
+            player.Teleport(crate.transform.position + new Vector3(-0.9f, 0.5f, 0f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(crate, swallower.Target, $"{crate.name} is in reach");
+            Assert.IsTrue(swallower.TrySwallowTarget());
+            yield return new WaitForSeconds(0.7f);
+            Assert.AreEqual(crate, swallower.Held);
+        }
+
+        [UnityTest]
+        public IEnumerator Crates_TwoSwallowableCrates_JamTheFirstTwoDoorsInsteadOfGuards()
+        {
+            RoomTestUtil.FastForward();
+            ParkGuards();
+            var crates = Object.FindObjectsByType<Swallowable>(FindObjectsSortMode.None)
+                .Where(s => s.Kind == SwallowKind.Object && s.GetComponent<Cartridge>() == null).ToArray();
+            Assert.AreEqual(2, crates.Length, "two crates in the room");
+            var crateSpawn = crates.First(c => c.name == "Crate_Spawn");
+            var crateAisle2 = crates.First(c => c.name == "Crate_Aisle2");
+            Assert.Greater(crateSpawn.transform.position.z, 0.5f, "one crate in the spawn area");
+            Assert.Less(crateSpawn.transform.position.x, -1.3f);
+            Assert.Less(crateAisle2.transform.position.z, 0.5f, "one in aisle 2");
+            Assert.Greater(crateAisle2.transform.position.x, -4.75f);
+
+            yield return GrabCartridge(c1);
+            yield return Insert();
+            Assert.IsTrue(d1.IsOpen);
+            yield return SwallowCrate(crateSpawn);
+            yield return SpitIntoDoorway(d1);
+            yield return GrabCartridge(c2);
+            yield return Insert();
+            Assert.IsTrue(d2.IsOpen, "door 2 opens");
+            Assert.IsFalse(d1.IsOpen, "door 1 wants to close...");
+            Assert.IsTrue(d1.IsBlocked, $"...but the crate is in its way (crate at {crateSpawn.transform.position})");
+
+            yield return SwallowCrate(crateAisle2);
+            yield return SpitIntoDoorway(d2);
+            yield return GrabCartridge(c3);
+            yield return Insert();
+            Assert.IsTrue(d3.IsOpen, "door 3 opens");
+            Assert.IsTrue(d2.IsBlocked, $"door 2 is held by the second crate (crate at {crateAisle2.transform.position})");
+            Assert.IsTrue(d1.IsBlocked, "door 1 is still held by the first");
+            Assert.IsTrue(Reachable(SpawnArea, ExitArea), "the way to the exit is open");
+
+            yield return new WaitForSeconds(10f);
+            Assert.IsTrue(d1.IsBlocked && d2.IsBlocked && !d1.IsFullyClosed && !d2.IsFullyClosed, "crates don't wake up: the doors stay open");
+        }
+
         // Behind the pillar (front of the exit area), as seen from the exit guard's walk.
         static readonly Vector3 BehindPillar = new Vector3(10.4f, 0.8f, -4.6f);
 

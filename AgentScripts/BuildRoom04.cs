@@ -95,6 +95,12 @@ public static class BuildRoom04
         MakeCartridge(items, "Cartridge_2_Green", "green", Green, d2, new Vector3(Left(2), 0f, -2.6f), -1); // Divider_3, aisle 2 side
         MakeCartridge(items, "Cartridge_3_Blue", "blue", Blue, d3, new Vector3(Left(3), 0f, 4.2f), -1);    // Divider_4, aisle 3 side
 
+        // ---------- Two swallowable crates: they can jam a door instead of a knocked-out guard ----------
+        var crates = new GameObject("Crates").transform;
+        var cratePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Item_Crate.prefab");
+        MakeCrate(cratePrefab, crates, "Crate_Spawn", new Vector3(-8.0f, 0.3f, 3.0f), 15f);   // spawn area, for door 1
+        MakeCrate(cratePrefab, crates, "Crate_Aisle2", new Vector3(-0.8f, 0.3f, -2.2f), -10f); // aisle 2, for door 2
+
         // ---------- The slot, on the left wall up from the spawn ----------
         var slot = new GameObject("CartridgeSlot");
         slot.transform.position = new Vector3(-InnerX, 0f, 0f);
@@ -252,6 +258,13 @@ public static class BuildRoom04
         Set(c, "colorName", colorName);
         SetColor(c, "color", color);
         Set(c, "door", door);
+    }
+
+    static void MakeCrate(GameObject prefab, Transform parent, string name, Vector3 pos, float yaw)
+    {
+        var g = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        g.name = name;
+        g.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
     }
 
     /// <summary>An invisible wall (Ignore Raycast, like the room bounds): blocks movement, not sight.</summary>
