@@ -58,12 +58,19 @@ namespace Area404
         Vector3 patrolOffset;
         Vector3 stoppedAt;
         bool hasStopped;
+        // Woke up on something high (a shelf, a pillar): first get down to the floor, then patrol.
+        bool gettingDown;
+        Vector3 downDir;
+        float downFromY;
+        float clearLeft; // after landing: walk this much more, away from the edge
         float fallSpeed;
 
         /// <summary>True while the guard is falling (it doesn't walk or turn meanwhile).</summary>
         public bool IsFalling { get; private set; }
 
         public GuardType Type => type;
+        /// <summary>True while a guard that woke up on something high walks to its edge to get down (before patrolling).</summary>
+        public bool IsGettingDown => gettingDown;
         /// <summary>True while the guard has left its patrol to check a noise.</summary>
         public bool IsInvestigating => investigating;
         public Vector3 InvestigatePoint => investigatePoint;
@@ -95,7 +102,7 @@ namespace Area404
             waitUntil = -1f;
             legStart = body != null ? body.position : transform.position;
             sideLookDone = false;
-            investigating = searching = false; // a new (or no) patrol: forget any noise
+            investigating = searching = gettingDown = false; // a new (or no) patrol: forget any noise
         }
 
         void OnEnable() => Noise.Made += OnNoise;
@@ -191,18 +198,107 @@ namespace Area404
 
         /// <summary>
         /// Wake up at a new place and go on with the patrol from there: the same walk (same shape,
-        /// same next point), shifted by how far the guard was carried.
+        /// same next point), shifted by how far the guard was carried. A guard that wakes up on something
+        /// high (a shelf, a pillar) first walks to the nearest edge and gets down to the floor; its patrol
+        /// starts from where it lands.
         /// </summary>
         public void ResumeAt(Vector3 feetPosition, Quaternion rotation)
+        {
+            waitUntil = -1f;
+            lookBackUntil = -1f;
+            body.isKinematic = true;
+            PlaceAt(feetPosition, rotation);
+            gettingDown = false;
+            if (hasStopped && feetPosition.y > stoppedAt.y + stepHeight)
+            {
+                gettingDown = true;
+                downDir = Vector3.zero;
+                clearLeft = 0.5f;
+                Debug.Log($"[Area404] {name} woke up {feetPosition.y - stoppedAt.y:0.0}m up and gets down first");
+                return;
+            }
+            ShiftPatrolTo(feetPosition);
+        }
+
+        /// <summary>The patrol goes on from here: shifted by how far the guard is from where it was knocked out.</summary>
+        void ShiftPatrolTo(Vector3 feetPosition)
         {
             Vector3 shift = hasStopped ? feetPosition - stoppedAt : Vector3.zero;
             shift.y = 0f;
             patrolOffset += shift;
             legStart += shift;
             waitUntil = -1f;
-            lookBackUntil = -1f;
-            body.isKinematic = true;
-            PlaceAt(feetPosition, rotation);
+        }
+
+        /// <summary>
+        /// Woke up on something high: walk straight to its nearest edge and step off (Fall() takes over).
+        /// Once down on the floor, the patrol starts from there. Returns true while getting down.
+        /// </summary>
+        bool GetDown()
+        {
+            if (!gettingDown) return false;
+            Vector3 pos = body.position;
+            if (pos.y <= stoppedAt.y + stepHeight)
+            {
+                // Down: a few more steps, so it doesn't stand with its back in the shelf.
+                if (clearLeft > 0f && downDir != Vector3.zero && !WallAhead(downDir))
+                {
+                    float stepLength = Mathf.Min(clearLeft, MoveSpeed * Time.fixedDeltaTime);
+                    clearLeft -= stepLength;
+                    body.MovePosition(pos + downDir * stepLength);
+                    return true;
+                }
+                gettingDown = false;
+                ShiftPatrolTo(pos);
+                Debug.Log($"[Area404] {name} is down on the floor and patrols from here");
+                return false;
+            }
+            // (Again) after landing on something lower that is still high.
+            if (downDir == Vector3.zero || Mathf.Abs(pos.y - downFromY) > stepHeight)
+            {
+                downFromY = pos.y;
+                if (!FindWayDown(pos, out downDir))
+                {
+                    gettingDown = false;
+                    ShiftPatrolTo(pos);
+                    Debug.Log($"[Area404] {name} can't get down and patrols from here");
+                    return false;
+                }
+            }
+
+            Quaternion look = Quaternion.LookRotation(downDir, Vector3.up);
+            Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
+            body.MoveRotation(rot);
+            if (Quaternion.Angle(rot, look) < 3f)
+            {
+                Vector3 next = pos + downDir * MoveSpeed * Time.fixedDeltaTime;
+                if (GroundBelow(next, stepHeight, stepHeight, out float groundY)) next.y = groundY;
+                else IsFalling = true; // past the edge: fall
+                body.MovePosition(next);
+            }
+            return true;
+        }
+
+        /// <summary>The direction of the nearest edge the guard can walk to (no wall in between) with ground below it.</summary>
+        bool FindWayDown(Vector3 pos, out Vector3 dir)
+        {
+            dir = Vector3.zero;
+            float best = float.MaxValue;
+            Vector3 waist = pos + Vector3.up * 0.9f;
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * Mathf.PI / 8f;
+                Vector3 d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                for (float r = 0.1f; r <= 5f && r < best; r += 0.1f)
+                {
+                    if (Physics.Raycast(waist, d, r + 0.3f, obstacleMask, QueryTriggerInteraction.Ignore)) break; // a wall first
+                    Vector3 p = pos + d * r;
+                    if (GroundBelow(p, stepHeight, stepHeight, out _)) continue; // still on top
+                    if (GroundBelow(p, 0.05f, 200f, out _)) { best = r; dir = d; }
+                    break;
+                }
+            }
+            return best < float.MaxValue;
         }
 
         void FixedUpdate()
@@ -211,6 +307,7 @@ namespace Area404
             if (type == null) return;
             if (Fall()) return;
             if (GameplayLock.Locked) return; // intro playing: the guard waits
+            if (GetDown()) return;
             if (UpdateLookBack()) return;
             if (Investigate()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;

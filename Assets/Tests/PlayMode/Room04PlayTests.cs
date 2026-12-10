@@ -468,6 +468,64 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator GuardWakingOnAShelf_GetsDownFirst_ThenPatrolsFromWhereItLanded()
+        {
+            // Spit the aisle 2 guard onto the shelf under the green cartridge and wake it there.
+            var shelf = Object.FindObjectsByType<Collider>(FindObjectsSortMode.None)
+                .Where(c => c.name.EndsWith("_Shelf"))
+                .OrderBy(c => Vector2.Distance(new Vector2(c.bounds.center.x, c.bounds.center.z), new Vector2(c2.transform.position.x, c2.transform.position.z)))
+                .First().bounds;
+            Vector3 top = new Vector3(shelf.center.x, shelf.max.y, shelf.center.z);
+            Vector3 before = g2.transform.position, firstPoint = g2.PatrolPoint(0);
+            var body = g2.GetComponent<Swallowable>();
+            body.OnSwallowed();
+            body.OnSpat(top, Vector3.forward);
+            player.Teleport(AtSlot, Quaternion.Euler(0f, 270f, 0f));
+            g2.GetComponent<UnconsciousBody>().WakeUp();
+            Assert.AreEqual(shelf.max.y, g2.transform.position.y, 0.05f, "stands up on the shelf");
+            Assert.IsTrue(g2.IsGettingDown, "gets down before patrolling");
+            Vector3 woke = g2.transform.position;
+
+            Vector3 landed = Vector3.zero;
+            for (float t = 0f; t < 6f && g2.IsGettingDown; t += Time.fixedDeltaTime)
+            {
+                yield return new WaitForFixedUpdate();
+                Vector3 p = g2.transform.position;
+                landed = p;
+                if (g2.IsFalling) continue;
+                Assert.IsTrue(Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, 0.4f, 1 << 6, QueryTriggerInteraction.Ignore),
+                    $"walking in the air at {p}");
+                if (g2.IsGettingDown)
+                    Assert.Less(Vector2.Distance(new Vector2(p.x, p.z), new Vector2(woke.x, woke.z)), 1.6f,
+                        "goes straight off the nearest edge, not along its patrol on the shelf");
+            }
+            Assert.IsFalse(g2.IsGettingDown, "got down");
+            Assert.Less(g2.transform.position.y, 0.1f, "on the floor");
+            Assert.Less(Vector2.Distance(new Vector2(landed.x, landed.z), new Vector2(woke.x, woke.z)), 1.6f, "landed next to the shelf");
+            Vector3 onShelf = shelf.ClosestPoint(new Vector3(landed.x, shelf.center.y, landed.z));
+            Assert.Greater(Vector2.Distance(new Vector2(onShelf.x, onShelf.z), new Vector2(landed.x, landed.z)), 0.3f,
+                "stepped clear of the shelf, not standing half inside it");
+
+            // Its patrol now starts from where it landed: the same walk, shifted there.
+            Vector3 shift = g2.PatrolPoint(0) - firstPoint, expected = landed - before;
+            Assert.AreEqual(expected.x, shift.x, 0.15f, "patrol shifted to the landing spot (x)");
+            Assert.AreEqual(expected.z, shift.z, 0.15f, "patrol shifted to the landing spot (z)");
+            // Then walks that shifted patrol (to one of its points).
+            bool reached = false;
+            for (float t = 0f; t < 8f && !reached; t += Time.deltaTime)
+            {
+                yield return null;
+                Assert.Less(g2.transform.position.y, 0.1f, "stays on the floor");
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 d = g2.PatrolPoint(i) - g2.transform.position;
+                    reached |= new Vector2(d.x, d.z).magnitude < 0.1f;
+                }
+            }
+            Assert.IsTrue(reached, "walks its patrol");
+        }
+
+        [UnityTest]
         public IEnumerator Walkthrough_JamTheFirstTwoDoorsWithGuards_ThenTheEndScreen()
         {
             RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x

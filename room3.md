@@ -38,8 +38,8 @@ hiding the body, and keys.
 - **Waking up.** A spat-out guard is unconscious for 10 seconds, then stands up where it lies and the
   alarm goes off at once (alert mode, below). It goes on with its patrol from that spot: the same walk,
   shifted to where it woke up. If that walk runs into a wall it turns around instead of walking into it.
-  Guards have gravity: one that wakes up on something high (a pillar, a shelf) falls when its walk takes
-  it off the edge, and patrols on from where it lands.
+  Guards have gravity: one that wakes up on something high (a pillar, a shelf) first walks straight to
+  the nearest edge and drops down to the floor, and only then starts its patrol, from where it landed.
   Swallowing the body again before it wakes hides it; spitting it out again restarts the 10 seconds.
 - **Bodies and alert.** If any guard sees an unconscious body (or a guard wakes up), the alarm goes off (a red light and a
   message) and the guards go into alert mode until the player leaves the room:
