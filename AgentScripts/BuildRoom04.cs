@@ -272,6 +272,60 @@ public static class BuildRoom04
         var so = new SerializedObject(g.GetComponent<Area404.Swallowable>());
         so.FindProperty("immovable").boolValue = true;
         so.ApplyModifiedPropertiesWithoutUndo();
+        ArchiveBoxLook(g);
+    }
+
+    /// <summary>
+    /// Re-dresses the crates in the open Room_04 as cardboard archive boxes (no rebuild):
+    ///   unity command script run --file AgentScripts/BuildRoom04.cs --entry BuildRoom04.DressCrates
+    /// </summary>
+    public static string DressCrates()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return "Exit Play Mode first.";
+        var scene = EditorSceneManager.GetActiveScene();
+        var crates = scene.GetRootGameObjects().FirstOrDefault(r => r.name == "Crates");
+        if (crates == null) return "No Crates object in the open scene (" + scene.path + ")";
+        foreach (Transform c in crates.transform) ArchiveBoxLook(c.gameObject);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        return "Dressed " + crates.transform.childCount + " crates";
+    }
+
+    /// <summary>
+    /// A cardboard archive box (the materials of the room's box stack), drawn in place of the plain
+    /// crate cube: a box with a lid that overhangs a little, a paper label with a colored stripe on
+    /// the front and back, and a hand hole on each side. Only looks: the crate's own collider stays.
+    /// </summary>
+    static void ArchiveBoxLook(GameObject crate)
+    {
+        var old = crate.transform.Find("ArchiveBoxLook");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        crate.GetComponent<MeshRenderer>().enabled = false;
+        var look = new GameObject("ArchiveBoxLook").transform;
+        look.SetParent(crate.transform, false);
+        var soft = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Art/Models/Props/SoftBox.fbx");
+        string props = "Assets/Art/Materials/Props/";
+        Material M(string n) => AssetDatabase.LoadAssetAtPath<Material>(props + n + ".mat") ?? throw new System.Exception("Missing material " + n);
+        void Part(string n, Vector3 pos, Vector3 scale, Material mat, bool rounded)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = n;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(look, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
+            if (rounded && soft != null) go.GetComponent<MeshFilter>().sharedMesh = soft;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+        // Local space of the 1 x 1 x 1 crate collider: -0.5..0.5 on every axis.
+        Part("Box", new Vector3(0f, -0.08f, 0f), new Vector3(0.94f, 0.84f, 0.94f), M("ArchCard"), true);
+        Part("Lid", new Vector3(0f, 0.39f, 0f), new Vector3(1f, 0.22f, 1f), M("ArchFrame"), true);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Part(side < 0 ? "Label_Front" : "Label_Back", new Vector3(0f, -0.1f, side * 0.475f), new Vector3(0.46f, 0.28f, 0.02f), M("ArchPaper"), false);
+            Part(side < 0 ? "Stripe_Front" : "Stripe_Back", new Vector3(0f, -0.01f, side * 0.487f), new Vector3(0.46f, 0.06f, 0.01f), M("ArchAccent"), false);
+            Part(side < 0 ? "HandHole_Left" : "HandHole_Right", new Vector3(side * 0.474f, 0.05f, 0f), new Vector3(0.02f, 0.09f, 0.3f), M("PropWoodDark"), false);
+        }
     }
 
     /// <summary>An invisible wall (Ignore Raycast, like the room bounds): blocks movement, not sight.</summary>
