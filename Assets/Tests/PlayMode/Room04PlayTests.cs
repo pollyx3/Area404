@@ -280,6 +280,7 @@ namespace Area404.Tests
             yield return SpitIntoDoorway(d1);
             var body = g2.GetComponent<UnconsciousBody>();
             Assert.IsNotNull(body);
+            Assert.AreEqual(15f, body.WakeSeconds, 0.01f, "Room 4 guards stay knocked out for 15 s");
             d1.Close();
             yield return new WaitForSeconds(2f);
             Assert.IsTrue(d1.IsBlocked, "the body is in the way");
@@ -296,7 +297,7 @@ namespace Area404.Tests
             }
             Assert.IsTrue(refilled, "a door hit fills the circle up");
 
-            yield return new WaitForSeconds(12f); // well past the 10 s it would normally be out for
+            yield return new WaitForSeconds(18f); // well past the 15 s it would normally be out for
             Assert.IsFalse(g2.enabled, "still knocked out");
             Assert.IsNotNull(g2.GetComponent<UnconsciousBody>());
             Assert.IsFalse(d1.IsFullyClosed, "the door still can't shut");

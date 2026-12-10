@@ -591,6 +591,10 @@ PrefabInstance:
       propertyPath: displayName
       value: Guard
       objectReference: {fileID: 0}
+    - target: {fileID: 335729874206132037, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
+      propertyPath: unconsciousSeconds
+      value: 15
+      objectReference: {fileID: 0}
     - target: {fileID: 693100358977987746, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
       propertyPath: pingPong
       value: 1
@@ -1290,6 +1294,10 @@ PrefabInstance:
     - target: {fileID: 335729874206132037, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
       propertyPath: displayName
       value: Guard
+      objectReference: {fileID: 0}
+    - target: {fileID: 335729874206132037, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
+      propertyPath: unconsciousSeconds
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 693100358977987746, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
       propertyPath: pingPong
@@ -3041,6 +3049,10 @@ PrefabInstance:
     - target: {fileID: 335729874206132037, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
       propertyPath: displayName
       value: Guard
+      objectReference: {fileID: 0}
+    - target: {fileID: 335729874206132037, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
+      propertyPath: unconsciousSeconds
+      value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 693100358977987746, guid: 5db95db7ba5a6564ea7de6452ffaa16d, type: 3}
       propertyPath: pingPong
