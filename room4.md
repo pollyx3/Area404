@@ -42,7 +42,7 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
   cartridge is out of reach; jump up onto the shelf and press E there.
 - **Guards.** One in aisle 2, one in aisle 3 and one by the exit, all the slow guard (long sight, slow walk).
   None in the spawn area.
-- **Crates.** Two big (1 m) swallowable crates (the Item_Crate prefab, under the scene's Crates object): one in the
+- **Crates.** Two big (1 m) swallowable crates, cardboard archive boxes to look at (the Item_Crate prefab, under the scene's Crates object): one in the
   spawn area, one in aisle 2. They are immovable (Swallowable, Immovable): they can't be pushed, only
   swallowed and spat out. Like a knocked-out guard, a crate spat into an open doorway keeps the door
   from closing, and it never wakes up.
@@ -60,12 +60,12 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
   walk, jump, change gravity, use powers or keys; only swallow or spit.
 - **Spitting a guard out.** Q puts it on the floor in front of you as an unconscious body. You're seen
   as the alien again.
-- **Waking up.** A spat-out guard is unconscious for 10 seconds, then stands up where it lies and the
+- **Waking up.** A spat-out guard is unconscious for 15 seconds, then stands up where it lies and the
   alarm goes off at once (alert mode, below). It walks back to its post (where it stood when the room
   started), around walls and shelves, turns to face the way it faced then, and starts its patrol over.
-  Swallowing the body again before it wakes hides it; spitting it out again restarts the 10 seconds.
+  Swallowing the body again before it wakes hides it; spitting it out again restarts the 15 seconds.
 - **A body in a doorway.** A closing door that hits an unconscious guard keeps it knocked out: it doesn't
-  wake up while the door keeps pressing on it. Take the body away and its 10 seconds run again.
+  wake up while the door keeps pressing on it. Take the body away and its 15 seconds run again.
 - **Bodies and alert.** If any guard sees an unconscious body (or a guard wakes up), the alarm goes off (a red light and a
   message) and the guards go into alert mode until the player leaves the room:
   - they keep their patrol,
@@ -92,7 +92,7 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
 3. Spit C2 out near door 1, swallow the guard from behind, and spit it into the doorway of the open D1.
 4. Swallow C2 again, go back to the slot and insert it. C1 pops out and D1 tries to close, but the lying
    guard keeps it open. Door 2 (D2) opens. (Be quick: from spitting the guard to inserting C2 you have
-   10 seconds before it wakes up. Once the door presses on it, it stays down.)
+   15 seconds before it wakes up. Once the door presses on it, it stays down.)
 5. Walk to aisle 3 (look out for the guard that patrols there). Jump onto its shelf and swallow cartridge 3 (C3).
 6. Spit C3 out near door 2, swallow the guard, and spit it into the doorway of the open D2.
 7. Swallow C3, go back to the slot through D1 and insert it. D2 tries to close but the lying guard keeps
@@ -101,8 +101,19 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
    toward it. When it reaches the bottom of its walk (still looking at the pillar), go around the left of
    the pillar, up behind the guard, and out of the exit in the right wall: the end screen.
 
-Instead of the guards (steps 3 and 6), the crates can jam the doors: swallow the spawn-area crate and spit it
-into the open D1 before inserting C2, and spit the aisle 2 crate into the open D2 before inserting C3.
+### With the crates instead of the guards
+The two crates (archive boxes) do the guards' job in steps 3 and 6, with no guard to sneak up on and no
+wake-up timer: a crate never wakes up. They can't be pushed, so the only way to move one is to swallow it.
+1. As above: C1 into the slot, D1 opens.
+2. Swallow the crate in the spawn area (by the desk), walk to the open D1 and spit it into the doorway.
+3. Walk into aisle 2, jump onto its shelf and swallow C2 (look out for the aisle 2 guard). Back at the slot,
+   insert it: C1 pops out, D1 bumps into the crate and stays open, and D2 opens.
+4. Swallow the crate in aisle 2 (near the middle of the aisle), spit it into the doorway of the open D2.
+5. Swallow C3 in aisle 3 (look out for the aisle 3 guard), go back to the slot and insert it: D2 is held by
+   the crate, D3 opens.
+6. As step 8 above: past the exit guard, hiding behind the pillar, and out.
+
+The two ways mix: one door can be held by a crate and the other by a knocked-out guard.
 
 ## On screen
 - No hint texts (only Room 1 has them). Key badges next to things show what to press: E over a cartridge or
@@ -116,6 +127,8 @@ into the open D1 before inserting C2, and spit the aisle 2 crate into the open D
   Blocked, blockers (which layers stop it), retry seconds (1.5).
 - Cartridge_* objects: Cartridge (color name, color, the door it opens), Swallowable (display name).
 - CartridgeSlot: use range, the messages, Holder (where the cartridge sits) and EjectPoint (where the old one lands).
-- Each guard: Guard (patrol points), Swallowable (Unconscious Seconds, 10). The guard prefabs hold the defaults.
+- Crates/Crate_*: Transform (where it stands and its size; Position Y = half the size), Swallowable
+  (Immovable). Their archive-box look is the ArchiveBoxLook child, made by BuildRoom04.DressCrates.
+- Each guard: Guard (patrol points), Swallowable (Unconscious Seconds: 15 in Room 4; the guard prefabs hold the default of 10).
 - Alarm object, Guard Alert component: speed multiplier, side-look angle and seconds.
 - Exit_End_of_Game, GameEnd: the end screen's text.
