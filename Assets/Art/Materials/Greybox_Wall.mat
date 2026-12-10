@@ -129,16 +129,16 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.47, g: 0.54, b: 0.7, a: 1}
+    - _BaseColor: {r: 0.44575, g: 0.48478, b: 0.574, a: 1}
     - _Color: {r: 0.72, g: 0.74, b: 0.77, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _GroutColor: {r: 0.47, g: 0.56, b: 0.79, a: 1}
+    - _GroutColor: {r: 0.46937, g: 0.51955, b: 0.6478, a: 1}
     - _OutlineColor: {r: 0.13, g: 0.13, b: 0.24, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 1}
-    - _RivetColor: {r: 0.8, g: 0.8399999, b: 0.9, a: 1}
+    - _RivetColor: {r: 0.68224, g: 0.70454, b: 0.738, a: 1}
     - _ShadeColor: {r: 0.7, g: 0.72, b: 0.9, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
-    - _TileColor2: {r: 0.6, g: 0.7, b: 0.91, a: 1}
+    - _TileColor2: {r: 0.57334, g: 0.6291, b: 0.7462, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &5088969476733662194
