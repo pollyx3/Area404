@@ -8,7 +8,7 @@ namespace Area404
     /// A guard that was spat out: lies on the floor unconscious. Other guards that see it
     /// raise <see cref="Discovered"/> (the room's <see cref="GuardAlert"/> turns that into the alert).
     /// Can be swallowed again to hide it. After a while (Swallowable → Unconscious Seconds) it wakes up:
-    /// it stands up where it lies, raises the alert, and goes on with its patrol from there.
+    /// it stands up where it lies, raises the alert, walks back to its post and starts its patrol over.
     /// </summary>
     public class UnconsciousBody : MonoBehaviour
     {
@@ -107,7 +107,7 @@ namespace Area404
             if (SecondsLeft <= 0f) WakeUp();
         }
 
-        /// <summary>Stand up where the body lies (facing where its head pointed) and go back to patrolling.</summary>
+        /// <summary>Stand up where the body lies (facing where its head pointed) and walk back to the guard's post.</summary>
         public void WakeUp()
         {
             var guard = GetComponent<Guard>();
@@ -122,8 +122,8 @@ namespace Area404
             Destroy(this);
             enabled = false; // leave the list now (Destroy waits for the end of the frame)
             guard.enabled = true;
-            guard.ResumeAt(feet, Quaternion.LookRotation(lyingForward));
-            Debug.Log($"[Area404] {name} woke up");
+            guard.WakeUpAt(feet, Quaternion.LookRotation(lyingForward));
+            Debug.Log($"[Area404] {name} woke up and walks back to its post");
 
             WokeUp?.Invoke(guard);
             var alert = GuardAlert.Current;
