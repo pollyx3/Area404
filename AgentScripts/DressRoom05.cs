@@ -226,8 +226,8 @@ public static class DressRoom05
         float counterBack = BuildRoom05.KitchenZ - BuildRoom05.WallT / 2f;
         for (int i = 0; i < 4; i++)
             Prop("ServingCounter", new Vector3(BuildRoom05.CounterX0 + 1.1f + i * 2.2f, 0f, counterBack), 180f);
-        foreach (var x in new[] { -10.0f, -5.4f })
-            Prop("MenuBoard", new Vector3(x, 0.4f, counterBack), 180f);
+        // The menu hangs on the kitchen's back wall, above the stoves (the front wall is low).
+        Prop("MenuBoard", new Vector3(-9.6f, 1.0f, back), 180f);
 
         Hide(Find("Ceiling_Rail"));
         foreach (var h in FindAll("Rail_Hanger")) Object.DestroyImmediate(h);

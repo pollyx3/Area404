@@ -23,7 +23,7 @@ public static class BuildRoom05
     const float Height = 3f, InnerX = 12.6f, InnerZ = 7f, BlockTop = 15f;
 
     // Kitchen: front wall along z = KitchenZ from the left wall to the kitchen door; side wall at x = KitchenX.
-    public const float KitchenZ = 3.4f, KitchenDoorX0 = -3.0f, KitchenX = -1.0f, WallT = 0.4f;
+    public const float KitchenZ = 3.4f, KitchenDoorX0 = -3.0f, KitchenX = -1.0f, WallT = 0.4f, KitchenFrontH = 1.3f;
     // Serving counter in front of the kitchen wall.
     public const float CounterTop = 1.05f, CounterZ0 = 2.3f, CounterX0 = -12.2f, CounterX1 = -3.4f;
     // Ceiling rail over the lunch line.
@@ -104,8 +104,10 @@ public static class BuildRoom05
         var kitchen = new GameObject("Kitchen").transform;
         float kzc = KitchenZ;
         float frontLen = KitchenDoorX0 + InnerX;
-        Box("Kitchen_Wall_Front", kitchen, new Vector3(-InnerX + frontLen / 2f, Height / 2f, kzc), new Vector3(frontLen, Height, WallT), wallMat, Ground);
-        Invisible("Kitchen_Wall_Front_Above", kitchen, new Vector3(-InnerX + frontLen / 2f, (Height + BlockTop) / 2f, kzc), new Vector3(frontLen, BlockTop - Height, WallT));
+        // Low (a backsplash behind the counter) so the camera sees into the kitchen; the invisible wall above
+        // still stops anybody from climbing over it.
+        Box("Kitchen_Wall_Front", kitchen, new Vector3(-InnerX + frontLen / 2f, KitchenFrontH / 2f, kzc), new Vector3(frontLen, KitchenFrontH, WallT), wallMat, Ground);
+        Invisible("Kitchen_Wall_Front_Above", kitchen, new Vector3(-InnerX + frontLen / 2f, (KitchenFrontH + BlockTop) / 2f, kzc), new Vector3(frontLen, BlockTop - KitchenFrontH, WallT));
         float sideLen = InnerZ - (kzc - WallT / 2f);
         Box("Kitchen_Wall_Side", kitchen, new Vector3(KitchenX, Height / 2f, InnerZ - sideLen / 2f), new Vector3(WallT, Height, sideLen), wallMat, Ground);
         Invisible("Kitchen_Wall_Side_Above", kitchen, new Vector3(KitchenX, (Height + BlockTop) / 2f, InnerZ - sideLen / 2f), new Vector3(WallT, BlockTop - Height, sideLen));
@@ -197,7 +199,7 @@ public static class BuildRoom05
 
         // ---------- Dining tables (low: 0.75 m) ----------
         var tables = new GameObject("Tables").transform;
-        foreach (var p in new[] { new Vector3(-9.2f, 0f, -4.6f), new Vector3(-5.0f, 0f, -4.6f),
+        foreach (var p in new[] { new Vector3(-8.2f, 0f, -4.6f), new Vector3(-4.6f, 0f, -4.6f),
                                   new Vector3(2.8f, 0f, -4.0f), new Vector3(6.2f, 0f, -4.0f),
                                   new Vector3(3.2f, 0f, 0.6f), new Vector3(7.2f, 0f, 0.6f),
                                   new Vector3(3.2f, 0f, 4.6f), new Vector3(7.2f, 0f, 4.6f) })
@@ -215,12 +217,12 @@ public static class BuildRoom05
         // Stands in front of the exit, its back to the door (no way to get behind it).
         MakeGuard(fast, "Guard_Exit", new Vector3(InnerX - 1.0f, 0f, ExitZ), -90f, new Vector3[0]);
 
-        // ---------- Arrival (closed door, left wall, in the kitchen), spawn, checkpoint ----------
-        const float spawnZ = 5.0f;
+        // ---------- Arrival (closed door, left wall, front corner, like Room 4), spawn, checkpoint ----------
+        const float spawnZ = -5.4f;
         var entry = new GameObject("Entry_Door_from_Room_04").transform;
         Box("Doorway_Dark", entry, new Vector3(-InnerX + 0.02f, 1.55f, spawnZ), new Vector3(0.04f, 3.1f, 2.4f), darkMat, 0, false);
-        Box("Door_Metal (closed behind you)", entry, new Vector3(-InnerX + 0.05f, 1.5f, spawnZ), new Vector3(0.06f, 3.0f, 2.2f), metalMat, 0, false);
-        var spawnPos = new Vector3(-11.2f, 0.8f, spawnZ);
+        Box("Door_Metal (closed behind you)", entry, new Vector3(-InnerX + 0.05f, 1.5f, spawnZ), new Vector3(0.06f, 3.0f, 2.2f), AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Graybox/Graybox_Metal_Door.mat"), 0, false);
+        var spawnPos = new Vector3(-11.4f, 0.8f, spawnZ);
         var spawn = Root("Spawn_default");
         spawn.transform.SetPositionAndRotation(spawnPos, Quaternion.Euler(0f, 90f, 0f));
         var cp = new GameObject("Checkpoint");
@@ -263,7 +265,9 @@ public static class BuildRoom05
         rb.FindProperty("center").vector3Value = Vector3.zero;
         rb.FindProperty("innerSize").vector2Value = new Vector2(InnerX * 2f, InnerZ * 2f);
         rb.ApplyModifiedPropertiesWithoutUndo();
-        Root("CameraAnchor").transform.position = new Vector3(0f, 18.6f, -22.75f);
+        // A little steeper than the other rooms (50 instead of 38 degrees) so the camera sees over the serving
+        // counter into the kitchen.
+        Root("CameraAnchor").transform.SetPositionAndRotation(new Vector3(0f, 22.45f, -17.78f), Quaternion.Euler(50f, 0f, 0f));
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);

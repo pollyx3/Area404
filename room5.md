@@ -8,14 +8,16 @@ grows heavy on the rack's hook, and the rack comes down on the whole line at onc
 ## Map
 ![Room 5 top-down map](room5_map.png)
 
-Top view, with the camera at the bottom. Kitchen top left, serving counter under it, a ceiling rail
-above the lunch line, tables on the right, the exit in the right wall (lower right).
+Top view, with the camera at the bottom. The alien comes in from Room 4 through a door in the left wall
+(lower left, like the earlier rooms). Kitchen top left, behind a low wall and the serving counter; a ceiling
+rail above the lunch line; tables on the right; the exit in the right wall (lower right). The camera looks a
+little steeper here than in the other rooms (50 instead of 38 degrees) so it sees into the kitchen.
 
 ## The chain (5 actions, each one needs the one before it)
 
 | # | Action | Abilities | What the player has to understand |
 |---|--------|-----------|-----------------------------------|
-| 1 | **Get the cat.** It sleeps on top of the 2.7 m pantry in the kitchen. Shrink, jump up, press E. | Shrink (light gravity: a higher jump), swallow (E) | The cat is too high at normal size. Shrinking makes the jump higher. Swallowing an animal gives its power (like the lighter, magnet and so on in earlier rooms). |
+| 1 | **Get the cat.** Sneak past the line guard into the kitchen (its door is at the right end of the counter). The cat sleeps on top of the 2.7 m pantry. Shrink, jump up, press E. | Shrink (light gravity: a higher jump), swallow (E) | The cat is too high at normal size. Shrinking makes the jump higher. Swallowing an animal gives its power (like the lighter, magnet and so on in earlier rooms). |
 | 2 | **Pounce onto the ceiling rail** (4.4 m). Stand near the rail (the kitchen doorway is a good spot) and press F. | Cat: pounce (F) | Nothing reaches the rail with a jump, not even when shrunk. A cat jumps onto high places, and the F badge ("Pounce up") shows where it will land. |
 | 3 | **Swat the ladle onto the bell.** The ladle lies on the rail's edge, right above the lunch bell. Walk to it and press F. *DING DING! Lunch time!* | Cat: swat (F) | Cats push things off shelves. The ladle falls on the bell, and the bell calls every guard (the exit guard too) to the three lunch-line spots under the rack. They wait there for 12 s. |
 | 4 | **Grow heavy on the hook.** Walk along the rail to the yellow hook plate above the middle of the rack and grow (Up arrow, to 80% or more). The rack drops and knocks out everyone under it for 14 s. | Grow (heavy gravity) | The rack hangs from the hook. A "↑ Grow heavy on the hook" badge shows up next to it. At normal size the hook holds the rack. Timing: wait until all three guards stand in line (ring again if one is missing). |
@@ -29,6 +31,8 @@ above the lunch line, tables on the right, the exit in the right wall (lower rig
 - **The ladle** is the only way to ring the bell. Swatting it is a cat ability.
 - **The rack** drops only from the hook, with the alien heavy (80%+). If it drops with nobody under it, it
   knocks out nobody ("Nobody was under it...") and goes back up after 16 s, so the player can try again.
+- **The kitchen's front wall** is low (1.3 m, behind the counter) so the camera sees in, with an invisible wall
+  above it: the way in is the kitchen door at the right end of the counter.
 - **Getting caught** at any point sends the player back to the checkpoint at the room's door.
 
 ## Before and after
