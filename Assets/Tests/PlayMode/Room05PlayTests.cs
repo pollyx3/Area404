@@ -1,0 +1,420 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Area404.Tests
+{
+    /// <summary>
+    /// Room_05 "Cafeteria" (room5.md): swallow the cat (shrink to reach it), pounce up onto the ceiling rail
+    /// (only the cat gets up there), swat the ladle onto the lunch bell (every guard lines up under the hanging
+    /// tray rack), grow heavy on the rack's hook (the rack drops on the whole line), walk out.
+    /// </summary>
+    public class Room05PlayTests
+    {
+        PlayerController player;
+        Swallower swallower;
+        PowerUser powers;
+        CatPower cat;
+        Swallowable catItem;
+        LunchBell bell;
+        TrayRack rack;
+        Swattable ladle;
+        Guard gLine, gHall, gExit;
+        Guard[] guards;
+
+        // From BuildRoom05.
+        const float RailTop = 4.4f, RailZ = 0.4f, RailX0 = -10.6f, RailX1 = -2.2f, RackX = -7f, BellX = -3.6f;
+        const float CounterTop = 1.05f, PantryTop = 2.7f;
+
+        [UnitySetUp]
+        public IEnumerator LoadRoom05()
+        {
+            yield return RoomTestUtil.LoadRoom("Room_05");
+            player = RoomTestUtil.Player;
+            swallower = player.GetComponent<Swallower>();
+            swallower.ClearBelly();
+            powers = player.GetComponent<PowerUser>();
+            cat = player.GetComponent<CatPower>();
+            catItem = Object.FindObjectsByType<Swallowable>(FindObjectsSortMode.None).First(s => s.Power == PowerType.Cat);
+            bell = Object.FindAnyObjectByType<LunchBell>();
+            rack = Object.FindAnyObjectByType<TrayRack>();
+            ladle = Object.FindAnyObjectByType<Swattable>();
+            guards = Object.FindObjectsByType<Guard>(FindObjectsSortMode.None);
+            gLine = guards.First(g => g.name == "Guard_Line");
+            gHall = guards.First(g => g.name == "Guard_Hall");
+            gExit = guards.First(g => g.name == "Guard_Exit");
+        }
+
+        [UnityTearDown]
+        public IEnumerator Cleanup()
+        {
+            while (LossHandler.Instance != null && LossHandler.Instance.IsRunning) yield return null;
+            Time.timeScale = 1f;
+            GameplayLock.Locked = false;
+            if (swallower != null) swallower.ClearBelly();
+            if (player != null) { player.Meter.ResetToNormal(); player.GetComponent<BalloonSize>()?.SnapToTarget(); }
+        }
+
+        float Feet => player.Collider.bounds.min.y;
+
+        void SetSize(float value)
+        {
+            player.Meter.SetValue(value);
+            player.GetComponent<BalloonSize>()?.SnapToTarget();
+        }
+
+        /// <summary>Stop the two walking guards where they can't see the test (the exit guard keeps its post).</summary>
+        void ParkGuards()
+        {
+            gLine.SetPatrol(null);
+            gLine.PlaceAt(new Vector3(-11.6f, 0f, -6.2f), Quaternion.Euler(0f, 180f, 0f));
+            gHall.SetPatrol(null);
+            gHall.PlaceAt(new Vector3(9.5f, 0f, -6.2f), Quaternion.Euler(0f, 180f, 0f));
+        }
+
+        /// <summary>Stand on the pantry shelf next to the sleeping cat and swallow it.</summary>
+        IEnumerator GrabCat()
+        {
+            Vector3 c = catItem.transform.position;
+            player.Teleport(new Vector3(c.x + 0.62f, PantryTop + 0.85f, c.z), Quaternion.Euler(0f, -90f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(catItem, swallower.Target, "on the shelf, the cat is in reach");
+            Assert.IsTrue(swallower.TrySwallowTarget());
+            yield return new WaitForSeconds(0.7f);
+            Assert.AreEqual(catItem, swallower.Held);
+            Assert.AreEqual(cat, powers.Current, "the cat gives the cat power");
+        }
+
+        IEnumerator WalkTo(Vector3 target, float maxSeconds = 6f, float speed = 5f)
+        {
+            for (float t = 0f; t < maxSeconds; t += Time.fixedDeltaTime)
+            {
+                Vector3 to = target - player.transform.position;
+                to.y = 0f;
+                if (to.magnitude < 0.25f) yield break;
+                player.AddPush(to.normalized * speed);
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
+        bool OnRail => player.IsGrounded && Feet > RailTop - 0.2f && player.transform.position.x > RailX0 - 0.3f && player.transform.position.x < RailX1 + 0.3f;
+
+        // ---------- Step 1: the cat (shrink to reach it) ----------
+
+        [UnityTest]
+        public IEnumerator Cat_OnlyAShrunkJumpReachesItsShelf([Values(50f, 5f)] float size)
+        {
+            ParkGuards();
+            SetSize(size);
+            player.Teleport(new Vector3(-5.4f, 0.8f, 4.3f), Quaternion.Euler(0f, 0f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreNotEqual(catItem, swallower.Target, "from the floor the cat is out of reach");
+            player.RequestJump();
+            yield return new WaitForSeconds(0.3f);
+            yield return WalkTo(new Vector3(-5.4f, 0f, 6.6f), 1.2f);
+            yield return new WaitForSeconds(0.8f);
+            if (size < 50f)
+            {
+                Assert.Greater(Feet, PantryTop - 0.1f, "small and light: up onto the pantry shelf");
+                Assert.AreEqual(catItem, swallower.Target, "...and the cat is in reach");
+            }
+            else Assert.Less(Feet, 1f, "a normal jump doesn't get up there");
+        }
+
+        // ---------- Step 2: the rail (only the cat's pounce) ----------
+
+        [UnityTest]
+        public IEnumerator Rail_NoJumpReachesIt([Values(5f, 50f)] float size, [Values(0f, CounterTop)] float from)
+        {
+            ParkGuards();
+            SetSize(size);
+            // Under the rail's edge: on the floor in front of it, or up on the serving counter behind it.
+            float z = from > 0f ? 2.75f : -1.2f;
+            player.Teleport(new Vector3(RackX + 1.8f, from + 0.85f, z), Quaternion.identity);
+            yield return new WaitForSeconds(0.4f);
+            float best = 0f;
+            for (int jump = 0; jump < 2; jump++)
+            {
+                player.RequestJump();
+                for (float t = 0f; t < 2.5f; t += Time.fixedDeltaTime)
+                {
+                    Vector3 to = new Vector3(player.transform.position.x, 0f, RailZ) - new Vector3(player.transform.position.x, 0f, player.transform.position.z);
+                    if (to.magnitude > 0.1f) player.AddPush(to.normalized * 5f);
+                    yield return new WaitForFixedUpdate();
+                    if (player.IsGrounded) best = Mathf.Max(best, Feet);
+                }
+            }
+            Assert.Less(best, RailTop - 0.5f, "a jump never ends up on the rail");
+        }
+
+        [UnityTest]
+        public IEnumerator Pounce_LandsOnTheRail_AtAnySize([Values(5f, 50f, 100f)] float size, [Values(0, 1)] int start)
+        {
+            ParkGuards();
+            yield return GrabCat();
+            SetSize(size);
+            // From the kitchen doorway, or from the floor in front of the lunch line.
+            Vector3 from = start == 0 ? new Vector3(-2.1f, 0.8f, 4.3f) : new Vector3(-6.0f, 0.8f, -2.6f);
+            player.Teleport(from, Quaternion.identity);
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual("Pounce", cat.PromptLabel, "the rail is in range: F pounces");
+            Assert.IsTrue(powers.Toggle(), "F");
+            Assert.AreEqual("pounce", cat.LastAction);
+            yield return new WaitForSeconds(2f);
+            Assert.IsTrue(OnRail, $"landed on the rail (feet {Feet:0.00}, at {player.transform.position})");
+        }
+
+        [UnityTest]
+        public IEnumerator Pounce_WithoutAPerchInRange_IsJustAHop()
+        {
+            ParkGuards();
+            yield return GrabCat();
+            player.Teleport(new Vector3(6f, 0.8f, -1.2f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual("Hop", cat.PromptLabel);
+            Vector3 start = player.transform.position;
+            powers.Toggle();
+            yield return new WaitForSeconds(1.2f);
+            Assert.AreEqual("hop", cat.LastAction);
+            Assert.Greater(player.transform.position.x - start.x, 2f, "a hop forward");
+            Assert.Less(Feet, 0.3f, "back on the floor");
+        }
+
+        // ---------- Steps 3-4: the bell (the line) and the hook (the rack) ----------
+
+        IEnumerator OnTheRailAt(float x)
+        {
+            player.Teleport(new Vector3(x, RailTop + 0.85f, RailZ), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(OnRail);
+        }
+
+        IEnumerator RingTheBellWithTheLadle()
+        {
+            yield return OnTheRailAt(BellX - 0.9f);
+            Assert.AreEqual(ladle, cat.SwatTarget(), "the ladle is within a paw's reach");
+            Assert.AreEqual("Swat", cat.PromptLabel);
+            powers.Toggle();
+            Assert.AreEqual("swat", cat.LastAction);
+            for (float t = 0f; t < 3f && bell.TimesRung == 0; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, bell.TimesRung, "the ladle fell onto the bell");
+        }
+
+        IEnumerator WaitForTheWholeLine(float timeout = 40f)
+        {
+            for (float t = 0f; t < timeout && !guards.All(g => g.IsWaitingAtSpot); t += Time.deltaTime)
+            {
+                Assert.IsFalse(LossHandler.Instance.IsRunning, "nobody sees the alien up on the rail");
+                yield return null;
+            }
+            Assert.IsTrue(guards.All(g => g.IsWaitingAtSpot), "all three guards stand in the lunch line: " +
+                string.Join(", ", guards.Select(g => $"{g.name} at {g.transform.position}")));
+        }
+
+        [UnityTest]
+        public IEnumerator SwatTheLadle_RingsTheBell_EveryGuardLinesUpUnderTheRack()
+        {
+            yield return GrabCat();
+            RoomTestUtil.FastForward();
+            yield return RingTheBellWithTheLadle();
+            yield return WaitForTheWholeLine();
+            yield return new WaitForSeconds(1f); // turning to face the counter
+            foreach (var g in guards)
+            {
+                Vector3 d = g.transform.position - new Vector3(RackX, 0f, RailZ);
+                Assert.Less(Mathf.Abs(d.x), 2.2f, $"{g.name} stands under the rack");
+                Assert.Less(Mathf.Abs(d.z), 1f, $"{g.name} stands under the rack");
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(g.transform.eulerAngles.y, 0f)), 5f, $"{g.name} faces the counter");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheLine_BreaksUp_GuardsGoBackToTheirPosts_LadleBackOnTheRail()
+        {
+            yield return GrabCat();
+            RoomTestUtil.FastForward(4f);
+            var homes = guards.ToDictionary(g => g, g => g.HomePosition);
+            yield return RingTheBellWithTheLadle();
+            yield return WaitForTheWholeLine();
+            player.Teleport(new Vector3(-11.4f, 0.8f, 5.6f), Quaternion.identity); // out of the way, in the kitchen
+            // Each guard, the moment it is done walking back, stands at its post (then it patrols on).
+            var back = new System.Collections.Generic.Dictionary<Guard, float>();
+            for (float t = 0f; t < 60f && back.Count < guards.Length; t += Time.deltaTime)
+            {
+                foreach (var g in guards)
+                    if (!back.ContainsKey(g) && !g.IsSummoned && !g.IsReturning) back[g] = Vector3.Distance(g.transform.position, homes[g]);
+                yield return null;
+            }
+            foreach (var g in guards)
+            {
+                Assert.IsTrue(back.ContainsKey(g), $"{g.name} went back");
+                Assert.Less(back[g], 0.5f, $"{g.name} is back at its post");
+            }
+            for (float t = 0f; t < 3f && ladle.IsSwatted; t += Time.deltaTime) yield return null;
+            Assert.IsFalse(ladle.IsSwatted, "the ladle hangs on the rail again (the bell can be rung again)");
+            Assert.IsFalse(bell.IsRinging);
+        }
+
+        [UnityTest]
+        public IEnumerator HookAtNormalSize_HoldsTheRack()
+        {
+            ParkGuards();
+            yield return GrabCat();
+            yield return OnTheRailAt(RackX);
+            Assert.IsTrue(rack.StandsOnPlate(player));
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsTrue(rack.IsHanging, "normal size is not heavy enough to bend the hook");
+            Assert.IsTrue(SwallowHUD.Instance.Keys.Visible.Any(e => e.key == "↑"), "an Up-arrow badge at the hook");
+        }
+
+        [UnityTest]
+        public IEnumerator RackWithNobodyUnderIt_KnocksOutNobody_AndRisesBackUp()
+        {
+            ParkGuards();
+            yield return GrabCat();
+            RoomTestUtil.FastForward(4f);
+            yield return OnTheRailAt(RackX);
+            SetSize(100f);
+            for (float t = 0f; t < 3f && !rack.IsDown; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(rack.IsDown, "heavy on the hook: the rack drops");
+            Assert.AreEqual(0, rack.LastKnockedOut.Count, "nobody was under it");
+            SetSize(50f);
+            for (float t = 0f; t < 30f && !rack.IsHanging; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(rack.IsHanging, "the winch pulls it back up: try again");
+        }
+
+        [UnityTest]
+        public IEnumerator GrowHeavyOnTheHook_KnocksOutTheWholeLine_ThenOutOfTheExit()
+        {
+            yield return GrabCat();
+            RoomTestUtil.FastForward();
+            yield return RingTheBellWithTheLadle();
+            yield return WaitForTheWholeLine();
+            Time.timeScale = 1f;
+            yield return OnTheRailAt(RackX);
+            SetSize(100f);
+            for (float t = 0f; t < 3f && !rack.IsDown; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(rack.IsDown);
+            Assert.AreEqual(3, rack.LastKnockedOut.Count, "all three guards were under it");
+            Assert.IsTrue(guards.All(g => !g.enabled && g.GetComponent<UnconsciousBody>() != null), "all three lie knocked out");
+            yield return OutOfTheExit();
+        }
+
+        IEnumerator OutOfTheExit()
+        {
+            SetSize(50f);
+            var end = Object.FindAnyObjectByType<GameEnd>();
+            player.Teleport(new Vector3(9.5f, 0.8f, -4.4f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.2f);
+            for (float t = 0f; t < 2f && !end.Reached; t += Time.fixedDeltaTime)
+            {
+                player.AddPush(Vector3.right * 4f);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(end.Reached, "through the exit: the end of the game");
+            StringAssert.Contains("TO BE CONTINUED", end.ScreenText);
+            Assert.IsTrue(GameplayLock.Locked, "controls and guards stop on the end screen");
+            Time.timeScale = 1f;
+            IntroCutscene.Skip = true;
+            end.PlayAgain();
+            yield return RoomTestUtil.WaitForScene("Room_01");
+            Assert.IsFalse(GameplayLock.Locked);
+            Assert.IsNull(swallower.Held, "a new game starts with an empty belly");
+        }
+
+        // ---------- No shortcuts ----------
+
+        [UnityTest]
+        public IEnumerator ExitGuard_StandsWithItsBackToTheDoor_NoWayBehindIt()
+        {
+            ParkGuards();
+            player.Teleport(new Vector3(9.0f, 0.8f, -1.5f), Quaternion.identity);
+            yield return new WaitForSeconds(0.2f);
+            bool caught = false;
+            // Try to get to the door around its side.
+            // Hug the alcove's wall and slip in at its corner: the door is only reachable past the guard's front.
+            foreach (var target in new[] { new Vector3(9.9f, 0.8f, -2.6f), new Vector3(10.4f, 0.8f, -3.5f), new Vector3(12.3f, 0.8f, -4.4f) })
+            {
+                for (float t = 0f; t < 3f && !caught; t += Time.fixedDeltaTime)
+                {
+                    caught = Caught;
+                    Vector3 to = target - player.transform.position;
+                    to.y = 0f;
+                    if (to.magnitude < 0.25f) break;
+                    player.AddPush(to.normalized * 5f);
+                    yield return new WaitForFixedUpdate();
+                }
+            }
+            for (float t = 0f; t < 1f && !caught; t += Time.deltaTime) { caught = Caught; yield return null; }
+            Assert.IsTrue(caught, "walking up to the door, the exit guard sees you");
+            Assert.IsFalse(Object.FindAnyObjectByType<GameEnd>().Reached, "no way out past it");
+        }
+
+        // Caught: the loss screen runs (the game is frozen meanwhile), then the alien is back at the checkpoint in the kitchen.
+        bool Caught => LossHandler.Instance.IsRunning || Time.timeScale == 0f || player.transform.position.x < -9f;
+
+        // ---------- The whole room, played with the guards walking ----------
+
+        [UnityTest]
+        public IEnumerator Walkthrough_Cat_Pounce_Bell_Rack_Exit()
+        {
+            // 1. Shrink, jump onto the pantry shelf, swallow the cat, back to normal size.
+            SetSize(5f);
+            player.Teleport(new Vector3(-5.4f, 0.8f, 4.3f), Quaternion.identity);
+            yield return new WaitForSeconds(0.3f);
+            player.RequestJump();
+            yield return new WaitForSeconds(0.3f);
+            yield return WalkTo(new Vector3(-5.4f, 0f, 6.6f), 1.2f);
+            yield return new WaitForSeconds(0.8f);
+            Assert.AreEqual(catItem, swallower.Target);
+            Assert.IsTrue(swallower.TrySwallowTarget());
+            yield return new WaitForSeconds(0.7f);
+            SetSize(50f);
+
+            // 2. Down to the kitchen doorway; pounce when the hall guard is on its far legs (not walking up toward the kitchen).
+            yield return WalkTo(new Vector3(-2.1f, 0f, 4.3f), 4f);
+            Assert.IsFalse(LossHandler.Instance.IsRunning, "nobody sees into the kitchen");
+            for (float t = 0f; t < 30f; t += Time.deltaTime)
+            {
+                Vector3 p = gHall.transform.position;
+                bool walkingNorth = Mathf.Abs(gHall.transform.eulerAngles.y) < 20f || Mathf.Abs(gHall.transform.eulerAngles.y - 360f) < 20f;
+                if (p.x > 4f && !walkingNorth) break;
+                yield return null;
+            }
+            powers.Toggle();
+            yield return new WaitForSeconds(1.6f);
+            Assert.IsTrue(OnRail, "up on the rail");
+
+            // 3. Along the rail to the ladle, swat it onto the bell.
+            yield return WalkTo(new Vector3(BellX - 0.9f, 0f, RailZ), 3f, 3f);
+            powers.Toggle();
+            for (float t = 0f; t < 3f && bell.TimesRung == 0; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, bell.TimesRung);
+
+            // 4. Over to the hook; when the whole line stands under the rack, grow heavy.
+            yield return WalkTo(new Vector3(RackX, 0f, RailZ), 3f, 3f);
+            yield return WaitForTheWholeLine();
+            for (int i = 0; i < 12 && !rack.IsDown; i++) { player.Meter.Step(+1); yield return new WaitForSeconds(0.1f); }
+            for (float t = 0f; t < 2f && !rack.IsDown; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(3, rack.LastKnockedOut.Count, "the whole lunch line is knocked out");
+
+            // 5. Back to normal size, off the rail, and out of the exit before they wake up.
+            SetSize(50f);
+            yield return WalkTo(new Vector3(RackX, 0f, -1.3f), 2f);
+            yield return WalkTo(new Vector3(9.0f, 0f, -1.6f), 6f);
+            yield return WalkTo(new Vector3(9.4f, 0f, -4.4f), 2f);
+            var end = Object.FindAnyObjectByType<GameEnd>();
+            for (float t = 0f; t < 3f && !end.Reached; t += Time.fixedDeltaTime)
+            {
+                Vector3 to = new Vector3(12.6f, 0f, -4.4f) - player.transform.position;
+                to.y = 0f;
+                player.AddPush(to.normalized * 5f);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(end.Reached, "out before the guards wake up");
+            Assert.IsFalse(guards.Any(g => g.enabled), "they're still out cold");
+        }
+    }
+}

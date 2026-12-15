@@ -147,8 +147,27 @@ namespace Area404
             var slot = CartridgeSlot.NearestInRange(p);
             if (slot != null) ShowKeyOnly(slot.transform.position + Vector3.up * 0.55f, slot.Prompt(swallower));
 
+            // The tray rack's hook: Up arrow (grow big and heavy) while standing at it.
+            foreach (var rack in FindObjectsByType<TrayRack>(FindObjectsSortMode.None))
+            {
+                if (!rack.IsHanging || rack.HookPlate == null) continue;
+                var player = swallower.GetComponent<PlayerController>();
+                Vector3 plate = rack.HookPlate.bounds.center;
+                plate.y = rack.HookPlate.bounds.max.y;
+                Vector3 d = plate - p;
+                if (Mathf.Abs(d.y) < 1.5f && new Vector2(d.x, d.z).magnitude < 2.2f && player != null && player.Meter != null && player.Meter.Value < rack.HeavyValue)
+                    keys.Show(plate + Vector3.up * 0.3f, "↑", "Grow heavy on the hook");
+            }
+
             var power = powers != null ? powers.Current : null;
             if (power == null) return;
+            if (power is CatPower cat)
+            {
+                var swat = cat.SwatTarget();
+                if (swat != null) { keys.Show(TopOf(swat), "F", $"Swat the {swat.DisplayName}"); return; }
+                if (cat.Perch(out Vector3 landing) != null) keys.Show(landing + Vector3.up * 0.4f, "F", "Pounce up");
+                return;
+            }
             if (power.Type == PowerType.Flamethrower)
             {
                 // The lock: F to melt it, and how far it has melted.

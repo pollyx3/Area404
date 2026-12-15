@@ -1,0 +1,301 @@
+fileFormatVersion: 2
+guid: dd34ebe9a79f597449811e556b69b400
+ModelImporter:
+  serializedVersion: 24300
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeBrass
+    second: {fileID: 2100000, guid: cd87b232cc582b942be8adb32553d0d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCanGreen
+    second: {fileID: 2100000, guid: e2119f8ab79de524db779c247016f146, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCanRed
+    second: {fileID: 2100000, guid: ebffb8aad24ad3e48aad2a73a5613f9b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCaramel
+    second: {fileID: 2100000, guid: c7bbecb3b910edc479f02be6953d03fb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCat
+    second: {fileID: 2100000, guid: db333fe450406dc4f8a97a6fe719a0f6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCatBelly
+    second: {fileID: 2100000, guid: a5eb1b5b6bb0afc408c872a068b14024, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCatNose
+    second: {fileID: 2100000, guid: b38f93da96ec98c42839eb99f60b1c95, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCatStripe
+    second: {fileID: 2100000, guid: e77024b3aae68464f9490854910be8d4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeChalk
+    second: {fileID: 2100000, guid: f8eb1338b1eb90e4e8281c2f1dcfcc68, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCounter
+    second: {fileID: 2100000, guid: 462f3717e1377134eb518bdecf448b0f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeCushion
+    second: {fileID: 2100000, guid: 0313020f0fdac224886e0d6855cc1d05, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeGlass
+    second: {fileID: 2100000, guid: c84d3e80b9c180146b7d1462f94e7ef7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeHazard
+    second: {fileID: 2100000, guid: 5d9a8c25e1a29c1409c71432ce2544ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeJelly
+    second: {fileID: 2100000, guid: c6cc800a54feb9d40852656294a9fdd3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeMash
+    second: {fileID: 2100000, guid: f4bc48b040b377447be191cd782582f3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeMenu
+    second: {fileID: 2100000, guid: 83c314ef2924b634496c9af414a42a82, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafePeas
+    second: {fileID: 2100000, guid: e487fd2748d002e408b2d25159b52f05, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafePlant
+    second: {fileID: 2100000, guid: e2be1c8e610f63b46b6bece55d39d083, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafePot
+    second: {fileID: 2100000, guid: 3ad3bc2e19e4d75408df7ccbad26db8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafePudding
+    second: {fileID: 2100000, guid: 72ab4af3805609a4a8cb323ce240aa4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeSack
+    second: {fileID: 2100000, guid: c56f22832e11ef948bfaa15bd6a2a553, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeSauce
+    second: {fileID: 2100000, guid: 91789f0a3ad1e80439ac124acc20b216, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeSeat
+    second: {fileID: 2100000, guid: 270e12a5bac36944bb3ec98711c4d783, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeSteel
+    second: {fileID: 2100000, guid: 2bd5e4d24b37f5944be19e3bd7a0c792, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeTrayPink
+    second: {fileID: 2100000, guid: 56dd82ec958da3e4fa45d8ddc6bfc6d0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeTrayTeal
+    second: {fileID: 2100000, guid: 79ad0a0bc2d20594091e5b630373e584, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeTrayYellow
+    second: {fileID: 2100000, guid: c248ceda6fd271442b688a492db79c5f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeVending
+    second: {fileID: 2100000, guid: 7855ed20ffa383f42af158d776bf03c8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropBlack
+    second: {fileID: 2100000, guid: 9f2358034506f0a4ab89a08b6889712c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropBlue
+    second: {fileID: 2100000, guid: 90cff276287572d4e85db1ae7e444750, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropDark
+    second: {fileID: 2100000, guid: 42d11dc052987094ba77200f3ac73e04, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropLight
+    second: {fileID: 2100000, guid: da6c226183370b94183af5619b2db79d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropMetal
+    second: {fileID: 2100000, guid: 84db5904abb08bb4e9d0ba9ba91ea91e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropPink
+    second: {fileID: 2100000, guid: 791b2898f146cc54b96cc895fce2d23f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropWhite
+    second: {fileID: 2100000, guid: 04a0f91859474814b9f7d22e68572879, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropWood
+    second: {fileID: 2100000, guid: a9184ab8378572e47aaad8f1fc33488e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropWoodDark
+    second: {fileID: 2100000, guid: 7980064ed6364df429916b8f7b4a176c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PropYellow
+    second: {fileID: 2100000, guid: 2355ea65e9076db489e9617562418693, type: 2}
+  materials:
+    materialImportMode: 1
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

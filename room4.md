@@ -95,11 +95,11 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
    it open. Door 3 (D3) opens.
 8. Walk through D1, D2 and D3 into the exit area. Hide behind the pillar while the exit guard walks down
    toward it. When it reaches the bottom of its walk (still looking at the pillar), go around the left of
-   the pillar, up behind the guard, and out of the exit in the right wall: the end screen.
+   the pillar, up behind the guard, and out of the exit in the right wall, on to Room 5 (the cafeteria).
 
 ## On screen
 - No hint texts (only Room 1 has them). Key badges next to things show what to press: E over a cartridge or
-  a guard you can swallow, F at the slot, Q and F over the alien.
+  a guard you can swallow, F at the slot when you carry a cartridge. No Q badges.
 
 ## Tuning (in the Inspector)
 - The layout (dividers and their thickness, doors, shelves and their height, the invisible walls' top,
@@ -111,4 +111,4 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
 - CartridgeSlot: use range, the messages, Holder (where the cartridge sits) and EjectPoint (where the old one lands).
 - Each guard: Guard (patrol points), Swallowable (Unconscious Seconds, 10). The guard prefabs hold the defaults.
 - Alarm object, Guard Alert component: speed multiplier, side-look angle and seconds.
-- Exit_End_of_Game, GameEnd: the end screen's text.
+- Exit_to_Room_05, RoomExit: the next scene (Room_05).

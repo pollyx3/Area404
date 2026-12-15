@@ -120,7 +120,7 @@ namespace Area404
         /// </summary>
         void OnNoise(Vector3 where)
         {
-            if (!isActiveAndEnabled || type == null || patrolPoints == null || patrolPoints.Length == 0) return;
+            if (!isActiveAndEnabled || type == null || patrolPoints == null || patrolPoints.Length == 0 || summoned) return;
             Vector3 d = where - transform.position;
             d.y = 0f;
             if (d.magnitude > hearingRange) return;
@@ -211,6 +211,7 @@ namespace Area404
             waitUntil = -1f;
             lookBackUntil = -1f;
             investigating = searching = false;
+            summoned = summonArrived = false;
             sideLookDone = false;
             body.isKinematic = true;
             PlaceAt(feetPosition, rotation);
@@ -321,6 +322,89 @@ namespace Area404
             return false;
         }
 
+        // ---------- Called somewhere (the lunch bell): walk to a spot, wait there, then back to the post ----------
+        bool summoned, summonArrived;
+        Vector3 summonSpot;
+        float summonYaw, summonSeconds, summonUntil;
+        System.Collections.Generic.List<Vector3> summonRoute;
+        int summonIndex;
+
+        /// <summary>True from <see cref="Summon"/> until the guard is done waiting at its spot.</summary>
+        public bool IsSummoned => summoned;
+        /// <summary>True while it stands at its spot and waits (e.g. in the lunch line).</summary>
+        public bool IsWaitingAtSpot => summoned && summonArrived;
+        public Vector3 SummonSpot => summonSpot;
+
+        /// <summary>
+        /// Leave the patrol, walk to `spot` (around tables and walls), face `faceYaw`, wait there `seconds`,
+        /// then walk back to the post and patrol on. Every guard answers, also one that stands at a post.
+        /// </summary>
+        public void Summon(Vector3 spot, float faceYaw, float seconds)
+        {
+            summoned = true;
+            summonArrived = false;
+            summonSpot = spot;
+            summonYaw = faceYaw;
+            summonSeconds = seconds;
+            summonRoute = null;
+            investigating = searching = returning = false;
+            route = null;
+            waitUntil = -1f;
+            lookBackUntil = -1f;
+            Debug.Log($"[Area404] {name} was called to {spot}");
+        }
+
+        bool Summoned()
+        {
+            if (!summoned) return false;
+            Vector3 pos = body.position;
+            if (summonArrived)
+            {
+                Quaternion face = Quaternion.Euler(0f, summonYaw, 0f);
+                body.MoveRotation(Quaternion.RotateTowards(body.rotation, face, type.turnSpeed * Time.fixedDeltaTime));
+                if (Time.time < summonUntil) return true;
+                // Done waiting: back to the post (like after waking up, but calm).
+                summoned = summonArrived = false;
+                returning = true;
+                route = null;
+                returnGoal = homePosition;
+                goalIsPost = true;
+                Debug.Log($"[Area404] {name} is done waiting and walks back to its post");
+                return false;
+            }
+
+            Vector3 goal = new Vector3(summonSpot.x, pos.y, summonSpot.z);
+            if (summonRoute == null)
+            {
+                summonRoute = GuardPath.FindFrom(pos, goal, obstacleMask, groundMask, 0.35f, 1.7f, stepHeight)
+                              ?? new System.Collections.Generic.List<Vector3> { goal };
+                summonIndex = 0;
+            }
+            Vector3 target = summonRoute[summonIndex];
+            Vector3 toTarget = target - pos;
+            toTarget.y = 0f;
+            if (toTarget.magnitude < 0.02f)
+            {
+                if (summonIndex < summonRoute.Count - 1) { summonIndex++; return true; }
+                summonArrived = true;
+                summonUntil = Time.time + summonSeconds;
+                Debug.Log($"[Area404] {name} is waiting at its spot");
+                return true;
+            }
+            Vector3 dir = toTarget.normalized;
+            Quaternion look = Quaternion.LookRotation(dir, Vector3.up);
+            Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
+            body.MoveRotation(rot);
+            if (Quaternion.Angle(rot, look) < 3f)
+            {
+                Vector3 next = pos + dir * Mathf.Min(MoveSpeed * Time.fixedDeltaTime, toTarget.magnitude);
+                if (GroundBelow(next, stepHeight, stepHeight, out float groundY)) next.y = groundY;
+                else IsFalling = true;
+                body.MovePosition(next);
+            }
+            return true;
+        }
+
         void EndReturn(string what)
         {
             returning = false;
@@ -338,6 +422,7 @@ namespace Area404
             if (Fall()) return;
             if (GameplayLock.Locked) return; // intro playing: the guard waits
             if (UpdateLookBack()) return;
+            if (Summoned()) return;
             if (Investigate()) return;
             if (ReturnToPost()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
@@ -528,7 +613,8 @@ namespace Area404
             flat.y = 0f;
             float dist = flat.magnitude;
             if (dist > ViewRange) return false;
-            if (dist < 0.01f) return true;
+            // Right on top of the guard: seen only at eye level (not high up overhead).
+            if (dist < 0.01f) return Mathf.Abs(point.y - EyePosition.y) < 1.2f;
             Vector3 forward = transform.forward;
             forward.y = 0f;
             if (Vector3.Angle(forward, flat) > HalfAngle) return false;

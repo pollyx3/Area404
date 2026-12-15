@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Area404
 {
     // Append new values at the end: the number is what's saved in prefabs and scenes.
-    public enum PowerType { None, Flamethrower, Magnet, Knife, Hammer }
+    public enum PowerType { None, Flamethrower, Magnet, Knife, Hammer, Cat }
 
     /// <summary>Anything that reacts to fire (meltable locks, burnable obstacles).</summary>
     public interface IHeatable

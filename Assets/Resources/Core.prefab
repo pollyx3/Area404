@@ -6305,6 +6305,7 @@ GameObject:
   - component: {fileID: 1384832233933374439}
   - component: {fileID: 4073473883964611969}
   - component: {fileID: 777733519901098899}
+  - component: {fileID: 7138033076089841302}
   m_Layer: 7
   m_Name: Player
   m_TagString: Untagged
@@ -6495,6 +6496,8 @@ MonoBehaviour:
   mouth: {fileID: 9159113030859927211}
   range: 2.6
   radius: 0.3
+  spread: 0.9
+  coneAngle: 30
   hitMask:
     serializedVersion: 2
     m_Bits: 1345
@@ -6605,6 +6608,26 @@ MonoBehaviour:
   jumpStretch: 0.03
   breathe: 0.022
   earFlop: 25
+--- !u!114 &7138033076089841302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6966883045593180182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a55e356ad1b2002428270d93772b5845, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Area404::Area404.CatPower
+  autoOffSeconds: 3
+  pounceRange: 6
+  pounceMaxRise: 4.8
+  apexAbove: 0.9
+  hopDistance: 3
+  hopHeight: 1.2
+  swatReach: 1.5
+  cooldown: 0.5
 --- !u!1 &7380040345639816522
 GameObject:
   m_ObjectHideFlags: 0
@@ -7188,6 +7211,7 @@ MonoBehaviour:
   hintLabel: {fileID: 1165761045916414799}
   toastSeconds: 2.5
   lockProgressRange: 3.5
+  hammerPromptRange: 3.5
 --- !u!1001 &3806029497065023115
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -51,6 +51,11 @@ namespace Area404
         bool restoreInterpolation;
 
         public bool IsGrounded { get; private set; }
+        /// <summary>True from a <see cref="Launch"/> until the player lands: it flies its arc, no steering.</summary>
+        public bool IsLaunched { get; private set; }
+        float launchedAt;
+        /// <summary>Gravity right now (m/s²), with the size meter's multiplier.</summary>
+        public float CurrentGravity => baseGravity * (meter != null ? meter.GravityMultiplier : 1f);
         /// <summary>Last time the player was standing on the ground (not reset by jumping).</summary>
         public float LastTimeOnGround { get; private set; } = -1f;
         public float LastLandingSpeed { get; private set; }
@@ -107,6 +112,20 @@ namespace Area404
             pendingPush += velocity;
         }
 
+        /// <summary>
+        /// Throw the player along an arc (the cat's pounce): set this velocity and fly it without steering
+        /// until landing. Gravity still pulls as usual.
+        /// </summary>
+        public void Launch(Vector3 velocity)
+        {
+            body.linearVelocity = velocity;
+            IsLaunched = true;
+            launchedAt = Time.time;
+            IsGrounded = false;
+            lastGroundedTime = -1f;
+            lastJumpPressedTime = -1f;
+        }
+
         /// <summary>Instantly move the player (spawns, room changes, checkpoints).</summary>
         public void Teleport(Vector3 position, Quaternion rotation)
         {
@@ -124,6 +143,7 @@ namespace Area404
             pendingPush = Vector3.zero;
             lastJumpPressedTime = -1f;
             IsGrounded = false;
+            IsLaunched = false;
         }
 
         void FixedUpdate()
@@ -146,6 +166,17 @@ namespace Area404
                     var receiver = groundHit.collider.GetComponentInParent<ILandingReceiver>();
                     receiver?.OnPlayerLanded(this, LastLandingSpeed);
                 }
+            }
+
+            // A pounce flies its arc until it lands (a moment after take-off, so the take-off isn't a landing).
+            if (IsLaunched && IsGrounded && Time.time - launchedAt > 0.15f) IsLaunched = false;
+            if (IsLaunched)
+            {
+                pendingPush = Vector3.zero;
+                velocity.y -= gravity * Time.fixedDeltaTime;
+                velocity.y = Mathf.Max(velocity.y, -normalMaxFallSpeed * gravityMul);
+                body.linearVelocity = velocity;
+                return;
             }
 
             // Horizontal movement relative to the camera, plus any push (wind) from last step.
