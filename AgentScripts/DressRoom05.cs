@@ -21,7 +21,7 @@ public static class DressRoom05
     static Mesh softBox;
 
     static readonly string[] Models = { "ServingCounter", "CeilingRail", "TrayRack", "LunchBell", "Ladle", "Cat", "CafeTable",
-        "Stove", "Sink", "Pantry", "Vending", "TrashBin", "MenuBoard", "Plant" };
+        "Stove", "Sink", "Pantry", "Vending", "TrashBin", "MenuBoard", "Plant", "Stool" };
 
     public static string All()
     {
@@ -198,36 +198,36 @@ public static class DressRoom05
             if (mf.name.StartsWith("Wall_") || mf.name.StartsWith("Kitchen_Wall") || mf.name.StartsWith("Exit_Alcove")) mf.sharedMesh = softBox;
         }
 
-        // ---------- Kitchen ----------
-        const float back = 7f;
+        // ---------- Kitchen (front left): stove and pantry against the kitchen wall, facing the camera ----------
+        float back = BuildRoom05.KitchenZ - BuildRoom05.WallT / 2f;
         Hide(Find("Stoves"));
-        Prop("Stove", new Vector3(-10.4f, 0f, back), 180f);
-        Prop("Stove", new Vector3(-8.8f, 0f, back), 180f);
+        Prop("Stove", new Vector3(-10.8f, 0f, back), 180f);
         Hide(Find("Sink"));
-        Prop("Sink", new Vector3(-3.0f, 0f, back), 180f);
+        Prop("Sink", new Vector3(-12.6f, 0f, -5.6f), 90f);
         Hide(Find("Pantry_Shelf"));
         Prop("Pantry", new Vector3(BuildRoom05.PantryX, 0f, back), 180f);
+        // The menu on the kitchen's side wall.
+        Prop("MenuBoard", new Vector3(BuildRoom05.KitchenX - BuildRoom05.WallT / 2f, 0.2f, -5.3f), -90f);
 
         // The cat: a curled-up tabby on the pantry's cushion (the swallowable thing; its collider matches the model).
         var cat = Find("Cat");
         Object.DestroyImmediate(cat.GetComponent<MeshRenderer>());
         Object.DestroyImmediate(cat.GetComponent<MeshFilter>());
-        cat.transform.SetPositionAndRotation(new Vector3(BuildRoom05.PantryX, BuildRoom05.PantryTop + 0.06f, back - 0.45f), Quaternion.Euler(0f, -80f, 0f));
+        cat.transform.SetPositionAndRotation(new Vector3(BuildRoom05.PantryX, BuildRoom05.PantryTop + 0.06f, BuildRoom05.PantryZ), Quaternion.Euler(0f, 80f, 0f));
         cat.transform.localScale = Vector3.one;
         var cc = cat.GetComponent<CapsuleCollider>();
         cc.direction = 0;
         cc.radius = 0.2f;
         cc.height = 0.72f;
         cc.center = new Vector3(0f, 0.2f, 0f);
-        Prop("Cat", cat.transform.position, -80f, cat.transform).transform.localPosition = Vector3.zero;
+        Prop("Cat", cat.transform.position, 80f, cat.transform).transform.localPosition = Vector3.zero;
 
         // ---------- Serving line ----------
         Hide(Find("Serving_Counter"));
-        float counterBack = BuildRoom05.KitchenZ - BuildRoom05.WallT / 2f;
+        // Its back against the kitchen wall, the food facing the hall (+z).
+        float counterBack = BuildRoom05.KitchenZ + BuildRoom05.WallT / 2f;
         for (int i = 0; i < 4; i++)
-            Prop("ServingCounter", new Vector3(BuildRoom05.CounterX0 + 1.1f + i * 2.2f, 0f, counterBack), 180f);
-        // The menu hangs on the kitchen's back wall, above the stoves (the front wall is low).
-        Prop("MenuBoard", new Vector3(-9.6f, 1.0f, back), 180f);
+            Prop("ServingCounter", new Vector3(BuildRoom05.CounterX0 + 1.1f + i * 2.2f, 0f, counterBack), 0f);
 
         Hide(Find("Ceiling_Rail"));
         foreach (var h in FindAll("Rail_Hanger")) Object.DestroyImmediate(h);
@@ -263,6 +263,8 @@ public static class DressRoom05
         SolidProp("TrashBin", new Vector3(11.9f, 0f, 6.3f), 0f);
         SolidProp("Plant", new Vector3(-0.2f, 0f, 6.4f), 0f);
         SolidProp("Plant", new Vector3(11.9f, 0f, -6.4f), 0f);
+        // The exit guard's stool (it sits there until the cat makes a mess).
+        Prop("Stool", new Vector3(BuildRoom05.InnerXPublic - 0.8f, 0f, BuildRoom05.ExitZ), 0f);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);

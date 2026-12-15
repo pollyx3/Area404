@@ -21,25 +21,29 @@ public static class BuildRoom05
     const string Mats = "Assets/Art/Materials/Room05/";
     const int Ground = 6, IgnoreRaycast = 2, Swallowable = 10;
     const float Height = 3f, InnerX = 12.6f, InnerZ = 7f, BlockTop = 15f;
+    public const float InnerXPublic = InnerX;
 
-    // Kitchen: front wall along z = KitchenZ from the left wall to the kitchen door; side wall at x = KitchenX.
-    public const float KitchenZ = 3.4f, KitchenDoorX0 = -3.0f, KitchenX = -1.0f, WallT = 0.4f, KitchenFrontH = 1.3f;
-    // Serving counter in front of the kitchen wall.
-    public const float CounterTop = 1.05f, CounterZ0 = 2.3f, CounterX0 = -12.2f, CounterX1 = -3.4f;
+    // Kitchen (front left, near the camera): its wall to the hall along z = KitchenZ, from the left wall to the
+    // kitchen door; side wall at x = KitchenX. The kitchen is the part with z < KitchenZ.
+    public const float KitchenZ = -3.4f, KitchenDoorX0 = -3.0f, KitchenX = -1.0f, WallT = 0.4f, KitchenFrontH = 1.3f;
+    // Serving counter on the hall side of the kitchen wall (from the wall to CounterEdgeZ).
+    public const float CounterTop = 1.05f, CounterEdgeZ = -2.3f, CounterX0 = -12.2f, CounterX1 = -3.4f;
     // Ceiling rail over the lunch line.
-    public const float RailTop = 4.4f, RailX0 = -10.6f, RailX1 = -2.2f, RailZ = 0.4f, RailWidth = 1.0f;
+    public const float RailTop = 4.4f, RailX0 = -10.6f, RailX1 = -2.2f, RailZ = -0.4f, RailWidth = 1.0f;
     // Hanging tray rack (center) and its hook plate on the rail.
     public const float RackX = -7.0f, RackBottom = 2.5f;
     // Lunch bell under the rail's front edge, and the ladle on the rail above it.
-    public const float BellX = -3.6f, BellZ = -0.35f;
-    // Pantry shelf in the kitchen with the cat on top.
-    public const float PantryX = -6.0f, PantryTop = 2.7f;
+    public const float BellX = -3.6f, BellZ = 0.35f;
+    // Pantry shelf in the kitchen (against the kitchen wall) with the cat on top.
+    public const float PantryX = -6.0f, PantryTop = 2.7f, PantryZ = KitchenZ - WallT / 2f - 0.45f;
+    // The entry door from Room 4: the left wall, back corner.
+    public const float SpawnX = -11.4f, SpawnZ = 5.0f;
     public const float ExitZ = -4.4f, ExitHalf = 0.9f, AlcoveX = 10.2f, AlcoveHalf = 1.4f;
 
     public static string All()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return "Exit Play Mode first.";
-        var log = new List<string> { AddCatPower(), BuildRoom(), LinkRoom04() };
+        var log = new List<string> { AddCatPower(), AddCatLook(), BuildRoom(), LinkRoom04() };
         AddToBuildSettings(RoomPath);
         AssetDatabase.SaveAssets();
         return string.Join("\n", log);
@@ -108,21 +112,22 @@ public static class BuildRoom05
         // still stops anybody from climbing over it.
         Box("Kitchen_Wall_Front", kitchen, new Vector3(-InnerX + frontLen / 2f, KitchenFrontH / 2f, kzc), new Vector3(frontLen, KitchenFrontH, WallT), wallMat, Ground);
         Invisible("Kitchen_Wall_Front_Above", kitchen, new Vector3(-InnerX + frontLen / 2f, (KitchenFrontH + BlockTop) / 2f, kzc), new Vector3(frontLen, BlockTop - KitchenFrontH, WallT));
-        float sideLen = InnerZ - (kzc - WallT / 2f);
-        Box("Kitchen_Wall_Side", kitchen, new Vector3(KitchenX, Height / 2f, InnerZ - sideLen / 2f), new Vector3(WallT, Height, sideLen), wallMat, Ground);
-        Invisible("Kitchen_Wall_Side_Above", kitchen, new Vector3(KitchenX, (Height + BlockTop) / 2f, InnerZ - sideLen / 2f), new Vector3(WallT, BlockTop - Height, sideLen));
+        float sideLen = (kzc + WallT / 2f) + InnerZ;
+        Box("Kitchen_Wall_Side", kitchen, new Vector3(KitchenX, Height / 2f, -InnerZ + sideLen / 2f), new Vector3(WallT, Height, sideLen), wallMat, Ground);
+        Invisible("Kitchen_Wall_Side_Above", kitchen, new Vector3(KitchenX, (Height + BlockTop) / 2f, -InnerZ + sideLen / 2f), new Vector3(WallT, BlockTop - Height, sideLen));
 
         // The pantry shelf: the cat sleeps on top (too high for a normal jump: shrink to jump up).
-        Box("Pantry_Shelf", kitchen, new Vector3(PantryX, PantryTop / 2f, InnerZ - 0.45f), new Vector3(1.6f, PantryTop, 0.9f), woodMat, Ground);
-        MakeCat(kitchen, new Vector3(PantryX, PantryTop + 0.22f, InnerZ - 0.45f));
-        // Stoves along the back wall (low).
-        Box("Stoves", kitchen, new Vector3(-9.6f, 0.45f, InnerZ - 0.45f), new Vector3(3.2f, 0.9f, 0.9f), metalMat, Ground);
-        Box("Sink", kitchen, new Vector3(-3.0f, 0.45f, InnerZ - 0.45f), new Vector3(2.0f, 0.9f, 0.9f), metalMat, Ground);
+        Box("Pantry_Shelf", kitchen, new Vector3(PantryX, PantryTop / 2f, PantryZ), new Vector3(1.6f, PantryTop, 0.9f), woodMat, Ground);
+        MakeCat(kitchen, new Vector3(PantryX, PantryTop + 0.22f, PantryZ));
+        // A stove (low, far enough from the pantry that no jump from it reaches the cat) and the sink on the left wall.
+        Box("Stoves", kitchen, new Vector3(-10.8f, 0.45f, PantryZ), new Vector3(1.6f, 0.9f, 0.9f), metalMat, Ground);
+        Box("Sink", kitchen, new Vector3(-InnerX + 0.45f, 0.45f, -5.6f), new Vector3(0.9f, 0.9f, 2.0f), metalMat, Ground);
 
         // ---------- Serving counter ----------
         var line = new GameObject("LunchLine").transform;
-        Box("Serving_Counter", line, new Vector3((CounterX0 + CounterX1) / 2f, CounterTop / 2f, (CounterZ0 + kzc - WallT / 2f) / 2f),
-            new Vector3(CounterX1 - CounterX0, CounterTop, kzc - WallT / 2f - CounterZ0), counterMat, Ground);
+        float counterBack = kzc + WallT / 2f;
+        Box("Serving_Counter", line, new Vector3((CounterX0 + CounterX1) / 2f, CounterTop / 2f, (CounterEdgeZ + counterBack) / 2f),
+            new Vector3(CounterX1 - CounterX0, CounterTop, CounterEdgeZ - counterBack), counterMat, Ground);
 
         // ---------- Ceiling rail (only the cat's pounce reaches it) ----------
         var rail = Box("Ceiling_Rail", line, new Vector3((RailX0 + RailX1) / 2f, RailTop - 0.15f, RailZ), new Vector3(RailX1 - RailX0, 0.3f, RailWidth), metalMat, Ground);
@@ -171,7 +176,7 @@ public static class BuildRoom05
         ladle.layer = 0;
         ladle.transform.SetParent(bell.transform, false);
         // On the rail's front edge, just over the bell (it hangs half over the edge).
-        ladle.transform.position = new Vector3(BellX, RailTop + 0.08f, RailZ - RailWidth / 2f + 0.05f);
+        ladle.transform.position = new Vector3(BellX, RailTop + 0.08f, RailZ + RailWidth / 2f - 0.05f);
         ladle.transform.localScale = new Vector3(0.9f, 0.12f, 0.25f);
         ladle.GetComponent<Renderer>().sharedMaterial = metalMat;
         var lrb = ladle.AddComponent<Rigidbody>();
@@ -182,13 +187,13 @@ public static class BuildRoom05
         Set(lb, "striker", sw);
         Set(lb, "swinging", swing);
 
-        // Line spots: under the rack, facing the counter.
+        // Line spots: under the rack, facing the counter (toward the kitchen, -z).
         var spots = new List<Transform>();
         foreach (float x in new[] { RackX - 1.4f, RackX, RackX + 1.4f })
         {
             var s = new GameObject("LineSpot").transform;
             s.SetParent(bell.transform, false);
-            s.SetPositionAndRotation(new Vector3(x, 0f, RailZ), Quaternion.identity);
+            s.SetPositionAndRotation(new Vector3(x, 0f, RailZ), Quaternion.Euler(0f, 180f, 0f));
             spots.Add(s);
         }
         var lso = new SerializedObject(lb);
@@ -199,7 +204,7 @@ public static class BuildRoom05
 
         // ---------- Dining tables (low: 0.75 m) ----------
         var tables = new GameObject("Tables").transform;
-        foreach (var p in new[] { new Vector3(-8.2f, 0f, -4.6f), new Vector3(-4.6f, 0f, -4.6f),
+        foreach (var p in new[] { new Vector3(-8.2f, 0f, 4.6f), new Vector3(-4.6f, 0f, 4.6f),
                                   new Vector3(2.8f, 0f, -4.0f), new Vector3(6.2f, 0f, -4.0f),
                                   new Vector3(3.2f, 0f, 0.6f), new Vector3(7.2f, 0f, 0.6f),
                                   new Vector3(3.2f, 0f, 4.6f), new Vector3(7.2f, 0f, 4.6f) })
@@ -208,21 +213,33 @@ public static class BuildRoom05
         // ---------- Guards ----------
         var slow = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Guard_Slow.prefab");
         var fast = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Guard_Fast.prefab");
-        // Walks back and forth in front of the lunch line.
-        MakeGuard(slow, "Guard_Line", new Vector3(-10.8f, 0f, -1.6f), 90f,
-            new[] { new Vector3(-4.4f, 0f, -1.6f), new Vector3(-10.8f, 0f, -1.6f) });
-        // A loop around the middle tables.
-        MakeGuard(slow, "Guard_Hall", new Vector3(0.6f, 0f, -2.0f), 90f,
+        // All three start the room eating lunch (seated, facing their table); the alien's first cat trick gets
+        // them up (LunchBreak). Then the line guard walks back and forth in front of the lunch line, the hall
+        // guard loops around the middle tables, and the exit guard stands in front of the exit, its back to the
+        // door (no way to get behind it). A seated guard's post is the last point of its patrol.
+        var gLine = MakeGuard(slow, "Guard_Line", new Vector3(-4.1f, 0f, 4.6f - BenchOffset), 0f,
+            new[] { new Vector3(-10.8f, 0f, 1.6f), new Vector3(-4.4f, 0f, 1.6f) });
+        Seat(gLine, new Vector3(-4.1f, 0f, 3.05f));
+        var gHall = MakeGuard(slow, "Guard_Hall", new Vector3(2.7f, 0f, 4.6f - BenchOffset), 0f,
             new[] { new Vector3(8.6f, 0f, -2.0f), new Vector3(8.6f, 0f, -6.0f), new Vector3(0.6f, 0f, -6.0f), new Vector3(0.6f, 0f, -2.0f) }, false);
-        // Stands in front of the exit, its back to the door (no way to get behind it).
-        MakeGuard(fast, "Guard_Exit", new Vector3(InnerX - 1.0f, 0f, ExitZ), -90f, new Vector3[0]);
+        Seat(gHall, new Vector3(2.7f, 0f, 3.05f));
+        // On a stool in the exit alcove (it stands up right there).
+        var gExit = MakeGuard(fast, "Guard_Exit", new Vector3(InnerX - 0.85f, 0f, ExitZ), -90f, new Vector3[0]);
+        Seat(gExit, new Vector3(InnerX - 1.25f, 0f, ExitZ));
+        var lunch = new GameObject("LunchBreak").AddComponent<LunchBreak>();
+        var lso2 = new SerializedObject(lunch);
+        var lg = lso2.FindProperty("guards");
+        var all = new[] { gLine, gHall, gExit };
+        lg.arraySize = all.Length;
+        for (int i = 0; i < all.Length; i++) lg.GetArrayElementAtIndex(i).objectReferenceValue = all[i].GetComponent<Guard>();
+        lso2.ApplyModifiedPropertiesWithoutUndo();
 
-        // ---------- Arrival (closed door, left wall, front corner, like Room 4), spawn, checkpoint ----------
-        const float spawnZ = -5.4f;
+        // ---------- Arrival (closed door, left wall, back corner), spawn, checkpoint ----------
+        const float spawnZ = SpawnZ;
         var entry = new GameObject("Entry_Door_from_Room_04").transform;
         Box("Doorway_Dark", entry, new Vector3(-InnerX + 0.02f, 1.55f, spawnZ), new Vector3(0.04f, 3.1f, 2.4f), darkMat, 0, false);
         Box("Door_Metal (closed behind you)", entry, new Vector3(-InnerX + 0.05f, 1.5f, spawnZ), new Vector3(0.06f, 3.0f, 2.2f), AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Graybox/Graybox_Metal_Door.mat"), 0, false);
-        var spawnPos = new Vector3(-11.4f, 0.8f, spawnZ);
+        var spawnPos = new Vector3(SpawnX, 0.8f, spawnZ);
         var spawn = Root("Spawn_default");
         spawn.transform.SetPositionAndRotation(spawnPos, Quaternion.Euler(0f, 90f, 0f));
         var cp = new GameObject("Checkpoint");
@@ -332,6 +349,62 @@ public static class BuildRoom05
         so.ApplyModifiedPropertiesWithoutUndo();
         Set(g.GetComponent<Area404.Swallowable>(), "displayName", "Guard");
         return g;
+    }
+
+    /// <summary>How far a bench (where a guard sits) is from its table's middle (CafeTable).</summary>
+    const float BenchOffset = 0.72f;
+
+    static void Seat(GameObject guard, Vector3 standSpot)
+    {
+        var so = new SerializedObject(guard.GetComponent<Guard>());
+        so.FindProperty("seatedAtStart").boolValue = true;
+        so.FindProperty("standSpot").vector3Value = standSpot;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>
+    /// The alien-cat look (ears, stripes, whiskers, nose, paws, tail) on the player in Resources/Core: a child of
+    /// the drawn body lined up with the alien model, shown by CatLook while the cat is in the belly.
+    /// </summary>
+    static string AddCatLook()
+    {
+        const string fbx = "Assets/Art/Models/AlienCatLook.fbx";
+        var imp = (ModelImporter)AssetImporter.GetAtPath(fbx);
+        if (imp == null) return "Core: " + fbx + " missing";
+        imp.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+        imp.importAnimation = false; imp.importCameras = false; imp.importLights = false;
+        foreach (var n in new[] { "CafeCat", "CafeCatStripe", "CafeCatNose", "CafeCatBelly", "PropDark" })
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Art/Materials/Props/{n}.mat");
+            if (m != null) imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), n), m);
+        }
+        imp.SaveAndReimport();
+
+        const string core = "Assets/Resources/Core.prefab";
+        var root = PrefabUtility.LoadPrefabContents(core);
+        var player = root.GetComponentInChildren<PlayerController>(true);
+        var alien = player.GetComponentsInChildren<Transform>(true).First(t => t.name == "AlienModel");
+        var old = alien.parent.Find("CatLook");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        var look = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(fbx), alien.parent);
+        look.name = "CatLook";
+        look.transform.SetLocalPositionAndRotation(alien.localPosition, alien.localRotation);
+        look.transform.localScale = alien.localScale;
+        foreach (var t in look.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = alien.gameObject.layer;
+        foreach (var r in look.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        look.SetActive(false);
+        var cl = player.GetComponent<CatLook>() ?? player.gameObject.AddComponent<CatLook>();
+        var so = new SerializedObject(cl);
+        so.FindProperty("look").objectReferenceValue = look;
+        so.FindProperty("tail").objectReferenceValue = look.GetComponentsInChildren<Transform>(true).First(t => t.name == "CatTail");
+        var hide = alien.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("Ear_") || r.name.StartsWith("Hand_")).ToArray();
+        var hp = so.FindProperty("hideWhileCat");
+        hp.arraySize = hide.Length;
+        for (int i = 0; i < hide.Length; i++) hp.GetArrayElementAtIndex(i).objectReferenceValue = hide[i];
+        so.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.SaveAsPrefabAsset(root, core);
+        PrefabUtility.UnloadPrefabContents(root);
+        return $"Core: alien-cat look added (hides {hide.Length} alien parts)";
     }
 
     static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat, int layer, bool collider = true)

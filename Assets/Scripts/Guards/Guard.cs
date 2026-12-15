@@ -41,6 +41,15 @@ namespace Area404
         [Tooltip("How long the guard looks around (left, then right) where the noise was, before going back to its patrol.")]
         [SerializeField, Min(0.2f)] float searchSeconds = 3f;
 
+        [Header("Seated (e.g. eating lunch)")]
+        [Tooltip("Starts the room sitting at its place (a bench, a stool): it doesn't patrol until StandUp() (it still sees).")]
+        [SerializeField] bool seatedAtStart;
+        [Tooltip("Where it steps to when it stands up (out from the table). Then it walks to its patrol: to the last patrol point, its post from then on.")]
+        [SerializeField] Vector3 standSpot;
+        [Tooltip("Sitting: how much higher the body is, and how far forward the legs go (under the table).")]
+        [SerializeField] float seatLift = 0.12f, legsForward = 0.3f;
+        [SerializeField, Min(0.05f)] float standUpSeconds = 0.4f;
+
         Rigidbody body;
         bool investigating, searching, returning;
         System.Collections.Generic.List<Vector3> route; // the way back to the post (corners), once on the floor
@@ -93,6 +102,99 @@ namespace Area404
             legStart = transform.position;
             homePosition = transform.position;
             homeRotation = transform.rotation;
+            if (seatedAtStart) { seated = true; SetSeatPose(true); }
+        }
+
+        // ---------- Sitting (eating lunch): no patrol until it stands up ----------
+        bool seated, standing;
+        float standT;
+        Vector3 standFrom, standGoal;
+        Transform[] poseParts;
+        Vector3[] posePos;
+        Quaternion[] poseRot;
+
+        /// <summary>True while it sits (or is getting up).</summary>
+        public bool IsSeated => seated || standing;
+        public Vector3 StandSpot => standSpot;
+
+        /// <summary>Sitting pose: the body a little higher (on the bench), the legs forward (under the table).</summary>
+        void SetSeatPose(bool sit)
+        {
+            if (poseParts == null)
+            {
+                var list = new System.Collections.Generic.List<Transform>();
+                foreach (Transform c in transform)
+                    if (c.name != "VisionCone") list.Add(c); // the drawn guard (the cone stays on the floor)
+                foreach (var t in GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith("Boot_") || t.name.StartsWith("Leg_") || t.name.StartsWith("Knee_")) list.Add(t);
+                poseParts = list.ToArray();
+                posePos = new Vector3[poseParts.Length];
+                poseRot = new Quaternion[poseParts.Length];
+                for (int i = 0; i < poseParts.Length; i++) { posePos[i] = poseParts[i].localPosition; poseRot[i] = poseParts[i].localRotation; }
+            }
+            for (int i = 0; i < poseParts.Length; i++) poseParts[i].SetLocalPositionAndRotation(posePos[i], poseRot[i]);
+            if (!sit) return;
+            Vector3 up = Vector3.up, fwd = transform.forward, right = transform.right;
+            foreach (var p in poseParts)
+            {
+                if (p.parent == transform) { p.position += up * seatLift; continue; }
+                if (p.name.StartsWith("Leg_")) { p.rotation = Quaternion.AngleAxis(90f, right) * p.rotation; p.position += fwd * legsForward * 0.5f + up * 0.13f; }
+                else if (p.name.StartsWith("Knee_")) p.position += fwd * legsForward + up * 0.12f;
+                else p.position += fwd * legsForward - up * seatLift; // boots on the floor in front
+            }
+        }
+
+        /// <summary>Get up from the seat: step out to the stand spot, then walk to the patrol and patrol.</summary>
+        public void StandUp()
+        {
+            if (!seated) return;
+            seated = false;
+            standing = true;
+            standT = 0f;
+            SetSeatPose(false);
+            standFrom = body.position;
+            standGoal = new Vector3(standSpot.x, body.position.y, standSpot.z);
+            Debug.Log($"[Area404] {name} stands up");
+        }
+
+        /// <summary>Stand up at once (no step animation).</summary>
+        public void StandUpNow()
+        {
+            if (!seated && !standing) return;
+            seated = standing = false;
+            SetSeatPose(false);
+            PlaceAt(new Vector3(standSpot.x, body.position.y, standSpot.z), body.rotation);
+            AfterStandUp();
+        }
+
+        bool Seated()
+        {
+            if (seated) return true;
+            if (!standing) return false;
+            standT += Time.fixedDeltaTime / standUpSeconds;
+            body.MovePosition(Vector3.Lerp(standFrom, standGoal, Mathf.SmoothStep(0f, 1f, standT)));
+            if (standT >= 1f) { standing = false; AfterStandUp(); }
+            return true;
+        }
+
+        /// <summary>Its post from now on: the last patrol point, facing the first (it walks there, then patrols);
+        /// with no patrol, where it stood up.</summary>
+        void AfterStandUp()
+        {
+            int n = patrolPoints != null ? patrolPoints.Length : 0;
+            if (n == 0) { homePosition = body.position; homeRotation = body.rotation; return; }
+            homePosition = PatrolPoint(n - 1);
+            homePosition.y = body.position.y;
+            Vector3 d = PatrolPoint(0) - PatrolPoint(n - 1);
+            d.y = 0f;
+            homeRotation = d.sqrMagnitude > 0.01f ? Quaternion.LookRotation(d) : body.rotation;
+            index = 0;
+            step = 1;
+            waitUntil = -1f;
+            returning = true;
+            route = null;
+            returnGoal = homePosition;
+            goalIsPost = true;
         }
 
         /// <summary>Where the guard started (its post): it goes back here when it wakes up.</summary>
@@ -120,7 +222,7 @@ namespace Area404
         /// </summary>
         void OnNoise(Vector3 where)
         {
-            if (!isActiveAndEnabled || type == null || patrolPoints == null || patrolPoints.Length == 0 || summoned) return;
+            if (!isActiveAndEnabled || type == null || patrolPoints == null || patrolPoints.Length == 0 || summoned || IsSeated) return;
             Vector3 d = where - transform.position;
             d.y = 0f;
             if (d.magnitude > hearingRange) return;
@@ -204,6 +306,7 @@ namespace Area404
         /// </summary>
         public void WakeUpAt(Vector3 feetPosition, Quaternion rotation)
         {
+            if (IsSeated) { seated = standing = false; SetSeatPose(false); AfterStandUp(); }
             patrolOffset = Vector3.zero;
             index = 0;
             step = 1;
@@ -341,6 +444,7 @@ namespace Area404
         /// </summary>
         public void Summon(Vector3 spot, float faceYaw, float seconds)
         {
+            StandUpNow(); // a guard still eating jumps up
             summoned = true;
             summonArrived = false;
             summonSpot = spot;
@@ -421,6 +525,7 @@ namespace Area404
             if (type == null) return;
             if (Fall()) return;
             if (GameplayLock.Locked) return; // intro playing: the guard waits
+            if (Seated()) return;
             if (UpdateLookBack()) return;
             if (Summoned()) return;
             if (Investigate()) return;

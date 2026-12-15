@@ -20,6 +20,8 @@ namespace Area404
         [SerializeField, Min(0.2f)] float apexAbove = 0.9f;
         [Tooltip("With no perch in range: a hop this far forward.")]
         [SerializeField, Min(0.5f)] float hopDistance = 3f;
+        [Tooltip("What a pounce can't go through: Ground (walls) and Ignore Raycast (invisible walls).")]
+        [SerializeField] LayerMask blockers = (1 << 6) | (1 << 2);
         [SerializeField, Min(0.2f)] float hopHeight = 1.2f;
 
         [Header("Swat")]
@@ -43,6 +45,17 @@ namespace Area404
 
         /// <summary>What the last F did: "swat", "pounce", "hop" (or null).</summary>
         public string LastAction { get; private set; }
+
+        /// <summary>Every cat trick (swat, pounce, hop), where the alien was. The cafeteria guards eating lunch
+        /// jump up at the first one (<see cref="LunchBreak"/>).</summary>
+        public static event System.Action<Vector3> Mischief;
+
+        bool Did(string action)
+        {
+            LastAction = action;
+            Mischief?.Invoke(transform.position);
+            return true;
+        }
 
         protected override void OnSwitched(bool on) { }
 
@@ -89,6 +102,9 @@ namespace Area404
                 Vector3 flat = l - feet;
                 flat.y = 0f;
                 if (flat.magnitude > pounceRange || flat.magnitude >= bestD) continue;
+                // A wall (or an invisible wall) in the way: no pounce through it.
+                if (Physics.Linecast(feet + Vector3.up * 1.0f, l + Vector3.up * 0.5f, out RaycastHit hit, blockers, QueryTriggerInteraction.Ignore)
+                    && hit.collider.GetComponent<PouncePerch>() != perch && Vector3.Distance(hit.point, l) > 1.2f) continue;
                 bestD = flat.magnitude;
                 best = perch;
                 landing = l;
@@ -104,8 +120,7 @@ namespace Area404
             {
                 nextUse = Time.time + cooldown;
                 target.Swat(transform.position);
-                LastAction = "swat";
-                return true;
+                return Did("swat");
             }
             if (!Player.IsGrounded) return false;
             nextUse = Time.time + cooldown;
@@ -113,16 +128,14 @@ namespace Area404
             if (Perch(out Vector3 landing) != null)
             {
                 Jump(feet, landing);
-                LastAction = "pounce";
                 Debug.Log($"[Area404] Cat pounce onto the perch at {landing}");
-                return true;
+                return Did("pounce");
             }
             Vector3 fwd = transform.forward;
             fwd.y = 0f;
             fwd.Normalize();
             Jump(feet, feet + fwd * hopDistance, hopHeight);
-            LastAction = "hop";
-            return true;
+            return Did("hop");
         }
 
         /// <summary>Fly from `from` to `to` (feet positions) over an arc `apexAbove` higher than the higher end.</summary>
