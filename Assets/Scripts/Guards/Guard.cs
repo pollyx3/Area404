@@ -17,6 +17,8 @@ namespace Area404
         [SerializeField] Vector3[] patrolPoints = new Vector3[0];
         [Tooltip("Walk back and forth instead of looping.")]
         [SerializeField] bool pingPong;
+        [Tooltip("Optional: world positions walked once, in order, before the patrol starts (e.g. coming into the room through a door). Empty = patrol right away.")]
+        [SerializeField] Vector3[] entryRoute = new Vector3[0];
         [Tooltip("Height of the eyes. Obstacles lower than this do not block the view.")]
         [SerializeField, Min(0.1f)] float eyeHeight = 1.4f;
         [Tooltip("What blocks the view: Ground (walls, pillars) and Ignore Raycast (invisible room bounds). Triggers never block.")]
@@ -64,6 +66,7 @@ namespace Area404
         float downFromY;
         float clearLeft; // after landing: walk this much more, away from the edge
         float fallSpeed;
+        int entryIndex;
 
         /// <summary>True while the guard is falling (it doesn't walk or turn meanwhile).</summary>
         public bool IsFalling { get; private set; }
@@ -74,6 +77,8 @@ namespace Area404
         /// <summary>True while the guard has left its patrol to check a noise.</summary>
         public bool IsInvestigating => investigating;
         public Vector3 InvestigatePoint => investigatePoint;
+        /// <summary>True while the guard walks its entry route (before its patrol starts).</summary>
+        public bool IsWalkingIn => entryRoute != null && entryIndex < entryRoute.Length;
         public float ViewRange => type != null ? type.viewRange * AlertViewMultiplier : 0f;
         /// <summary>True while the guard has stopped to look somewhere else (alert side look, or a look back).</summary>
         public bool IsLookingBack => Time.time < lookBackUntil;
@@ -96,6 +101,8 @@ namespace Area404
         public void SetPatrol(Vector3[] points)
         {
             patrolPoints = points ?? new Vector3[0];
+            entryRoute = new Vector3[0];
+            entryIndex = 0;
             patrolOffset = Vector3.zero;
             index = 0;
             step = 1;
@@ -209,6 +216,7 @@ namespace Area404
             body.isKinematic = true;
             PlaceAt(feetPosition, rotation);
             gettingDown = false;
+            if (entryRoute != null) entryIndex = entryRoute.Length; // knocked out on the way in: patrol from here
             if (hasStopped && feetPosition.y > stoppedAt.y + stepHeight)
             {
                 gettingDown = true;
@@ -310,6 +318,7 @@ namespace Area404
             if (GetDown()) return;
             if (UpdateLookBack()) return;
             if (Investigate()) return;
+            if (WalkIn()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
 
             Vector3 target = PatrolPoint(index);
@@ -337,6 +346,43 @@ namespace Area404
                 body.MovePosition(next);
                 MaybeSideLook(target);
             }
+        }
+
+        /// <summary>
+        /// The entry route: walk to each of its points once, in order (turn first, then walk, like the patrol),
+        /// then start the patrol from there. Returns true while walking in.
+        /// </summary>
+        bool WalkIn()
+        {
+            if (!IsWalkingIn) return false;
+            Vector3 target = entryRoute[entryIndex];
+            target.y = body.position.y;
+            Vector3 toTarget = target - body.position;
+            if (toTarget.sqrMagnitude < 0.0025f) { NextEntryPoint(); return true; }
+
+            Quaternion look = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
+            Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
+            body.MoveRotation(rot);
+            if (Quaternion.Angle(rot, look) < 3f)
+            {
+                if (WallAhead(toTarget.normalized)) { NextEntryPoint(); return true; } // can't get there: on to the next one
+                Vector3 next = Vector3.MoveTowards(body.position, target, MoveSpeed * Time.fixedDeltaTime);
+                if (GroundBelow(next, stepHeight, stepHeight, out float groundY)) next.y = groundY;
+                else IsFalling = true;
+                body.MovePosition(next);
+            }
+            return true;
+        }
+
+        void NextEntryPoint()
+        {
+            entryIndex++;
+            if (IsWalkingIn) return;
+            // In: the patrol starts here, with its first point.
+            legStart = body.position;
+            sideLookDone = false;
+            waitUntil = -1f;
+            Debug.Log($"[Area404] {name} is in and starts its patrol");
         }
 
         /// <summary>The top of the ground under a point, looking from `above` over it down to `below` under it.</summary>
@@ -524,6 +570,15 @@ namespace Area404
 
         void OnDrawGizmos()
         {
+            if (entryRoute != null && entryRoute.Length > 0)
+            {
+                Gizmos.color = new Color(0.3f, 0.9f, 1f, 0.8f);
+                for (int i = 0; i < entryRoute.Length; i++)
+                {
+                    Gizmos.DrawWireSphere(entryRoute[i], 0.15f);
+                    if (i + 1 < entryRoute.Length) Gizmos.DrawLine(entryRoute[i], entryRoute[i + 1]);
+                }
+            }
             if (patrolPoints == null || patrolPoints.Length == 0) return;
             Gizmos.color = new Color(1f, 0.6f, 0.2f, 0.8f);
             for (int i = 0; i < patrolPoints.Length; i++)

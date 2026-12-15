@@ -445,11 +445,11 @@ namespace Area404.Tests
             // Wait until it is at the bottom of its walk, looking down at the pillar.
             for (float t = 0f; t < 15f && !(gExit.transform.position.z < 0.3f); t += Time.deltaTime) yield return null;
             Assert.Less(gExit.transform.position.z, 0.3f);
-            var end = Object.FindAnyObjectByType<GameEnd>();
+            bool Out() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Room_04";
             // Around the left of the pillar, up behind the guard, and out of the door.
             foreach (var target in new[] { new Vector3(8.4f, 0.8f, -4.6f), new Vector3(8.4f, 0.8f, 2.5f), new Vector3(12.4f, 0.8f, 5f) })
             {
-                for (float t = 0f; t < 4f && !end.Reached; t += Time.fixedDeltaTime)
+                for (float t = 0f; t < 4f && !Out(); t += Time.fixedDeltaTime)
                 {
                     Vector3 to = target - player.transform.position;
                     to.y = 0f;
@@ -459,12 +459,12 @@ namespace Area404.Tests
                     Assert.IsFalse(LossHandler.Instance.IsRunning, $"seen on the way out at {player.transform.position}");
                 }
             }
-            for (float t = 0f; t < 1f && !end.Reached; t += Time.fixedDeltaTime)
+            for (float t = 0f; t < 1f && !Out(); t += Time.fixedDeltaTime)
             {
                 player.AddPush(Vector3.right * 4f);
                 yield return new WaitForFixedUpdate();
             }
-            Assert.IsTrue(end.Reached, "out of the door without being seen");
+            yield return RoomTestUtil.WaitForScene("Room_05");
         }
 
         [UnityTest]
@@ -578,27 +578,17 @@ namespace Area404.Tests
             yield return new WaitForSeconds(12f);
             Assert.IsFalse(g2.enabled || g3.enabled, "both guards stay knocked out in the doorways");
 
-            // 8. Out through the doorway in the right wall: the end screen.
-            var end = Object.FindAnyObjectByType<GameEnd>();
+            // 8. Out through the doorway in the right wall: on to Room_05, arriving through its left wall.
             player.Teleport(new Vector3(11f, 0.8f, 5f), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.2f);
-            for (float t = 0f; t < 1.5f && !end.Reached; t += Time.fixedDeltaTime)
+            for (float t = 0f; t < 1.5f && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Room_04"; t += Time.fixedDeltaTime)
             {
                 player.AddPush(Vector3.right * 4f);
                 yield return new WaitForFixedUpdate();
             }
-            Assert.IsTrue(end.Reached, "through the exit: the end of the game");
-            StringAssert.Contains("TO BE CONTINUED", end.ScreenText);
-            Assert.IsTrue(GameplayLock.Locked, "controls and guards stop on the end screen");
-
-            // Play again: back to Room_01 with an empty belly.
-            Time.timeScale = 1f;
-            IntroCutscene.Skip = true;
-            end.PlayAgain();
-            yield return RoomTestUtil.WaitForScene("Room_01");
-            Assert.IsFalse(GameplayLock.Locked);
-            Assert.IsNull(swallower.Held, "a new game starts with an empty belly");
-            Assert.AreEqual(50f, player.Meter.Value);
+            yield return RoomTestUtil.WaitForScene("Room_05");
+            Assert.Less(player.transform.position.x, -10f, "arrives by the left wall of the security room");
+            Assert.AreEqual(5f, player.transform.position.z, 0.5f, "level with the door it came through (z = 5 in both rooms)");
         }
     }
 }

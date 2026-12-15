@@ -5903,37 +5903,14 @@ GameObject:
   m_Component:
   - component: {fileID: 1631623349}
   - component: {fileID: 1631623348}
-  - component: {fileID: 1631623347}
+  - component: {fileID: 1631623350}
   m_Layer: 2
-  m_Name: Exit_End_of_Game
+  m_Name: Exit_to_Room_05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1631623347
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1631623346}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3847eb92f81286d3797c7e3906921eaf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Area404::Area404.GameEnd
-  requiredDoor: {fileID: 0}
-  title: TO BE CONTINUED
-  subtitle: 'You made it out of the archive room.
-
-    Thanks for playing Area 404!'
-  restartPrompt: Press R to play again
-  backgroundColor: {r: 0.03, g: 0.04, b: 0.06, a: 0.85}
-  textColor: {r: 0.45, g: 1, b: 0.6, a: 1}
-  titleSize: 90
-  subtitleSize: 34
-  firstRoom: Room_01
 --- !u!65 &1631623348
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5970,6 +5947,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1631623350
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1631623346}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d0228d1a1ccb94a930cb3671b57790, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Area404::Area404.RoomExit
+  targetScene: Room_05
+  targetSpawnId: default
+  requiredDoor: {fileID: 0}
+  minFeetHeight: -100
+  requiredBrokenFan: {fileID: 0}
 --- !u!1 &1643548167
 GameObject:
   m_ObjectHideFlags: 0
