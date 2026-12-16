@@ -21,6 +21,8 @@ namespace Area404
         [SerializeField] Transform[] lineSpots;
         [Tooltip("How long the guards wait in line after they get there.")]
         [SerializeField, Min(1f)] float waitSeconds = 12f;
+        [Tooltip("While they wait, each one mills around its spot (a few steps, a look around) this far, across (x) and front to back (z). Zero: they stand still.")]
+        [SerializeField] Vector2 millAround = new Vector2(0.35f, 0.6f);
         [Tooltip("The horn's model: it squashes and stretches when honked.")]
         [SerializeField] Transform squash;
         public UnityEvent onHonked = new UnityEvent();
@@ -43,7 +45,7 @@ namespace Area404
             IsHonking = true;
             TimesHonked++;
             Debug.Log("[Area404] The lunch horn honks: the guards line up for lunch");
-            if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("HONK HONK! Lunch time! The guards line up for lunch.");
+            if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("HONK HONK! Lunch time! The guards crowd around the lunch line.");
             if (squash != null) StartCoroutine(Squash());
 
             var guards = FindObjectsByType<Guard>(FindObjectsSortMode.None).Where(g => g.isActiveAndEnabled).ToList();
@@ -55,7 +57,7 @@ namespace Area404
                 if (guards.Count == 0) break;
                 var g = guards.OrderBy(x => (x.transform.position - spot.position).sqrMagnitude).First();
                 guards.Remove(g);
-                g.Summon(spot.position, spot.eulerAngles.y, waitSeconds);
+                g.Summon(spot.position, spot.eulerAngles.y, waitSeconds, millAround);
                 called.Add(g);
             }
             onHonked.Invoke();

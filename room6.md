@@ -24,7 +24,7 @@ doesn't hide the door, and the line guard eats at a table to the right of the ra
 |---|--------|-----------|-----------------------------------|
 | 1 | **Catch the cat.** As the alien comes in, the cat leaps from the floor up onto the ceiling rail (*"Only a cat jumps that high!"*), sits there a few seconds, jumps down and wanders around the kitchen, the lunch line and the left of the hall. The guards sit eating, facing their tables (they still see what is in front of them), but now and then one gets up for a moment: the line guard goes for seconds at the counter, right through the cat's part of the room. Get close to the cat and it bolts (faster than the alien) to the far side; run after it, and when it stops to catch its breath (or is cornered), press E. The alien turns into an alien cat. | Move, swallow (E) | The rail is the goal, and only a cat gets up there: so become the cat. It won't just sit and wait: chase it, and watch the guard who's up for seconds. Swallowing an animal gives its power (like the lighter, magnet and so on in earlier rooms), and here you can see it: cat ears, stripes, whiskers, paws and a wagging tail. |
 | 2 | **Pounce onto the ceiling rail** (4.4 m). From the kitchen doorway press F. It's the first cat trick: *"MRRRAOW?!"* After a startled second the guards jump up from lunch and start their patrols (the line guard walks back and forth in front of the line, the hall guard loops around the right tables, the exit guard stands up by its stool). | Cat: pounce (F) | Nothing reaches the rail with a jump, not even when shrunk. A cat jumps onto high places, and the F badge ("Pounce up") shows where it will land. Any cat trick (pounce, honk or hop) is noisy: from now on the hall is patrolled, but up on the rail nobody sees you. |
-| 3 | **Honk the horn.** A big bulb horn stands on the rail near where the pounce lands. Next to it press F ("Honk the horn"). *HONK HONK! Lunch time!* | Cat: honk (F) | One clear thing to do: the horn calls every guard (the exit guard too) to the three lunch-line spots under the rack. They wait there for 12 s. The horn is up on the rail: only the cat gets to it. |
+| 3 | **Honk the horn.** A big bulb horn stands on the rail near where the pounce lands. Next to it press F ("Honk the horn"). *HONK HONK! Lunch time!* | Cat: honk (F) | One clear thing to do: the horn calls every guard (the exit guard too) to the lunch line under the rack. For 12 s they hang around there, each one milling about its own spot (a few slow steps, a stop, a look around) but always under the rack. The horn is up on the rail: only the cat gets to it. |
 | 4 | **Grow heavy on the hook.** Walk along the rail to the yellow hook plate above the middle of the rack and grow (Up arrow, to 80% or more). The rack drops and knocks out everyone under it for 14 s. | Grow (heavy gravity) | The rack hangs from the hook. A "↑ Grow heavy on the hook" badge shows up next to it. At normal size the hook holds the rack. Timing: wait until all three guards stand in line (honk again if one is missing). |
 | 5 | **Walk out.** Shrink back, drop off the rail, cross the hall and leave through the exit. | Move, size | The exit guard was also in the line, so the door is free. Hurry: after 14 s they stand up and go back to their posts. |
 
@@ -61,7 +61,7 @@ doesn't hide the door, and the line guard eats at a table to the right of the ra
 | Before | The line | After |
 |--------|----------|-------|
 | ![before](room6_before.png) | ![line](room6_lineup.png) | ![after](room6_after.png) |
-| The guards eat lunch (two at the tables, one on a stool by the exit). The rack hangs high, the cat sits in the hall, about to leap. | The horn honked: all three guards wait under the rack, facing the counter. The alien cat stands on the hook. | The rack is on the floor and the whole line is knocked out under it. The way to the exit is clear. |
+| The guards eat lunch (two at the tables, one on a stool by the exit). The rack hangs high, the cat sits in the hall, about to leap. | The horn honked: all three guards hang around under the rack. The alien cat stands on the hook. | The rack is on the floor and the whole line is knocked out under it. The way to the exit is clear. |
 
 | The cat on the rail | Seconds at the counter |
 |---------------------|------------------------|
@@ -111,7 +111,7 @@ doesn't hide the door, and the line guard eats at a table to the right of the ra
   The layout covers the kitchen, pantry, counter, rail, rack, horn, line spots, tables, guards, alcove and exit,
   the cat's start, rail spot, landing spot and wander spots, and where each guard goes on its break.
 - **CatPower** (on the player in Core.prefab): honk reach, pounce range and rise, apex height, hop height.
-- **LunchHorn:** line spots, how long the guards wait (12 s).
+- **LunchHorn:** line spots, how long the guards wait (12 s), how far each one mills around its spot (0.35 m across, 0.6 m front to back: the rack still covers them all).
 - **LunchBreak:** the seated guards, how long they stare before getting up (1.2 s), the message; the breaks:
   where each guard goes and which way it faces, how long it stays (3 s), the first one (5 s), the gap (5-9 s).
 - **KitchenCat** (on the cat): the leap (after 1.2 s, 4 s on the rail, the message), the wander spots, walk speed

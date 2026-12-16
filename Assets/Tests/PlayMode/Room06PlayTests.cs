@@ -426,19 +426,37 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator HonkTheHorn_EveryGuardLinesUpUnderTheRack()
+        public IEnumerator HonkTheHorn_EveryGuardMillsAroundUnderTheRack()
         {
             yield return GrabCat();
             RoomTestUtil.FastForward();
             yield return HonkTheHorn();
             yield return WaitForTheWholeLine();
-            yield return new WaitForSeconds(1f); // turning to face the counter
+            Time.timeScale = 1f;
+            var start = guards.ToDictionary(g => g, g => g.transform.position);
+            var moved = guards.ToDictionary(g => g, g => 0f);
+            var turned = guards.ToDictionary(g => g, g => 0f);
+            Vector3 rackMid = new Vector3(RackX, 0f, RailZ);
+            for (float t = 0f; t < 8f; t += Time.deltaTime)
+            {
+                foreach (var g in guards)
+                {
+                    Assert.IsTrue(g.IsWaitingAtSpot, $"{g.name} stays for lunch");
+                    Vector3 d = g.transform.position - rackMid;
+                    Assert.Less(Mathf.Abs(d.x), 2.2f, $"{g.name} stays under the rack");
+                    Assert.Less(Mathf.Abs(d.z), 1f, $"{g.name} stays under the rack");
+                    moved[g] = Mathf.Max(moved[g], Vector3.Distance(start[g], g.transform.position));
+                    turned[g] = Mathf.Max(turned[g], Mathf.Abs(Mathf.DeltaAngle(g.transform.eulerAngles.y, 180f)));
+                }
+                for (int i = 0; i < guards.Length; i++)
+                    for (int j = i + 1; j < guards.Length; j++)
+                        Assert.Greater(Vector3.Distance(guards[i].transform.position, guards[j].transform.position), 0.5f, "they don't walk into each other");
+                yield return null;
+            }
             foreach (var g in guards)
             {
-                Vector3 d = g.transform.position - new Vector3(RackX, 0f, RailZ);
-                Assert.Less(Mathf.Abs(d.x), 2.2f, $"{g.name} stands under the rack");
-                Assert.Less(Mathf.Abs(d.z), 1f, $"{g.name} stands under the rack");
-                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(g.transform.eulerAngles.y, 180f)), 5f, $"{g.name} faces the counter");
+                Assert.Greater(moved[g], 0.2f, $"{g.name} walks around a little, not standing like a soldier");
+                Assert.Greater(turned[g], 10f, $"{g.name} looks around");
             }
         }
 

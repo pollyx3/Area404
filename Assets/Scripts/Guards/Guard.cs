@@ -631,6 +631,11 @@ namespace Area404
         float summonYaw, summonSeconds, summonUntil;
         System.Collections.Generic.List<Vector3> summonRoute;
         int summonIndex;
+        // Milling around the spot while waiting (the lunch horn): where it heads next, and its stop there.
+        Vector2 millSize;
+        Vector3 millTarget;
+        float millPauseUntil = -1f, millLookYaw;
+        bool millWalking;
 
         /// <summary>True from <see cref="Summon"/> until the guard is done waiting at its spot.</summary>
         public bool IsSummoned => summoned;
@@ -642,8 +647,17 @@ namespace Area404
         /// Leave the patrol, walk to `spot` (around tables and walls), face `faceYaw`, wait there `seconds`,
         /// then walk back to the post and patrol on. Every guard answers, also one that stands at a post.
         /// </summary>
-        public void Summon(Vector3 spot, float faceYaw, float seconds)
+        public void Summon(Vector3 spot, float faceYaw, float seconds) => Summon(spot, faceYaw, seconds, Vector2.zero);
+
+        /// <summary>Like <see cref="Summon(Vector3, float, float)"/>, but while it waits it mills around the spot (a few
+        /// steps, a stop, a look around), at most `mill.x` across and `mill.y` front to back (in the spot's facing).</summary>
+        public void Summon(Vector3 spot, float faceYaw, float seconds, Vector2 mill)
         {
+            millSize = mill;
+            millTarget = spot;
+            millPauseUntil = -1f;
+            millWalking = false;
+            millLookYaw = faceYaw;
             StandUpNow(); // a guard still eating (or up for a moment) jumps up
             summoned = true;
             summonArrived = false;
@@ -665,9 +679,12 @@ namespace Area404
             Vector3 pos = body.position;
             if (summonArrived)
             {
-                Quaternion face = Quaternion.Euler(0f, summonYaw, 0f);
-                body.MoveRotation(Quaternion.RotateTowards(body.rotation, face, type.turnSpeed * Time.fixedDeltaTime));
-                if (Time.time < summonUntil) return true;
+                if (Time.time < summonUntil)
+                {
+                    if (millSize.x > 0f || millSize.y > 0f) Mill(pos);
+                    else body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.Euler(0f, summonYaw, 0f), type.turnSpeed * Time.fixedDeltaTime));
+                    return true;
+                }
                 // Done waiting: back to the post (like after waking up, but calm); from a break, back to its seat.
                 summoned = summonArrived = false;
                 returning = true;
@@ -693,6 +710,7 @@ namespace Area404
             {
                 if (summonIndex < summonRoute.Count - 1) { summonIndex++; return true; }
                 summonArrived = true;
+                millPauseUntil = Time.time + 1f;
                 summonUntil = Time.time + summonSeconds;
                 Debug.Log($"[Area404] {name} is waiting at its spot");
                 return true;
@@ -709,6 +727,47 @@ namespace Area404
                 body.MovePosition(next);
             }
             return true;
+        }
+
+        /// <summary>Waiting at its spot without standing to attention: a few slow steps to somewhere close by, a stop
+        /// with a look around (mostly toward where it was told to face), then somewhere else.</summary>
+        void Mill(Vector3 pos)
+        {
+            if (!millWalking)
+            {
+                body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.Euler(0f, millLookYaw, 0f), type.turnSpeed * 0.6f * Time.fixedDeltaTime));
+                if (Time.time < millPauseUntil) return;
+                // Somewhere else around the spot (not right where it stands), in the spot's own axes.
+                Quaternion axes = Quaternion.Euler(0f, summonYaw, 0f);
+                Vector3 next = pos;
+                for (int i = 0; i < 6 && (next - pos).sqrMagnitude < 0.25f * 0.25f; i++)
+                    next = summonSpot + axes * new Vector3(Random.Range(-millSize.x, millSize.x), 0f, Random.Range(-millSize.y, millSize.y));
+                next.y = pos.y;
+                Vector3 path = next - pos;
+                path.y = 0f;
+                if (path.magnitude < 0.1f || Physics.Raycast(pos + Vector3.up * 0.9f, path.normalized, path.magnitude + 0.35f, obstacleMask, QueryTriggerInteraction.Ignore))
+                {
+                    millPauseUntil = Time.time + 0.5f;
+                    return;
+                }
+                millTarget = next;
+                millWalking = true;
+            }
+            Vector3 to = millTarget - pos;
+            to.y = 0f;
+            if (to.magnitude < 0.03f)
+            {
+                millWalking = false;
+                millPauseUntil = Time.time + Random.Range(0.8f, 2.2f);
+                millLookYaw = summonYaw + Random.Range(-80f, 80f);
+                return;
+            }
+            Vector3 dir = to.normalized;
+            Quaternion look = Quaternion.LookRotation(dir, Vector3.up);
+            Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
+            body.MoveRotation(rot);
+            if (Quaternion.Angle(rot, look) < 20f)
+                body.MovePosition(pos + dir * Mathf.Min(MoveSpeed * 0.5f * Time.fixedDeltaTime, to.magnitude));
         }
 
         void EndReturn(string what)
