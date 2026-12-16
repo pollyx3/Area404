@@ -132,6 +132,8 @@ namespace Area404
             legStart = transform.position;
             homePosition = transform.position;
             homeRotation = transform.rotation;
+            seatPosition = transform.position;
+            seatRotation = transform.rotation;
             if (seatedAtStart) { seated = true; SetSeatPose(true); }
         }
 
@@ -177,6 +179,7 @@ namespace Area404
         /// <summary>Get up from the seat: step out to the stand spot, then walk to the patrol and patrol.</summary>
         public void StandUp()
         {
+            if (EndBreak()) return;
             if (!seated) return;
             seated = false;
             standing = true;
@@ -190,6 +193,7 @@ namespace Area404
         /// <summary>Stand up at once (no step animation).</summary>
         public void StandUpNow()
         {
+            if (EndBreak()) { if (standing) { standing = false; PlaceAt(new Vector3(standSpot.x, body.position.y, standSpot.z), body.rotation); } return; }
             if (!seated && !standing) return;
             seated = standing = false;
             SetSeatPose(false);
@@ -203,7 +207,7 @@ namespace Area404
             if (!standing) return false;
             standT += Time.fixedDeltaTime / standUpSeconds;
             body.MovePosition(Vector3.Lerp(standFrom, standGoal, Mathf.SmoothStep(0f, 1f, standT)));
-            if (standT >= 1f) { standing = false; AfterStandUp(); }
+            if (standT >= 1f) { standing = false; if (!onBreak) AfterStandUp(); }
             return true;
         }
 
@@ -227,6 +231,64 @@ namespace Area404
             goalIsPost = true;
         }
 
+        // ---------- A break from lunch (seconds at the counter, a snack, a stretch): then it sits back down ----------
+        bool onBreak, sittingBack;
+        Vector3 seatPosition;
+        Quaternion seatRotation;
+
+        /// <summary>True from <see cref="TakeABreak"/> until it sits back down (or the lunch break is over).</summary>
+        public bool IsOnBreak => onBreak;
+
+        /// <summary>
+        /// A seated guard gets up, walks to `spot` (around the tables), faces `faceYaw` for `seconds`, walks back and
+        /// sits down again. It sees (and catches) the alien all the while, like any guard on its feet.
+        /// </summary>
+        public void TakeABreak(Vector3 spot, float faceYaw, float seconds)
+        {
+            if (!seated) return;
+            seated = false;
+            standing = true;
+            standT = 0f;
+            SetSeatPose(false);
+            standFrom = body.position;
+            standGoal = new Vector3(standSpot.x, body.position.y, standSpot.z);
+            onBreak = true;
+            sittingBack = false;
+            summoned = true;
+            summonArrived = false;
+            summonSpot = spot;
+            summonYaw = faceYaw;
+            summonSeconds = seconds;
+            summonRoute = null;
+            returning = false;
+            route = null;
+            waitUntil = -1f;
+            lookBackUntil = -1f;
+            Debug.Log($"[Area404] {name} gets up from lunch for a moment");
+        }
+
+        /// <summary>Called off a break (the lunch break is over, the horn, a knock-out): it stays up. True if it was on one.</summary>
+        bool EndBreak()
+        {
+            if (!onBreak) return false;
+            onBreak = sittingBack = false;
+            summoned = summonArrived = false;
+            AfterStandUp();
+            return true;
+        }
+
+        /// <summary>Back at its stand spot after a break: sit down again, as at the start.</summary>
+        void SitBackDown()
+        {
+            onBreak = sittingBack = false;
+            returning = false;
+            route = null;
+            PlaceAt(seatPosition, seatRotation);
+            seated = true;
+            SetSeatPose(true);
+            Debug.Log($"[Area404] {name} sits back down");
+        }
+
         /// <summary>Where the guard started (its post): it goes back here when it wakes up.</summary>
         public Vector3 HomePosition => homePosition;
         public Quaternion HomeRotation => homeRotation;
@@ -243,6 +305,7 @@ namespace Area404
             legStart = body != null ? body.position : transform.position;
             sideLookDone = false;
             investigating = searching = gettingDown = returning = chasing = false; // a new (or no) patrol: forget any noise or walk home
+            onBreak = sittingBack = false;
         }
 
         void OnEnable() => Noise.Made += OnNoise;
@@ -347,6 +410,7 @@ namespace Area404
             // Knocked out while eating or while called to the lunch line: that's over. A guard that had been
             // called away (the cafeteria) walks back to its post, around the tables, then patrols on.
             bool wasCalled = summoned || IsSeated;
+            if (onBreak) { EndBreak(); seated = standing = false; SetSeatPose(false); }
             if (IsSeated) { seated = standing = false; SetSeatPose(false); AfterStandUp(); }
             summoned = summonArrived = chasing = investigating = searching = returning = false;
             if (wasCalled && feetPosition.y <= homePosition.y + stepHeight)
@@ -475,6 +539,7 @@ namespace Area404
 
             if (flatToHome.magnitude < 0.02f)
             {
+                if (sittingBack) { SitBackDown(); return true; }
                 if (!goalIsPost) { EndReturn("joined in and patrols from here"); return false; }
                 // At the post: face the start direction, then patrol.
                 Quaternion face = Quaternion.Euler(0f, homeRotation.eulerAngles.y, 0f);
@@ -579,7 +644,7 @@ namespace Area404
         /// </summary>
         public void Summon(Vector3 spot, float faceYaw, float seconds)
         {
-            StandUpNow(); // a guard still eating jumps up
+            StandUpNow(); // a guard still eating (or up for a moment) jumps up
             summoned = true;
             summonArrived = false;
             summonSpot = spot;
@@ -603,11 +668,12 @@ namespace Area404
                 Quaternion face = Quaternion.Euler(0f, summonYaw, 0f);
                 body.MoveRotation(Quaternion.RotateTowards(body.rotation, face, type.turnSpeed * Time.fixedDeltaTime));
                 if (Time.time < summonUntil) return true;
-                // Done waiting: back to the post (like after waking up, but calm).
+                // Done waiting: back to the post (like after waking up, but calm); from a break, back to its seat.
                 summoned = summonArrived = false;
                 returning = true;
                 route = null;
-                returnGoal = homePosition;
+                sittingBack = onBreak;
+                returnGoal = onBreak ? new Vector3(standSpot.x, pos.y, standSpot.z) : homePosition;
                 goalIsPost = true;
                 Debug.Log($"[Area404] {name} is done waiting and walks back to its post");
                 return false;

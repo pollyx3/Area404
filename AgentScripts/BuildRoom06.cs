@@ -5,7 +5,8 @@
 // anchor is rebuilt.)
 //
 // Seen from the camera (x to the right, z up the screen). The room is 25.2 x 14 (x -12.6..12.6, z -7..7).
-//   Kitchen (back left, behind the serving counter): the arrival door, the cat on the pantry shelf.
+//   Kitchen (front left, behind the serving counter). The cat starts in the hall, leaps onto the rail, then
+//   wanders around the kitchen and the lunch line.
 //   Lunch line (in front of the counter): the ceiling rail over it, the lunch horn on it and the hanging tray rack.
 //   Dining hall (front and right): tables, a guard on patrol; the exit in the right wall, a guard in front of it.
 using System.Collections.Generic;
@@ -35,10 +36,22 @@ public static class BuildRoom06
     public const float RackX = -7.0f, RackBottom = 2.5f;
     // The lunch horn: on top of the rail, near its right end (where a pounce from the kitchen door lands).
     public const float HornX = -3.4f, HornZ = RailZ + 0.3f;
-    // Pantry shelf in the kitchen (against the kitchen wall) with the cat on top.
+    // Pantry shelf in the kitchen (against the kitchen wall): a big cupboard (the cat used to sleep on top).
     public const float PantryX = -6.0f, PantryTop = 2.7f, PantryZ = KitchenZ - WallT / 2f - 0.45f;
     // The entry door from Room 4: the left wall, back corner.
     public const float SpawnX = -11.4f, SpawnZ = 5.0f;
+    // The cat: where it sits when the room starts, where it lands on the rail (between the hook and the horn),
+    // where it jumps back down to, and the spots it wanders between (kitchen, lunch line, the left of the hall).
+    public static readonly Vector3 CatStart = new Vector3(-3.4f, 0f, 2.6f); // in view (not behind the rack)
+    public static readonly Vector3 CatRailSpot = new Vector3(-5.6f, RailTop, RailZ);
+    public static readonly Vector3 CatLandSpot = new Vector3(-4.2f, 0f, 1.8f);
+    public static readonly Vector3[] CatSpots =
+    {
+        new Vector3(-9.2f, 0f, -5.4f), new Vector3(-5.2f, 0f, -5.6f), new Vector3(-2.2f, 0f, -6.2f), new Vector3(-11.0f, 0f, -6.4f),
+        new Vector3(-2.0f, 0f, -3.4f),
+        new Vector3(-10.2f, 0f, -1.4f), new Vector3(-6.6f, 0f, -1.5f), new Vector3(-3.4f, 0f, -1.3f),
+        new Vector3(-11.2f, 0f, 1.6f), new Vector3(-7.8f, 0f, 2.4f), new Vector3(-4.2f, 0f, 2.2f), new Vector3(-1.8f, 0f, 1.2f),
+    };
     public const float ExitZ = -4.4f, ExitHalf = 0.9f, AlcoveX = 10.2f, AlcoveHalf = 1.4f;
 
     public static string All()
@@ -117,9 +130,8 @@ public static class BuildRoom06
         Box("Kitchen_Wall_Side", kitchen, new Vector3(KitchenX, Height / 2f, -InnerZ + sideLen / 2f), new Vector3(WallT, Height, sideLen), wallMat, Ground);
         Invisible("Kitchen_Wall_Side_Above", kitchen, new Vector3(KitchenX, (Height + BlockTop) / 2f, -InnerZ + sideLen / 2f), new Vector3(WallT, BlockTop - Height, sideLen));
 
-        // The pantry shelf: the cat sleeps on top (too high for a normal jump: shrink to jump up).
+        // The pantry shelf (a cupboard full of cans and sacks).
         Box("Pantry_Shelf", kitchen, new Vector3(PantryX, PantryTop / 2f, PantryZ), new Vector3(1.6f, PantryTop, 0.9f), woodMat, Ground);
-        MakeCat(kitchen, new Vector3(PantryX, PantryTop + 0.22f, PantryZ));
         // A stove (low, far enough from the pantry that no jump from it reaches the cat) and the sink on the left wall.
         Box("Stoves", kitchen, new Vector3(-10.8f, 0.45f, PantryZ), new Vector3(1.6f, 0.9f, 0.9f), metalMat, Ground);
         Box("Sink", kitchen, new Vector3(-InnerX + 0.45f, 0.45f, -5.6f), new Vector3(0.9f, 0.9f, 2.0f), metalMat, Ground);
@@ -175,6 +187,9 @@ public static class BuildRoom06
         for (int i = 0; i < spots.Count; i++) lsp.GetArrayElementAtIndex(i).objectReferenceValue = spots[i];
         lso.ApplyModifiedPropertiesWithoutUndo();
 
+        // ---------- The cat (wanders; leaps onto the rail first) ----------
+        MakeCat(null, CatStart);
+
         // ---------- Dining tables (low: 0.75 m) ----------
         var tables = new GameObject("Tables").transform;
         foreach (var p in new[] { new Vector3(-8.2f, 0f, 4.6f), new Vector3(-1.4f, 0f, 4.6f),
@@ -205,6 +220,15 @@ public static class BuildRoom06
         var all = new[] { gLine, gHall, gExit };
         lg.arraySize = all.Length;
         for (int i = 0; i < all.Length; i++) lg.GetArrayElementAtIndex(i).objectReferenceValue = all[i].GetComponent<Guard>();
+        // Now and then one of them gets up for a moment, then sits back down: the line guard goes for seconds
+        // at the counter (right through the cat's part of the room), the hall guard to the vending machines, the
+        // exit guard only stands up by its stool and stretches (it never leaves the exit).
+        var bs = lso2.FindProperty("breakSpots");
+        var by = lso2.FindProperty("breakYaw");
+        var spotsAt = new[] { new Vector3(-5.4f, 0f, -1.6f), new Vector3(11.3f, 0f, 2.55f), new Vector3(InnerX - 1.25f, 0f, ExitZ) };
+        var yaws = new[] { 180f, 90f, -90f };
+        bs.arraySize = by.arraySize = spotsAt.Length;
+        for (int i = 0; i < spotsAt.Length; i++) { bs.GetArrayElementAtIndex(i).vector3Value = spotsAt[i]; by.GetArrayElementAtIndex(i).floatValue = yaws[i]; }
         lso2.ApplyModifiedPropertiesWithoutUndo();
 
         // ---------- Arrival (closed door, left wall, back corner), spawn, checkpoint ----------
@@ -263,24 +287,42 @@ public static class BuildRoom06
         return "Built and saved Room_06";
     }
 
-    /// <summary>The cat: asleep on the pantry shelf. Swallow it for the cat power.</summary>
+    /// <summary>The cat (KitchenCat): swallow it for the cat power. Its origin is on the floor, facing +z.</summary>
     static void MakeCat(Transform parent, Vector3 pos)
     {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        go.name = "Cat";
-        go.layer = Swallowable;
+        var go = new GameObject("Cat") { layer = Swallowable };
         go.transform.SetParent(parent, false);
-        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 0f, 90f));
-        go.transform.localScale = new Vector3(0.44f, 0.36f, 0.44f);
-        go.GetComponent<Renderer>().sharedMaterial = Mat("R6_Cat", new Color(1f, 0.66f, 0.35f));
+        go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 160f, 0f));
+        var cc = go.AddComponent<CapsuleCollider>();
+        cc.direction = 2;
+        cc.radius = 0.2f;
+        cc.height = 0.8f;
+        cc.center = new Vector3(0f, 0.3f, 0f);
+        // Graybox look (DressRoom06 puts the cat model here instead).
+        var look = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        look.name = "Cat_Graybox";
+        Object.DestroyImmediate(look.GetComponent<Collider>());
+        look.transform.SetParent(go.transform, false);
+        look.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.3f, 0f), Quaternion.Euler(90f, 0f, 0f));
+        look.transform.localScale = new Vector3(0.36f, 0.4f, 0.36f);
+        look.GetComponent<Renderer>().sharedMaterial = Mat("R6_Cat", new Color(1f, 0.66f, 0.35f));
         var body = go.AddComponent<Rigidbody>();
-        body.isKinematic = true; // stays asleep up there until swallowed
+        body.isKinematic = true; // KitchenCat moves it
         body.mass = 1f;
         var sw = go.AddComponent<Area404.Swallowable>();
         Set(sw, "displayName", "Cat");
         var so = new SerializedObject(sw);
         so.FindProperty("power").enumValueIndex = (int)PowerType.Cat;
         so.ApplyModifiedPropertiesWithoutUndo();
+        var kc = go.AddComponent<KitchenCat>();
+        var ko = new SerializedObject(kc);
+        ko.FindProperty("railSpot").vector3Value = CatRailSpot;
+        ko.FindProperty("landSpot").vector3Value = CatLandSpot;
+        var sp = ko.FindProperty("spots");
+        sp.arraySize = CatSpots.Length;
+        for (int i = 0; i < CatSpots.Length; i++) sp.GetArrayElementAtIndex(i).vector3Value = CatSpots[i];
+        ko.FindProperty("model").objectReferenceValue = look.transform;
+        ko.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>Room_04's exit now leads into Room_06 (it used to end the game).</summary>

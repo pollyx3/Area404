@@ -1,5 +1,5 @@
 // Dresses Room_06 "Cafeteria" (built by BuildRoom06) in the game's cartoon look: the props from Blender
-// (Assets/Art/Models/Props: ServingCounter, CeilingRail, TrayRack, LunchHorn, Cat, CafeTable, Stove, Sink,
+// (Assets/Art/Models/Props: ServingCounter, CeilingRail, TrayRack, LunchHorn, CatWalk, CafeTable, Stove, Sink,
 // Pantry, Vending, TrashBin, MenuBoard, Plant) replace the graybox boxes' looks (the boxes keep their colliders),
 // and the Cafe*/R6_* materials are toon materials in the darker pastel palette of the other rooms.
 // Existing materials (PropDark, PropMetal...) are only mapped, never changed. Run after BuildRoom06:
@@ -20,7 +20,7 @@ public static class DressRoom06
     static Transform decor;
     static Mesh softBox;
 
-    static readonly string[] Models = { "ServingCounter", "CeilingRail", "TrayRack", "LunchHorn", "Cat", "CafeTable",
+    static readonly string[] Models = { "ServingCounter", "CeilingRail", "TrayRack", "LunchHorn", "CatWalk", "CafeTable",
         "Stove", "Sink", "Pantry", "Vending", "TrashBin", "MenuBoard", "Plant", "Stool" };
 
     public static string All()
@@ -210,18 +210,28 @@ public static class DressRoom06
         // The menu on the kitchen's side wall.
         Prop("MenuBoard", new Vector3(BuildRoom06.KitchenX - BuildRoom06.WallT / 2f, 0.2f, -5.3f), -90f);
 
-        // The cat: a curled-up tabby on the pantry's cushion (the swallowable thing; its collider matches the model).
+        // The cat: a standing tabby (CatWalk) whose legs and tail KitchenCat moves. The tail swings from its base.
         var cat = Find("Cat");
-        Object.DestroyImmediate(cat.GetComponent<MeshRenderer>());
-        Object.DestroyImmediate(cat.GetComponent<MeshFilter>());
-        cat.transform.SetPositionAndRotation(new Vector3(BuildRoom06.PantryX, BuildRoom06.PantryTop + 0.06f, BuildRoom06.PantryZ), Quaternion.Euler(0f, 80f, 0f));
-        cat.transform.localScale = Vector3.one;
-        var cc = cat.GetComponent<CapsuleCollider>();
-        cc.direction = 0;
-        cc.radius = 0.2f;
-        cc.height = 0.72f;
-        cc.center = new Vector3(0f, 0.2f, 0f);
-        Prop("Cat", cat.transform.position, 80f, cat.transform).transform.localPosition = Vector3.zero;
+        var gray = cat.transform.Find("Cat_Graybox");
+        if (gray != null) Object.DestroyImmediate(gray.gameObject);
+        var catModel = Prop("CatWalk", cat.transform.position, cat.transform.eulerAngles.y, cat.transform);
+        PrefabUtility.UnpackPrefabInstance(catModel, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        catModel.name = "Cat_Model";
+        catModel.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        Transform Part(string n) => catModel.GetComponentsInChildren<Transform>(true).First(t => t.name == n);
+        var tailPart = Part("Tail");
+        var pivot = new GameObject("TailPivot").transform;
+        pivot.SetParent(catModel.transform, false);
+        pivot.localPosition = new Vector3(0f, 0.32f, -0.3f);
+        tailPart.SetParent(pivot, true);
+        var ko = new SerializedObject(cat.GetComponent<KitchenCat>());
+        ko.FindProperty("model").objectReferenceValue = catModel.transform;
+        ko.FindProperty("tail").objectReferenceValue = pivot;
+        var lp = ko.FindProperty("legs");
+        var legNames = new[] { "Leg_FL", "Leg_FR", "Leg_BL", "Leg_BR" };
+        lp.arraySize = legNames.Length;
+        for (int i = 0; i < legNames.Length; i++) lp.GetArrayElementAtIndex(i).objectReferenceValue = Part(legNames[i]);
+        ko.ApplyModifiedPropertiesWithoutUndo();
 
         // ---------- Serving line ----------
         Hide(Find("Serving_Counter"));
