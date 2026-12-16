@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: R5_Metal
+  m_Name: R6_Hook
   m_Shader: {fileID: 4800000, guid: 152cdf12f79d91848876c689c910932d, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -109,7 +109,7 @@ Material:
     - _PlateBevel: 0
     - _QueueOffset: 0
     - _ReceiveShadows: 1
-    - _RimStrength: 0.2
+    - _RimStrength: 0.3
     - _RivetInset: 0.08
     - _RivetSize: 0
     - _ShadeSoftness: 0.06
@@ -130,7 +130,7 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.712416, g: 0.729144, b: 0.7626, a: 1}
+    - _BaseColor: {r: 0.82, g: 0.71963197, b: 0.42968, a: 1}
     - _ClipPlane: {r: 0, g: 0, b: 0, a: 0}
     - _Color: {r: 0.56, g: 0.6, b: 0.65999997, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

@@ -7,12 +7,12 @@ using UnityEngine.TestTools;
 namespace Area404.Tests
 {
     /// <summary>
-    /// Room_05 "Cafeteria" (room5.md): the guards eat lunch (seated) until the cat makes a mess, then patrol.
+    /// Room_06 "Cafeteria" (room6.md): the guards eat lunch (seated) until the cat makes a mess, then patrol.
     /// Swallow the cat (shrink to reach it; the alien turns into an alien cat), pounce up onto the ceiling rail
     /// (only the cat gets up there), honk the lunch horn on the rail (every guard lines up under the hanging
     /// tray rack), grow heavy on the rack's hook (the rack drops on the whole line), walk out.
     /// </summary>
-    public class Room05PlayTests
+    public class Room06PlayTests
     {
         PlayerController player;
         Swallower swallower;
@@ -24,14 +24,14 @@ namespace Area404.Tests
         Guard gLine, gHall, gExit;
         Guard[] guards;
 
-        // From BuildRoom05.
+        // From BuildRoom06.
         const float RailTop = 4.4f, RailZ = -0.4f, RailX0 = -8.8f, RailX1 = -2.2f, RackX = -7f, HornX = -3.4f;
         const float CounterTop = 1.05f, PantryTop = 2.7f, PantryZ = -4.05f;
 
         [UnitySetUp]
-        public IEnumerator LoadRoom05()
+        public IEnumerator LoadRoom06()
         {
-            yield return RoomTestUtil.LoadRoom("Room_05");
+            yield return RoomTestUtil.LoadRoom("Room_06");
             player = RoomTestUtil.Player;
             swallower = player.GetComponent<Swallower>();
             swallower.ClearBelly();

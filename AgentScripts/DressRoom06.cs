@@ -1,9 +1,9 @@
-// Dresses Room_05 "Cafeteria" (built by BuildRoom05) in the game's cartoon look: the props from Blender
+// Dresses Room_06 "Cafeteria" (built by BuildRoom06) in the game's cartoon look: the props from Blender
 // (Assets/Art/Models/Props: ServingCounter, CeilingRail, TrayRack, LunchHorn, Cat, CafeTable, Stove, Sink,
 // Pantry, Vending, TrashBin, MenuBoard, Plant) replace the graybox boxes' looks (the boxes keep their colliders),
-// and the Cafe*/R5_* materials are toon materials in the darker pastel palette of the other rooms.
-// Existing materials (PropDark, PropMetal...) are only mapped, never changed. Run after BuildRoom05:
-//   unity command script run --file AgentScripts/DressRoom05.cs --entry DressRoom05.All
+// and the Cafe*/R6_* materials are toon materials in the darker pastel palette of the other rooms.
+// Existing materials (PropDark, PropMetal...) are only mapped, never changed. Run after BuildRoom06:
+//   unity command script run --file AgentScripts/DressRoom06.cs --entry DressRoom06.All
 using System.Collections.Generic;
 using System.Linq;
 using Area404;
@@ -11,11 +11,11 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-public static class DressRoom05
+public static class DressRoom06
 {
     const string Props = "Assets/Art/Models/Props";
     const string PropMats = "Assets/Art/Materials/Props";
-    const string R5 = "Assets/Art/Materials/Room05";
+    const string R5 = "Assets/Art/Materials/Room06";
     static Shader toon;
     static Transform decor;
     static Mesh softBox;
@@ -31,7 +31,7 @@ public static class DressRoom05
         foreach (var m in Models) Remap($"{Props}/{m}.fbx", map);
         Dress();
         AssetDatabase.SaveAssets();
-        return "Dressed Room_05";
+        return "Dressed Room_06";
     }
 
     /// <summary>The other rooms' palette was toned down (less saturated, a bit darker): new colors get the same.</summary>
@@ -162,14 +162,14 @@ public static class DressRoom05
 
     static void Dress()
     {
-        var scene = EditorSceneManager.OpenScene(BuildRoom05.RoomPath, OpenSceneMode.Single);
+        var scene = EditorSceneManager.OpenScene(BuildRoom06.RoomPath, OpenSceneMode.Single);
         var old = scene.GetRootGameObjects().FirstOrDefault(r => r.name == "Decor");
         if (old != null) Object.DestroyImmediate(old);
         decor = new GameObject("Decor").transform;
         softBox = AssetDatabase.LoadAllAssetsAtPath($"{Props}/SoftBox.fbx").OfType<Mesh>().First();
 
         // ---------- Room materials: checkered cafeteria floor, walls like the other rooms ----------
-        var floor = Toon($"{R5}/R5_Floor.mat", new Color(0.72f, 0.9f, 0.82f), 0f, 0f, 0f, null, 0.3f);
+        var floor = Toon($"{R5}/R6_Floor.mat", new Color(0.72f, 0.9f, 0.82f), 0f, 0f, 0f, null, 0.3f);
         floor.SetFloat("_Tiles", 1f);
         floor.EnableKeyword("_TILES");
         floor.SetFloat("_TileSize", 1.0f);
@@ -177,19 +177,19 @@ public static class DressRoom05
         floor.SetColor("_GroutColor", Tone(new Color(0.55f, 0.66f, 0.66f)));
         floor.SetFloat("_GroutWidth", 0.03f);
         var wallSrc = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Graybox/Graybox_Wall.mat");
-        var wall = AssetDatabase.LoadAssetAtPath<Material>($"{R5}/R5_Wall.mat");
+        var wall = AssetDatabase.LoadAssetAtPath<Material>($"{R5}/R6_Wall.mat");
         wall.shader = toon;
         wall.CopyPropertiesFromMaterial(wallSrc);
         EditorUtility.SetDirty(wall);
         // The rest of the graybox boxes that stay visible.
-        Toon($"{R5}/R5_Counter.mat", new Color(0.58f, 0.85f, 0.8f));
-        Toon($"{R5}/R5_Metal.mat", new Color(0.84f, 0.87f, 0.93f), 0.003f, 0.3f);
-        Toon($"{R5}/R5_Dark.mat", new Color(0.14f, 0.14f, 0.22f), 0f, 0f, 0f, null, 0f);
-        Toon($"{R5}/R5_Hook.mat", new Color(1f, 0.82f, 0.3f), 0.003f, 0.3f, 0.3f);
-        Toon($"{R5}/R5_Checkpoint.mat", new Color(0.55f, 1f, 0.75f), 0f);
-        Toon($"{R5}/R5_Wood.mat", new Color(0.86f, 0.64f, 0.46f));
-        Toon($"{R5}/R5_Brass.mat", new Color(1f, 0.78f, 0.34f), 0.003f, 0.6f);
-        Toon($"{R5}/R5_Cat.mat", new Color(1f, 0.66f, 0.32f));
+        Toon($"{R5}/R6_Counter.mat", new Color(0.58f, 0.85f, 0.8f));
+        Toon($"{R5}/R6_Metal.mat", new Color(0.84f, 0.87f, 0.93f), 0.003f, 0.3f);
+        Toon($"{R5}/R6_Dark.mat", new Color(0.14f, 0.14f, 0.22f), 0f, 0f, 0f, null, 0f);
+        Toon($"{R5}/R6_Hook.mat", new Color(1f, 0.82f, 0.3f), 0.003f, 0.3f, 0.3f);
+        Toon($"{R5}/R6_Checkpoint.mat", new Color(0.55f, 1f, 0.75f), 0f);
+        Toon($"{R5}/R6_Wood.mat", new Color(0.86f, 0.64f, 0.46f));
+        Toon($"{R5}/R6_Brass.mat", new Color(1f, 0.78f, 0.34f), 0.003f, 0.6f);
+        Toon($"{R5}/R6_Cat.mat", new Color(1f, 0.66f, 0.32f));
 
         // Rounded walls (the colliders stay boxes).
         foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
@@ -200,21 +200,21 @@ public static class DressRoom05
         }
 
         // ---------- Kitchen (front left): stove and pantry against the kitchen wall, facing the camera ----------
-        float back = BuildRoom05.KitchenZ - BuildRoom05.WallT / 2f;
+        float back = BuildRoom06.KitchenZ - BuildRoom06.WallT / 2f;
         Hide(Find("Stoves"));
         Prop("Stove", new Vector3(-10.8f, 0f, back), 180f);
         Hide(Find("Sink"));
         Prop("Sink", new Vector3(-12.6f, 0f, -5.6f), 90f);
         Hide(Find("Pantry_Shelf"));
-        Prop("Pantry", new Vector3(BuildRoom05.PantryX, 0f, back), 180f);
+        Prop("Pantry", new Vector3(BuildRoom06.PantryX, 0f, back), 180f);
         // The menu on the kitchen's side wall.
-        Prop("MenuBoard", new Vector3(BuildRoom05.KitchenX - BuildRoom05.WallT / 2f, 0.2f, -5.3f), -90f);
+        Prop("MenuBoard", new Vector3(BuildRoom06.KitchenX - BuildRoom06.WallT / 2f, 0.2f, -5.3f), -90f);
 
         // The cat: a curled-up tabby on the pantry's cushion (the swallowable thing; its collider matches the model).
         var cat = Find("Cat");
         Object.DestroyImmediate(cat.GetComponent<MeshRenderer>());
         Object.DestroyImmediate(cat.GetComponent<MeshFilter>());
-        cat.transform.SetPositionAndRotation(new Vector3(BuildRoom05.PantryX, BuildRoom05.PantryTop + 0.06f, BuildRoom05.PantryZ), Quaternion.Euler(0f, 80f, 0f));
+        cat.transform.SetPositionAndRotation(new Vector3(BuildRoom06.PantryX, BuildRoom06.PantryTop + 0.06f, BuildRoom06.PantryZ), Quaternion.Euler(0f, 80f, 0f));
         cat.transform.localScale = Vector3.one;
         var cc = cat.GetComponent<CapsuleCollider>();
         cc.direction = 0;
@@ -226,15 +226,15 @@ public static class DressRoom05
         // ---------- Serving line ----------
         Hide(Find("Serving_Counter"));
         // Its back against the kitchen wall, the food facing the hall (+z).
-        float counterBack = BuildRoom05.KitchenZ + BuildRoom05.WallT / 2f;
+        float counterBack = BuildRoom06.KitchenZ + BuildRoom06.WallT / 2f;
         for (int i = 0; i < 4; i++)
-            Prop("ServingCounter", new Vector3(BuildRoom05.CounterX0 + 1.1f + i * 2.2f, 0f, counterBack), 0f);
+            Prop("ServingCounter", new Vector3(BuildRoom06.CounterX0 + 1.1f + i * 2.2f, 0f, counterBack), 0f);
 
         Hide(Find("Ceiling_Rail"));
         foreach (var h in FindAll("Rail_Hanger")) Object.DestroyImmediate(h);
         // The model is 8.4 m long: stretched to the rail's length.
-        var railProp = Prop("CeilingRail", new Vector3((BuildRoom05.RailX0 + BuildRoom05.RailX1) / 2f, BuildRoom05.RailTop, BuildRoom05.RailZ), 0f);
-        railProp.transform.localScale = new Vector3((BuildRoom05.RailX1 - BuildRoom05.RailX0) / 8.4f, 1f, 1f);
+        var railProp = Prop("CeilingRail", new Vector3((BuildRoom06.RailX0 + BuildRoom06.RailX1) / 2f, BuildRoom06.RailTop, BuildRoom06.RailZ), 0f);
+        railProp.transform.localScale = new Vector3((BuildRoom06.RailX1 - BuildRoom06.RailX0) / 8.4f, 1f, 1f);
 
         var rack = Find("Rack");
         foreach (Transform c in rack.transform) Hide(c.gameObject);
@@ -259,7 +259,7 @@ public static class DressRoom05
         SolidProp("Plant", new Vector3(-0.2f, 0f, 6.4f), 0f);
         SolidProp("Plant", new Vector3(11.9f, 0f, -6.4f), 0f);
         // The exit guard's stool (it sits there until the cat makes a mess).
-        Prop("Stool", new Vector3(BuildRoom05.InnerXPublic - 0.8f, 0f, BuildRoom05.ExitZ), 0f);
+        Prop("Stool", new Vector3(BuildRoom06.InnerXPublic - 0.8f, 0f, BuildRoom06.ExitZ), 0f);
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);

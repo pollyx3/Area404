@@ -1,4 +1,4 @@
-# Room 5 - Cafeteria
+# Room 6 - Cafeteria
 
 The facility's lunch hall. Three guards are eating lunch, one of them right by the exit. The alien swallows
 the kitchen cat and turns into an alien cat with the cat's powers (pounce up high, honk). Its first cat trick
@@ -7,7 +7,7 @@ horn so every guard lines up for food, right under the heavy tray rack hanging f
 grows heavy on the rack's hook, and the rack comes down on the whole line at once.
 
 ## Map
-![Room 5 top-down map](room5_map.png)
+![Room 6 top-down map](room6_map.png)
 
 Top view, with the camera at the bottom. The alien comes in from Room 4 through a door in the left wall,
 at the top left. The kitchen is at the bottom left, nearest the camera. A low wall with the serving counter on
@@ -50,14 +50,14 @@ doesn't hide the door, and the line guard eats at a table to the right of the ra
 ## Before and after
 | Before | The line | After |
 |--------|----------|-------|
-| ![before](room5_before.png) | ![line](room5_lineup.png) | ![after](room5_after.png) |
+| ![before](room6_before.png) | ![line](room6_lineup.png) | ![after](room6_after.png) |
 | The guards eat lunch (two at the tables, one on a stool by the exit). The rack hangs high, the cat sleeps on the pantry. | The horn honked: all three guards wait under the rack, facing the counter. The alien cat stands on the hook. | The rack is on the floor and the whole line is knocked out under it. The way to the exit is clear. |
 
 | A guard at lunch | The alien cat |
 |------------------|---------------|
-| ![seated guard](room5_seated.png) | ![alien cat](room5_alien_cat.png) |
+| ![seated guard](room6_seated.png) | ![alien cat](room6_alien_cat.png) |
 
-![The alien cat next to the lunch horn on the rail](room5_horn.png)
+![The alien cat next to the lunch horn on the rail](room6_horn.png)
 
 ## Look
 - The same cartoon style and toned-down pastel colors as the other rooms. The floor is a mint and cream
@@ -76,7 +76,7 @@ doesn't hide the door, and the line guard eats at a table to the right of the ra
   whiskers, paws, a cream belly patch and a tail, lined up with the alien model. CatLook (on the player) shows it
   while the cat is in the belly, hides the alien's leaf ears and hands, and wags the tail.
 - Seated guards: the guard sits a little higher (on the bench) with its legs forward under the table.
-- The materials are in Assets/Art/Materials/Props (Cafe*) and Assets/Art/Materials/Room05 (R5_*).
+- The materials are in Assets/Art/Materials/Props (Cafe*) and Assets/Art/Materials/Room06 (R6_*).
 
 ## On screen
 - Key badges only:
@@ -88,10 +88,10 @@ doesn't hide the door, and the line guard eats at a table to the right of the ra
   time!" (the horn), and the number of guards knocked out (the rack).
 
 ## Tuning
-- The layout is built by AgentScripts/BuildRoom05.cs. The art goes on top with AgentScripts/DressRoom05.cs.
+- The layout is built by AgentScripts/BuildRoom06.cs. The art goes on top with AgentScripts/DressRoom06.cs.
   Run both, in this order:
-  `unity command script run --file AgentScripts/BuildRoom05.cs --entry BuildRoom05.All`
-  `unity command script run --file AgentScripts/DressRoom05.cs --entry DressRoom05.All`
+  `unity command script run --file AgentScripts/BuildRoom06.cs --entry BuildRoom06.All`
+  `unity command script run --file AgentScripts/DressRoom06.cs --entry DressRoom06.All`
   The layout covers the kitchen, pantry, counter, rail, rack, horn, line spots, tables, guards, alcove and exit.
 - **CatPower** (on the player in Core.prefab): honk reach, pounce range and rise, apex height, hop height.
 - **LunchHorn:** line spots, how long the guards wait (12 s).

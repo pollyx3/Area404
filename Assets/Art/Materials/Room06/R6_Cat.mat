@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: R5_Checkpoint
+  m_Name: R6_Cat
   m_Shader: {fileID: 4800000, guid: 152cdf12f79d91848876c689c910932d, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -20,7 +20,6 @@ Material:
   stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
-  - SRPDEFAULTUNLIT
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -105,7 +104,7 @@ Material:
     - _GroutWidth: 0.05
     - _Metallic: 0
     - _OcclusionStrength: 1
-    - _OutlineWidth: 0
+    - _OutlineWidth: 0.003
     - _Parallax: 0.005
     - _PlateBevel: 0
     - _QueueOffset: 0
@@ -131,7 +130,7 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.56908, g: 0.82, b: 0.6806, a: 1}
+    - _BaseColor: {r: 0.82, g: 0.63041604, b: 0.440832, a: 1}
     - _ClipPlane: {r: 0, g: 0, b: 0, a: 0}
     - _Color: {r: 0.56, g: 0.6, b: 0.65999997, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

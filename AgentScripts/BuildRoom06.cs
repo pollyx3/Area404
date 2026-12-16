@@ -1,7 +1,7 @@
-// Builds Room_05 "Cafeteria" (see room5.md): the lunch-rush puzzle. Turns Room_04's end-of-game exit into
-// the way into Room_05; Room_05's exit is now the end of the game. Run in the Editor:
-//   unity command script run --file AgentScripts/BuildRoom05.cs --entry BuildRoom05.All
-// (Room_05.unity must exist: a copy of Room_04.unity; everything but the light, bounds, spawn and camera
+// Builds Room_06 "Cafeteria" (see room6.md): the lunch-rush puzzle. Turns Room_04's end-of-game exit into
+// the way into Room_06; Room_06's exit is now the end of the game. Run in the Editor:
+//   unity command script run --file AgentScripts/BuildRoom06.cs --entry BuildRoom06.All
+// (Room_06.unity must exist: a copy of Room_04.unity; everything but the light, bounds, spawn and camera
 // anchor is rebuilt.)
 //
 // Seen from the camera (x to the right, z up the screen). The room is 25.2 x 14 (x -12.6..12.6, z -7..7).
@@ -15,10 +15,10 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-public static class BuildRoom05
+public static class BuildRoom06
 {
-    public const string RoomPath = "Assets/Scenes/Room_05.unity";
-    const string Mats = "Assets/Art/Materials/Room05/";
+    public const string RoomPath = "Assets/Scenes/Room_06.unity";
+    const string Mats = "Assets/Art/Materials/Room06/";
     const int Ground = 6, IgnoreRaycast = 2, Swallowable = 10;
     const float Height = 3f, InnerX = 12.6f, InnerZ = 7f, BlockTop = 15f;
     public const float InnerXPublic = InnerX;
@@ -76,12 +76,12 @@ public static class BuildRoom05
             if (!keep.Contains(r.name)) Object.DestroyImmediate(r);
         GameObject Root(string n) => scene.GetRootGameObjects().First(r => r.name == n);
 
-        var floorMat = Mat("R5_Floor", new Color(0.6f, 0.7f, 0.66f));
-        var wallMat = Mat("R5_Wall", new Color(0.45f, 0.5f, 0.62f));
-        var counterMat = Mat("R5_Counter", new Color(0.62f, 0.7f, 0.78f));
-        var woodMat = Mat("R5_Wood", new Color(0.72f, 0.56f, 0.42f));
-        var metalMat = Mat("R5_Metal", new Color(0.66f, 0.7f, 0.76f));
-        var darkMat = Mat("R5_Dark", new Color(0.12f, 0.12f, 0.2f));
+        var floorMat = Mat("R6_Floor", new Color(0.6f, 0.7f, 0.66f));
+        var wallMat = Mat("R6_Wall", new Color(0.45f, 0.5f, 0.62f));
+        var counterMat = Mat("R6_Counter", new Color(0.62f, 0.7f, 0.78f));
+        var woodMat = Mat("R6_Wood", new Color(0.72f, 0.56f, 0.42f));
+        var metalMat = Mat("R6_Metal", new Color(0.66f, 0.7f, 0.76f));
+        var darkMat = Mat("R6_Dark", new Color(0.12f, 0.12f, 0.2f));
 
         // ---------- Floor and outer walls (exit doorway in the right wall, front part) ----------
         var room = new GameObject("Room").transform;
@@ -145,7 +145,7 @@ public static class BuildRoom05
         Box("Rack_Trays", rack, rack.position, new Vector3(4.4f, 0.6f, 2.0f), metalMat, 0, false);
         foreach (int s in new[] { -1, 1 })
             Box("Rack_Chain", rack, new Vector3(RackX + s * 1.6f, (RackBottom + 0.6f + RailTop - 0.3f) / 2f, RailZ), new Vector3(0.05f, RailTop - 0.3f - RackBottom - 0.6f, 0.05f), darkMat, 0, false);
-        var plate = Box("Hook_Plate", rackRoot.transform, new Vector3(RackX, RailTop + 0.03f, RailZ), new Vector3(0.9f, 0.06f, 0.9f), Mat("R5_Hook", new Color(0.95f, 0.75f, 0.3f)), Ground);
+        var plate = Box("Hook_Plate", rackRoot.transform, new Vector3(RackX, RailTop + 0.03f, RailZ), new Vector3(0.9f, 0.06f, 0.9f), Mat("R6_Hook", new Color(0.95f, 0.75f, 0.3f)), Ground);
         var tr = rackRoot.AddComponent<TrayRack>();
         Set(tr, "rack", rack);
         Set(tr, "hookPlate", plate.GetComponent<Collider>());
@@ -156,7 +156,7 @@ public static class BuildRoom05
         var hornModel = new GameObject("Horn_Model").transform;
         hornModel.SetParent(horn.transform, false);
         hornModel.position = new Vector3(HornX, RailTop, HornZ);
-        Box("Horn_Body", hornModel, new Vector3(HornX, RailTop + 0.5f, HornZ), new Vector3(1.4f, 0.6f, 0.5f), Mat("R5_Brass", new Color(0.95f, 0.75f, 0.3f)), 0, false);
+        Box("Horn_Body", hornModel, new Vector3(HornX, RailTop + 0.5f, HornZ), new Vector3(1.4f, 0.6f, 0.5f), Mat("R6_Brass", new Color(0.95f, 0.75f, 0.3f)), 0, false);
         var lb = horn.AddComponent<LunchHorn>();
         Set(lb, "squash", hornModel);
 
@@ -217,7 +217,7 @@ public static class BuildRoom05
         spawn.transform.SetPositionAndRotation(spawnPos, Quaternion.Euler(0f, 90f, 0f));
         var cp = new GameObject("Checkpoint");
         cp.transform.position = new Vector3(spawnPos.x, 0f, spawnPos.z);
-        var pad = Box("Pad", cp.transform, new Vector3(spawnPos.x, 0.02f, spawnPos.z), new Vector3(1.6f, 0.04f, 1.6f), Mat("R5_Checkpoint", new Color(0.55f, 1f, 0.75f)), IgnoreRaycast, false);
+        var pad = Box("Pad", cp.transform, new Vector3(spawnPos.x, 0.02f, spawnPos.z), new Vector3(1.6f, 0.04f, 1.6f), Mat("R6_Checkpoint", new Color(0.55f, 1f, 0.75f)), IgnoreRaycast, false);
         var ctrig = new GameObject("Trigger") { layer = IgnoreRaycast };
         ctrig.transform.SetParent(cp.transform, false);
         ctrig.transform.position = spawnPos;
@@ -260,7 +260,7 @@ public static class BuildRoom05
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        return "Built and saved Room_05";
+        return "Built and saved Room_06";
     }
 
     /// <summary>The cat: asleep on the pantry shelf. Swallow it for the cat power.</summary>
@@ -272,7 +272,7 @@ public static class BuildRoom05
         go.transform.SetParent(parent, false);
         go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 0f, 90f));
         go.transform.localScale = new Vector3(0.44f, 0.36f, 0.44f);
-        go.GetComponent<Renderer>().sharedMaterial = Mat("R5_Cat", new Color(1f, 0.66f, 0.35f));
+        go.GetComponent<Renderer>().sharedMaterial = Mat("R6_Cat", new Color(1f, 0.66f, 0.35f));
         var body = go.AddComponent<Rigidbody>();
         body.isKinematic = true; // stays asleep up there until swallowed
         body.mass = 1f;
@@ -283,7 +283,7 @@ public static class BuildRoom05
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    /// <summary>Room_04's exit now leads into Room_05 (it used to end the game).</summary>
+    /// <summary>Room_04's exit now leads into Room_06 (it used to end the game).</summary>
     static string LinkRoom04()
     {
         var scene = EditorSceneManager.OpenScene("Assets/Scenes/Room_04.unity", OpenSceneMode.Single);
@@ -292,11 +292,11 @@ public static class BuildRoom05
         var end = exit.GetComponent<GameEnd>();
         if (end != null) Object.DestroyImmediate(end);
         var re = exit.GetComponent<RoomExit>() ?? exit.AddComponent<RoomExit>();
-        Set(re, "targetScene", "Room_05");
-        exit.name = "Exit_to_Room_05";
+        Set(re, "targetScene", "Room_06");
+        exit.name = "Exit_to_Room_06";
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        return "Room_04: exit now goes to Room_05";
+        return "Room_04: exit now goes to Room_06";
     }
 
     static void Invisible(string name, Transform parent, Vector3 pos, Vector3 size)
@@ -393,7 +393,7 @@ public static class BuildRoom05
         return go;
     }
 
-    /// <summary>A Room 5 material (created once, then reused), a copy of the toon wall material in a color.</summary>
+    /// <summary>A Room 6 material (created once, then reused), a copy of the toon wall material in a color.</summary>
     static Material Mat(string n, Color color)
     {
         string path = Mats + n + ".mat";
