@@ -62,7 +62,7 @@ namespace Area404
 
         Rigidbody body;
         bool investigating, searching, returning;
-        System.Collections.Generic.List<Vector3> route; // the way back to the post (corners), once on the floor
+        System.Collections.Generic.List<Vector3> route; // the way back to its post (corners), after the lunch line
         int routeIndex;
         int searchPhase;
         Vector3 investigatePoint;
@@ -75,15 +75,22 @@ namespace Area404
         Vector3 legStart;
         bool sideLookDone;
         int legCount;
-        // A guard with a single patrol point that was blocked by a wall: that point moves by this much.
+        // After waking up somewhere else, the whole patrol is shifted by this much (same shape, new place).
         Vector3 patrolOffset;
-        // Where the guard stands when the room starts; a knocked-out guard wakes up back here.
+        Vector3 stoppedAt;
+        bool hasStopped;
+        // Woke up on something high (a shelf, a pillar): first get down to the floor, then patrol.
+        bool gettingDown;
+        Vector3 downDir;
+        float downFromY;
+        float clearLeft; // after landing: walk this much more, away from the edge
+        float fallSpeed;
+        // Where the guard stands when the room starts (or, after getting up from lunch, the end of its patrol).
         Vector3 homePosition;
         Quaternion homeRotation;
-        // Where a guard that woke up is walking to: its post, or (with no way back) its patrol or another guard.
+        // Where a guard walking back is going: its post, or (with no way back) its patrol or another guard.
         Vector3 returnGoal;
         bool goalIsPost = true;
-        float fallSpeed;
         bool chasing;
         Vector3 catSeenAt;
         float catSeenTime;
@@ -96,7 +103,9 @@ namespace Area404
         public bool IsFalling { get; private set; }
 
         public GuardType Type => type;
-        /// <summary>True while a guard that woke up walks back to its post (before patrolling again).</summary>
+        /// <summary>True while a guard that woke up on something high walks to its edge to get down (before patrolling).</summary>
+        public bool IsGettingDown => gettingDown;
+        /// <summary>True while it walks back to its post (after the lunch line, after getting up from lunch).</summary>
         public bool IsReturning => returning;
         /// <summary>True while the guard has left its patrol to check a noise.</summary>
         public bool IsInvestigating => investigating;
@@ -220,6 +229,7 @@ namespace Area404
         public Vector3 HomePosition => homePosition;
         public Quaternion HomeRotation => homeRotation;
 
+
         /// <summary>Replace the patrol (empty = stand still). Used by tests and later by alert mode.</summary>
         public void SetPatrol(Vector3[] points)
         {
@@ -230,7 +240,7 @@ namespace Area404
             waitUntil = -1f;
             legStart = body != null ? body.position : transform.position;
             sideLookDone = false;
-            investigating = searching = returning = false; // a new (or no) patrol: forget any noise or walk home
+            investigating = searching = gettingDown = returning = chasing = false; // a new (or no) patrol: forget any noise or walk home
         }
 
         void OnEnable() => Noise.Made += OnNoise;
@@ -249,7 +259,6 @@ namespace Area404
             searching = false;
             searchPhase = 0;
             investigatePoint = where;
-            route = null; // walking back to the post: plan the way again from wherever the look ends
             waitUntil = -1f;
             lookBackUntil = -1f;
             Debug.Log($"[Area404] {name} heard a noise {d.magnitude:0.0}m away and goes to look");
@@ -312,36 +321,140 @@ namespace Area404
             transform.SetPositionAndRotation(feetPosition, yaw);
         }
 
-        /// <summary>The patrol point i (moved only if a single-point patrol was blocked by a wall).</summary>
+        /// <summary>The current patrol point, shifted to where the guard woke up (if it was knocked out).</summary>
         public Vector3 PatrolPoint(int i) => patrolPoints[i] + patrolOffset;
         public Vector3 CurrentTarget => patrolPoints != null && patrolPoints.Length > 0 ? PatrolPoint(index) : transform.position;
 
-        void OnDisable() => Noise.Made -= OnNoise;
+        // Swallowed (or knocked out): remember where, so the patrol can continue from the new place.
+        void OnDisable()
+        {
+            Noise.Made -= OnNoise;
+            if (body == null) return;
+            stoppedAt = body.position;
+            hasStopped = true;
+        }
 
         /// <summary>
-        /// Woke up after being knocked out: stand up here, walk back to the post (where the guard stood
-        /// when the room started), face the way it faced then, and start the patrol over from the
-        /// beginning. If the alarm is on, it walks back (and patrols) in alert mode.
+        /// Wake up at a new place and go on with the patrol from there: the same walk (same shape,
+        /// same next point), shifted by how far the guard was carried. A guard that wakes up on something
+        /// high (a shelf, a pillar) first walks to the nearest edge and gets down to the floor; its patrol
+        /// starts from where it lands.
         /// </summary>
-        public void WakeUpAt(Vector3 feetPosition, Quaternion rotation)
+        public void ResumeAt(Vector3 feetPosition, Quaternion rotation)
         {
+            // Knocked out while eating or while called to the lunch line: that's over. A guard that had been
+            // called away (the cafeteria) walks back to its post, around the tables, then patrols on.
+            bool wasCalled = summoned || IsSeated;
             if (IsSeated) { seated = standing = false; SetSeatPose(false); AfterStandUp(); }
-            patrolOffset = Vector3.zero;
-            index = 0;
-            step = 1;
-            legCount = 0;
+            summoned = summonArrived = chasing = investigating = searching = returning = false;
+            if (wasCalled && feetPosition.y <= homePosition.y + stepHeight)
+            {
+                waitUntil = -1f;
+                lookBackUntil = -1f;
+                body.isKinematic = true;
+                PlaceAt(feetPosition, rotation);
+                gettingDown = false;
+                returning = true;
+                route = null;
+                returnGoal = homePosition;
+                goalIsPost = true;
+                return;
+            }
             waitUntil = -1f;
             lookBackUntil = -1f;
-            investigating = searching = false;
-            summoned = summonArrived = false;
-            chasing = false;
-            sideLookDone = false;
             body.isKinematic = true;
             PlaceAt(feetPosition, rotation);
-            returning = true;
-            route = null;
-            returnGoal = homePosition;
-            goalIsPost = true;
+            gettingDown = false;
+            if (hasStopped && feetPosition.y > stoppedAt.y + stepHeight)
+            {
+                gettingDown = true;
+                downDir = Vector3.zero;
+                clearLeft = 0.5f;
+                Debug.Log($"[Area404] {name} woke up {feetPosition.y - stoppedAt.y:0.0}m up and gets down first");
+                return;
+            }
+            ShiftPatrolTo(feetPosition);
+        }
+
+        /// <summary>The patrol goes on from here: shifted by how far the guard is from where it was knocked out.</summary>
+        void ShiftPatrolTo(Vector3 feetPosition)
+        {
+            Vector3 shift = hasStopped ? feetPosition - stoppedAt : Vector3.zero;
+            shift.y = 0f;
+            patrolOffset += shift;
+            legStart += shift;
+            waitUntil = -1f;
+        }
+
+        /// <summary>
+        /// Woke up on something high: walk straight to its nearest edge and step off (Fall() takes over).
+        /// Once down on the floor, the patrol starts from there. Returns true while getting down.
+        /// </summary>
+        bool GetDown()
+        {
+            if (!gettingDown) return false;
+            Vector3 pos = body.position;
+            if (pos.y <= stoppedAt.y + stepHeight)
+            {
+                // Down: a few more steps, so it doesn't stand with its back in the shelf.
+                if (clearLeft > 0f && downDir != Vector3.zero && !WallAhead(downDir))
+                {
+                    float stepLength = Mathf.Min(clearLeft, MoveSpeed * Time.fixedDeltaTime);
+                    clearLeft -= stepLength;
+                    body.MovePosition(pos + downDir * stepLength);
+                    return true;
+                }
+                gettingDown = false;
+                ShiftPatrolTo(pos);
+                Debug.Log($"[Area404] {name} is down on the floor and patrols from here");
+                return false;
+            }
+            // (Again) after landing on something lower that is still high.
+            if (downDir == Vector3.zero || Mathf.Abs(pos.y - downFromY) > stepHeight)
+            {
+                downFromY = pos.y;
+                if (!FindWayDown(pos, out downDir))
+                {
+                    gettingDown = false;
+                    ShiftPatrolTo(pos);
+                    Debug.Log($"[Area404] {name} can't get down and patrols from here");
+                    return false;
+                }
+            }
+
+            Quaternion look = Quaternion.LookRotation(downDir, Vector3.up);
+            Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * Time.fixedDeltaTime);
+            body.MoveRotation(rot);
+            if (Quaternion.Angle(rot, look) < 3f)
+            {
+                Vector3 next = pos + downDir * MoveSpeed * Time.fixedDeltaTime;
+                if (GroundBelow(next, stepHeight, stepHeight, out float groundY)) next.y = groundY;
+                else IsFalling = true; // past the edge: fall
+                body.MovePosition(next);
+            }
+            return true;
+        }
+
+        /// <summary>The direction of the nearest edge the guard can walk to (no wall in between) with ground below it.</summary>
+        bool FindWayDown(Vector3 pos, out Vector3 dir)
+        {
+            dir = Vector3.zero;
+            float best = float.MaxValue;
+            Vector3 waist = pos + Vector3.up * 0.9f;
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * Mathf.PI / 8f;
+                Vector3 d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                for (float r = 0.1f; r <= 5f && r < best; r += 0.1f)
+                {
+                    if (Physics.Raycast(waist, d, r + 0.3f, obstacleMask, QueryTriggerInteraction.Ignore)) break; // a wall first
+                    Vector3 p = pos + d * r;
+                    if (GroundBelow(p, stepHeight, stepHeight, out _)) continue; // still on top
+                    if (GroundBelow(p, 0.05f, 200f, out _)) { best = r; dir = d; }
+                    break;
+                }
+            }
+            return best < float.MaxValue;
         }
 
         /// <summary>
@@ -546,6 +659,7 @@ namespace Area404
             if (type == null) return;
             if (Fall()) return;
             if (GameplayLock.Locked) return; // intro playing: the guard waits
+            if (GetDown()) return;
             if (Seated()) return;
             if (UpdateLookBack()) return;
             if (Summoned()) return;
@@ -661,12 +775,10 @@ namespace Area404
         }
 
         /// <summary>A wall (or invisible wall) right in front, at body height? Guards are kinematic and would walk through it.</summary>
-        bool WallAhead(Vector3 direction) => WallAhead(direction, out _);
-
-        bool WallAhead(Vector3 direction, out RaycastHit hit)
+        bool WallAhead(Vector3 direction)
         {
             Vector3 origin = body.position + Vector3.up * 0.9f;
-            return Physics.Raycast(origin, direction, out hit, wallCheckDistance, obstacleMask, QueryTriggerInteraction.Ignore);
+            return Physics.Raycast(origin, direction, wallCheckDistance, obstacleMask, QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>Blocked by a wall: walk the patrol the other way, starting back toward the point it came from.</summary>
@@ -853,8 +965,7 @@ namespace Area404
             flat.y = 0f;
             float dist = flat.magnitude;
             if (dist > ViewRange) return false;
-            // Right on top of the guard: seen only at eye level (not high up overhead).
-            if (dist < 0.01f) return Mathf.Abs(point.y - EyePosition.y) < 1.2f;
+            if (dist < 0.01f) return true;
             Vector3 forward = transform.forward;
             forward.y = 0f;
             if (Vector3.Angle(forward, flat) > HalfAngle) return false;

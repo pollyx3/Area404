@@ -110,84 +110,70 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator SpatGuard_WakesAfter10Seconds_WalksBackToItsPost_AndPatrolsFromTheStart()
+        public IEnumerator SpatGuard_WakesAfter10Seconds_AndPatrolsFromThere()
         {
             RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
-            // Its post is where it stood when the room started; give it a 2m patrol along x from there.
-            Vector3 home = target.HomePosition;
-            Vector3 homeForward = target.HomeRotation * Vector3.forward;
-            target.SetPatrol(new[] { home + Vector3.right * 2f, home });
-            // Swallow it from where it is parked, carry it across the room and spit it out.
+            // Swallow the target, give it a 2m patrol along x, carry it away and spit it out.
+            Vector3 a = target.transform.position, b = a + Vector3.right * 2f;
             yield return StandFacing(target.transform.position, -target.transform.forward);
             yield return Swallow();
+            target.SetPatrol(new[] { b, a });
             player.Teleport(P(0f, 0.8f, -2f), Quaternion.Euler(0f, 0f, 0f));
             yield return new WaitForSeconds(0.2f);
             swallower.Spit();
             yield return new WaitForSeconds(0.6f); // it lands (and becomes a body) at the end of the spit animation
-            Vector3 lying = target.GetComponent<UnconsciousBody>().Center;
-            Assert.Greater(new Vector2(lying.x - home.x, lying.z - home.z).magnitude, 2f, "test setup: spat away from its post");
+            var body = target.GetComponent<UnconsciousBody>();
+            Vector3 lying = body.Center;
             player.Teleport(P(-6.5f, 0.8f, -3f), Quaternion.Euler(0f, 180f, 0f)); // 11m away: beyond any guard's view range
 
             yield return new WaitForSeconds(9f);
             Assert.IsFalse(target.enabled, "still unconscious after 9.6 s");
-            float waited = 0f;
-            while (!target.enabled && waited < 1.5f) { waited += Time.deltaTime; yield return null; }
+            yield return new WaitForSeconds(1.5f);
             Assert.IsTrue(target.enabled, "awake after 10 s");
-            yield return null; // the body component is removed at the end of the frame it woke up in
             Assert.IsNull(target.GetComponent<UnconsciousBody>(), "not a body any more");
             Assert.Greater(target.transform.up.y, 0.95f, "standing up");
             Assert.AreEqual(LayerMask.NameToLayer("Guard"), target.gameObject.layer);
             Vector3 woke = target.transform.position;
-            Assert.Less(new Vector2(woke.x - lying.x, woke.z - lying.z).magnitude, 0.6f, "stands up where it lay");
-            Assert.IsTrue(target.IsReturning, "and walks back to its post");
+            Assert.Less(new Vector2(woke.x - lying.x, woke.z - lying.z).magnitude, 0.6f, "wakes where it lay");
 
-            // It walks (no teleport): every frame only a small step closer to the post.
-            Vector3 last = woke;
-            float walked = 0f;
-            while (target.IsReturning && walked < 15f)
-            {
-                yield return null;
-                walked += Time.deltaTime;
-                Vector3 p = target.transform.position;
-                Assert.Less(Vector3.Distance(p, last), 0.3f, "walks back, doesn't jump");
-                last = p;
-            }
-            Assert.IsFalse(target.IsReturning, "got back to its post");
-            Vector3 back = target.transform.position;
-            Assert.Less(new Vector2(back.x - home.x, back.z - home.z).magnitude, 0.1f, "at its post");
-            Assert.Less(Vector3.Angle(target.transform.forward, homeForward), 3f, "facing the way it faced at the start");
-
-            // Its own patrol again, from the start: along x from its post, not shifted.
+            // Same patrol shape, shifted to where it woke: it keeps walking along x near its new spot.
             float minX = float.MaxValue, maxX = float.MinValue;
             for (float t = 0f; t < 8f; t += Time.deltaTime)
             {
                 Vector3 p = target.transform.position;
                 minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x);
-                Assert.AreEqual(home.z, p.z, 0.3f, "walks its original line");
+                Assert.AreEqual(woke.z, p.z, 0.3f, "walks its old line, moved to the new place");
                 yield return null;
             }
-            Assert.Greater(maxX - minX, 1.5f, "patrols again");
-            Assert.GreaterOrEqual(minX, home.x - 0.2f, "between its two patrol points");
-            Assert.LessOrEqual(maxX, home.x + 2.2f, "between its two patrol points");
+            Assert.Greater(maxX - minX, 1f, "patrols again");
+            Assert.Less(maxX - minX, 2.6f, "the same 2m walk");
         }
 
         [UnityTest]
-        public IEnumerator PatrollingGuard_TurnsAroundAtAWall_InsteadOfWalkingThroughIt()
+        public IEnumerator WokenGuard_TurnsAroundAtAWall_InsteadOfWalkingThroughIt()
         {
-            // A long patrol toward +x that runs through the right wall.
+            RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
+            // A long patrol toward +x; after being moved near the right wall it would walk through it.
             Vector3 a = target.transform.position;
-            target.SetPatrol(new[] { a + Vector3.right * 30f, a });
-            Assert.IsTrue(Physics.Raycast(a + Vector3.up * 0.9f, Vector3.right, out RaycastHit wall, 30f, (1 << 6) | (1 << 2), QueryTriggerInteraction.Ignore),
-                "test setup: a wall to the right, closer than the patrol point");
+            target.SetPatrol(new[] { a + Vector3.right * 12f, a });
+            yield return new WaitForSeconds(0.2f);
+            var swallowable = target.GetComponent<Swallowable>();
+            swallowable.OnSwallowed();
+            Vector3 drop = new Vector3(P(4f, 0f, 0f).x, 0f, a.z);
+            swallowable.OnSpat(drop, Vector3.right);
+            target.GetComponent<UnconsciousBody>().WakeUp();
+            Vector3 start = target.transform.position;
+            Assert.IsTrue(Physics.Raycast(start + Vector3.up * 0.9f, Vector3.right, out RaycastHit wall, 30f, (1 << 6) | (1 << 2), QueryTriggerInteraction.Ignore),
+                "test setup: a wall to the right");
+            Assert.Less(wall.distance, 12f, "test setup: the shifted patrol goes through that wall");
 
             float maxX = float.MinValue;
             for (float t = 0f; t < 12f; t += Time.deltaTime)
             {
                 maxX = Mathf.Max(maxX, target.transform.position.x);
                 yield return null;
-                if (maxX > wall.point.x - 3f && target.transform.position.x < maxX - 1f) break; // turned back
             }
-            Debug.Log($"Guard: start x {a.x:0.0}, max x {maxX:0.0}, now x {target.transform.position.x:0.0}, wall at {wall.point.x:0.0}");
+            Debug.Log($"Woken guard: start x {start.x:0.0}, max x {maxX:0.0}, now x {target.transform.position.x:0.0}, wall at {wall.point.x:0.0}");
             Assert.Less(maxX, wall.point.x - 0.3f, "never walks into the wall");
             Assert.Less(target.transform.position.x, maxX - 1f, "turned around and walked back");
         }

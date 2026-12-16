@@ -174,8 +174,8 @@ namespace Area404
             forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward;
             // Bodies lie lengthwise (1.8 long) centered on the drop point; keep them clear of walls.
             bool isGuard = s.Kind == SwallowKind.Guard;
-            float halfLength = isGuard ? 0.9f : 0.35f;
-            float dist = spitDistance + (isGuard ? 0.6f : 0f);
+            float halfLength = isGuard ? 0.9f : s.FootprintRadius;
+            float dist = spitDistance + (isGuard ? 0.6f : Mathf.Max(0f, s.FootprintRadius - 0.35f));
             Vector3 origin = transform.position;
             if (Physics.Raycast(origin, forward, out RaycastHit wall, dist + halfLength + 0.1f, wallMask, QueryTriggerInteraction.Ignore))
                 dist = Mathf.Max(0.3f, wall.distance - halfLength - 0.1f);

@@ -6,7 +6,7 @@ namespace Area404
     /// <summary>
     /// Finds a walking route on the floor between two points, around walls and pillars (A* on a small grid,
     /// checked with physics: a cell is free if a guard-sized capsule fits there and there is floor under it).
-    /// Used by a guard that woke up and walks back to its post.
+    /// Used by tests to check that a spot can be walked to.
     /// </summary>
     public static class GuardPath
     {
@@ -106,8 +106,9 @@ namespace Area404
 
         /// <summary>
         /// Like <see cref="Find"/>, but also works when the guard stands squeezed in a corner or partly inside
-        /// furniture (e.g. it woke up where it was spat, between a desk and the wall): it first steps out to the
-        /// nearest spot where it fits, without going through a wall, then takes the route from there.
+        /// furniture (e.g. next to a cafeteria bench): it first steps out to the nearest spot where it fits,
+        /// without going through a wall, then takes the route from there. Used by the cafeteria guards (the lunch
+        /// line, getting up from lunch, chasing the cat).
         /// </summary>
         public static List<Vector3> FindFrom(Vector3 from, Vector3 to, LayerMask obstacles, LayerMask ground,
             float radius = 0.35f, float height = 1.7f, float stepHeight = 0.3f)

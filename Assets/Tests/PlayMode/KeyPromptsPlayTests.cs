@@ -76,6 +76,9 @@ namespace Area404.Tests
                 var r = look.GetComponentInChildren<Renderer>();
                 door.Open();
                 for (float t = 0f; t < 2f && door.Openness < 0.4f; t += Time.deltaTime) yield return null;
+                // The door moves in its coroutine (before LateUpdate); the look catches up in LateUpdate,
+                // before the frame is drawn. Measure what's drawn, not the moment in between.
+                yield return new WaitForEndOfFrame();
                 Assert.AreEqual(size.x, look.lossyScale.x, 0.01f, "the shelf isn't squashed as it goes in");
                 Assert.Greater(Vector3.Distance(look.position, start), 0.5f, "it rolls sideways");
                 Assert.AreNotEqual(Vector4.zero, ClipPlane(r), "the part in the wall is cut away");
