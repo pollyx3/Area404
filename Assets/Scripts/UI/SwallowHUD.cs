@@ -163,6 +163,8 @@ namespace Area404
             if (power == null) return;
             if (power is CatPower cat)
             {
+                var horn = cat.HornTarget();
+                if (horn != null) { keys.Show(horn.transform.position + Vector3.up * 1.4f, "F", "Honk the horn"); return; }
                 var swat = cat.SwatTarget();
                 if (swat != null) { keys.Show(TopOf(swat), "F", $"Swat the {swat.DisplayName}"); return; }
                 if (cat.Perch(out Vector3 landing) != null) keys.Show(landing + Vector3.up * 0.4f, "F", "Pounce up");

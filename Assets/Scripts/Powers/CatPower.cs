@@ -4,6 +4,7 @@ namespace Area404
 {
     /// <summary>
     /// The swallowed cat's power. F does what a cat does:
+    /// - next to the lunch horn (<see cref="LunchHorn"/>): honk it;
     /// - next to something on a ledge that a cat would knock off (<see cref="Swattable"/>): swat it off;
     /// - otherwise, with a high perch in range (<see cref="PouncePerch"/>): pounce up onto it, much higher
     ///   than any jump (the arc is the same at every size);
@@ -38,12 +39,13 @@ namespace Area404
         {
             get
             {
+                if (HornTarget() != null) return "Honk";
                 if (SwatTarget() != null) return "Swat";
                 return Perch(out _) != null ? "Pounce" : "Hop";
             }
         }
 
-        /// <summary>What the last F did: "swat", "pounce", "hop" (or null).</summary>
+        /// <summary>What the last F did: "honk", "swat", "pounce", "hop" (or null).</summary>
         public string LastAction { get; private set; }
 
         /// <summary>Every cat trick (swat, pounce, hop), where the alien was. The cafeteria guards eating lunch
@@ -68,6 +70,21 @@ namespace Area404
                 var c = Player.Collider;
                 return c != null ? new Vector3(transform.position.x, c.bounds.min.y, transform.position.z) : transform.position;
             }
+        }
+
+        /// <summary>The lunch horn within a paw's reach (at about the same height), or null.</summary>
+        public LunchHorn HornTarget()
+        {
+            Vector3 p = transform.position;
+            foreach (var h in LunchHorn.All)
+            {
+                if (!h.CanHonk) continue;
+                Vector3 d = h.transform.position - p;
+                if (Mathf.Abs(d.y) > 1.6f) continue;
+                d.y = 0f;
+                if (d.magnitude < swatReach) return h;
+            }
+            return null;
         }
 
         /// <summary>The swattable thing within reach (nearest), or null.</summary>
@@ -115,6 +132,13 @@ namespace Area404
         public override bool Use()
         {
             if (Time.time < nextUse || Time.timeScale == 0f || Player == null) return false;
+            var horn = HornTarget();
+            if (horn != null)
+            {
+                nextUse = Time.time + cooldown;
+                horn.Honk();
+                return Did("honk");
+            }
             var target = SwatTarget();
             if (target != null)
             {

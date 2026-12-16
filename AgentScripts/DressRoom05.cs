@@ -1,5 +1,5 @@
 // Dresses Room_05 "Cafeteria" (built by BuildRoom05) in the game's cartoon look: the props from Blender
-// (Assets/Art/Models/Props: ServingCounter, CeilingRail, TrayRack, LunchBell, Ladle, Cat, CafeTable, Stove, Sink,
+// (Assets/Art/Models/Props: ServingCounter, CeilingRail, TrayRack, LunchHorn, Cat, CafeTable, Stove, Sink,
 // Pantry, Vending, TrashBin, MenuBoard, Plant) replace the graybox boxes' looks (the boxes keep their colliders),
 // and the Cafe*/R5_* materials are toon materials in the darker pastel palette of the other rooms.
 // Existing materials (PropDark, PropMetal...) are only mapped, never changed. Run after BuildRoom05:
@@ -20,7 +20,7 @@ public static class DressRoom05
     static Transform decor;
     static Mesh softBox;
 
-    static readonly string[] Models = { "ServingCounter", "CeilingRail", "TrayRack", "LunchBell", "Ladle", "Cat", "CafeTable",
+    static readonly string[] Models = { "ServingCounter", "CeilingRail", "TrayRack", "LunchHorn", "Cat", "CafeTable",
         "Stove", "Sink", "Pantry", "Vending", "TrashBin", "MenuBoard", "Plant", "Stool" };
 
     public static string All()
@@ -107,6 +107,7 @@ public static class DressRoom05
         C("CafeChalk", new Color(0.97f, 0.97f, 0.92f), 0f);
         C("CafePlant", new Color(0.45f, 0.78f, 0.48f));
         C("CafePot", new Color(0.92f, 0.54f, 0.38f));
+        C("CafeHornBulb", new Color(0.98f, 0.42f, 0.46f), 0.004f, 0.5f);
         return map;
     }
 
@@ -231,24 +232,18 @@ public static class DressRoom05
 
         Hide(Find("Ceiling_Rail"));
         foreach (var h in FindAll("Rail_Hanger")) Object.DestroyImmediate(h);
-        Prop("CeilingRail", new Vector3((BuildRoom05.RailX0 + BuildRoom05.RailX1) / 2f, BuildRoom05.RailTop, BuildRoom05.RailZ), 0f);
+        // The model is 8.4 m long: stretched to the rail's length.
+        var railProp = Prop("CeilingRail", new Vector3((BuildRoom05.RailX0 + BuildRoom05.RailX1) / 2f, BuildRoom05.RailTop, BuildRoom05.RailZ), 0f);
+        railProp.transform.localScale = new Vector3((BuildRoom05.RailX1 - BuildRoom05.RailX0) / 8.4f, 1f, 1f);
 
         var rack = Find("Rack");
         foreach (Transform c in rack.transform) Hide(c.gameObject);
         Prop("TrayRack", rack.transform.position, 0f, rack.transform);
 
-        Hide(Find("Bell_Body"));
-        var swing = Find("Bell_Swing");
-        Prop("LunchBell", swing.transform.position, 0f, swing.transform);
-
-        var ladle = Find("Ladle");
-        Object.DestroyImmediate(ladle.GetComponent<MeshRenderer>());
-        Object.DestroyImmediate(ladle.GetComponent<MeshFilter>());
-        ladle.transform.localScale = Vector3.one;
-        var lb = ladle.GetComponent<BoxCollider>();
-        lb.size = new Vector3(0.9f, 0.14f, 0.3f);
-        lb.center = Vector3.zero;
-        Prop("Ladle", ladle.transform.position, 0f, ladle.transform);
+        // The lunch horn on the rail: the trumpet points out over the hall.
+        Hide(Find("Horn_Body"));
+        var hornModel = Find("Horn_Model");
+        Prop("LunchHorn", hornModel.transform.position, 0f, hornModel.transform);
 
         // ---------- Dining hall ----------
         foreach (var t in FindAll("Table"))

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: b9433a2d9ca4cef49b43066e357ac2da
+guid: 38aa925124076d849b3e6193772a112b
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
@@ -69,6 +69,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: CafeHazard
     second: {fileID: 2100000, guid: 5d9a8c25e1a29c1409c71432ce2544ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CafeHornBulb
+    second: {fileID: 2100000, guid: 22c09d43d97e76444821884c8ebea47f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

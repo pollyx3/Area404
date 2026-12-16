@@ -72,6 +72,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: CafeHornBulb
+    second: {fileID: 2100000, guid: 22c09d43d97e76444821884c8ebea47f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: CafeJelly
     second: {fileID: 2100000, guid: c6cc800a54feb9d40852656294a9fdd3, type: 2}
   - first:

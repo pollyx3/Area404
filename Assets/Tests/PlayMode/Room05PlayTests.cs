@@ -9,7 +9,7 @@ namespace Area404.Tests
     /// <summary>
     /// Room_05 "Cafeteria" (room5.md): the guards eat lunch (seated) until the cat makes a mess, then patrol.
     /// Swallow the cat (shrink to reach it; the alien turns into an alien cat), pounce up onto the ceiling rail
-    /// (only the cat gets up there), swat the ladle onto the lunch bell (every guard lines up under the hanging
+    /// (only the cat gets up there), honk the lunch horn on the rail (every guard lines up under the hanging
     /// tray rack), grow heavy on the rack's hook (the rack drops on the whole line), walk out.
     /// </summary>
     public class Room05PlayTests
@@ -19,14 +19,13 @@ namespace Area404.Tests
         PowerUser powers;
         CatPower cat;
         Swallowable catItem;
-        LunchBell bell;
+        LunchHorn horn;
         TrayRack rack;
-        Swattable ladle;
         Guard gLine, gHall, gExit;
         Guard[] guards;
 
         // From BuildRoom05.
-        const float RailTop = 4.4f, RailZ = -0.4f, RailX0 = -10.6f, RailX1 = -2.2f, RackX = -7f, BellX = -3.6f;
+        const float RailTop = 4.4f, RailZ = -0.4f, RailX0 = -8.8f, RailX1 = -2.2f, RackX = -7f, HornX = -3.4f;
         const float CounterTop = 1.05f, PantryTop = 2.7f, PantryZ = -4.05f;
 
         [UnitySetUp]
@@ -39,9 +38,8 @@ namespace Area404.Tests
             powers = player.GetComponent<PowerUser>();
             cat = player.GetComponent<CatPower>();
             catItem = Object.FindObjectsByType<Swallowable>(FindObjectsSortMode.None).First(s => s.Power == PowerType.Cat);
-            bell = Object.FindAnyObjectByType<LunchBell>();
+            horn = Object.FindAnyObjectByType<LunchHorn>();
             rack = Object.FindAnyObjectByType<TrayRack>();
-            ladle = Object.FindAnyObjectByType<Swattable>();
             guards = Object.FindObjectsByType<Guard>(FindObjectsSortMode.None);
             gLine = guards.First(g => g.name == "Guard_Line");
             gHall = guards.First(g => g.name == "Guard_Hall");
@@ -259,7 +257,7 @@ namespace Area404.Tests
             Assert.Less(Feet, 0.3f, "back on the floor");
         }
 
-        // ---------- Steps 3-4: the bell (the line) and the hook (the rack) ----------
+        // ---------- Steps 3-4: the horn (the line) and the hook (the rack) ----------
 
         IEnumerator OnTheRailAt(float x)
         {
@@ -268,15 +266,29 @@ namespace Area404.Tests
             Assert.IsTrue(OnRail);
         }
 
-        IEnumerator RingTheBellWithTheLadle()
+        IEnumerator HonkTheHorn()
         {
-            yield return OnTheRailAt(BellX - 0.9f);
-            Assert.AreEqual(ladle, cat.SwatTarget(), "the ladle is within a paw's reach");
-            Assert.AreEqual("Swat", cat.PromptLabel);
+            yield return OnTheRailAt(HornX - 0.6f);
+            Assert.AreEqual(horn, cat.HornTarget(), "the horn is within a paw's reach");
+            Assert.AreEqual("Honk", cat.PromptLabel);
+            yield return null;
+            Assert.IsTrue(SwallowHUD.Instance.Keys.Visible.Any(e => e.key == "F"), "an F badge at the horn");
             powers.Toggle();
-            Assert.AreEqual("swat", cat.LastAction);
-            for (float t = 0f; t < 3f && bell.TimesRung == 0; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(1, bell.TimesRung, "the ladle fell onto the bell");
+            Assert.AreEqual("honk", cat.LastAction);
+            Assert.AreEqual(1, horn.TimesHonked, "HONK HONK");
+            Assert.IsFalse(horn.CanHonk, "one honk at a time");
+        }
+
+        [UnityTest]
+        public IEnumerator Horn_IsUpOnTheRail_OutOfReachFromTheFloor()
+        {
+            ParkGuards();
+            yield return GrabCat();
+            player.Teleport(new Vector3(HornX, 0.8f, RailZ), Quaternion.identity);
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsNull(cat.HornTarget(), "from the floor the horn is far overhead");
+            Assert.AreEqual("Pounce", cat.PromptLabel, "F from here: up onto the rail");
+            Assert.AreEqual(0, horn.TimesHonked);
         }
 
         IEnumerator WaitForTheWholeLine(float timeout = 40f)
@@ -291,11 +303,11 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator SwatTheLadle_RingsTheBell_EveryGuardLinesUpUnderTheRack()
+        public IEnumerator HonkTheHorn_EveryGuardLinesUpUnderTheRack()
         {
             yield return GrabCat();
             RoomTestUtil.FastForward();
-            yield return RingTheBellWithTheLadle();
+            yield return HonkTheHorn();
             yield return WaitForTheWholeLine();
             yield return new WaitForSeconds(1f); // turning to face the counter
             foreach (var g in guards)
@@ -308,15 +320,15 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheLine_BreaksUp_GuardsGoBackToTheirPosts_LadleBackOnTheRail()
+        public IEnumerator TheLine_BreaksUp_GuardsGoBackToTheirPosts_TheHornCanHonkAgain()
         {
             yield return GrabCat();
             RoomTestUtil.FastForward(4f);
-            yield return RingTheBellWithTheLadle();
+            yield return HonkTheHorn();
             yield return WaitForTheWholeLine();
             // Up from lunch: each one's post is now the end of its patrol (the exit guard: by its stool).
             var homes = guards.ToDictionary(g => g, g => g.HomePosition);
-            Assert.IsTrue(guards.All(g => !g.IsSeated), "the bell got everybody up from lunch");
+            Assert.IsTrue(guards.All(g => !g.IsSeated), "the horn got everybody up from lunch");
             player.Teleport(new Vector3(-9.0f, 0.8f, -6.2f), Quaternion.identity); // out of the way, in the kitchen
             // Each guard, the moment it is done walking back, stands at its post (then it patrols on).
             var back = new System.Collections.Generic.Dictionary<Guard, float>();
@@ -331,9 +343,8 @@ namespace Area404.Tests
                 Assert.IsTrue(back.ContainsKey(g), $"{g.name} went back");
                 Assert.Less(back[g], 0.5f, $"{g.name} is back at its post");
             }
-            for (float t = 0f; t < 3f && ladle.IsSwatted; t += Time.deltaTime) yield return null;
-            Assert.IsFalse(ladle.IsSwatted, "the ladle hangs on the rail again (the bell can be rung again)");
-            Assert.IsFalse(bell.IsRinging);
+            for (float t = 0f; t < 3f && !horn.CanHonk; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(horn.CanHonk, "the horn can honk again");
         }
 
         [UnityTest]
@@ -369,7 +380,7 @@ namespace Area404.Tests
         {
             yield return GrabCat();
             RoomTestUtil.FastForward();
-            yield return RingTheBellWithTheLadle();
+            yield return HonkTheHorn();
             yield return WaitForTheWholeLine();
             Time.timeScale = 1f;
             yield return OnTheRailAt(RackX);
@@ -516,7 +527,7 @@ namespace Area404.Tests
         // ---------- The whole room, played with the guards walking ----------
 
         [UnityTest]
-        public IEnumerator Walkthrough_Cat_Pounce_Bell_Rack_Exit()
+        public IEnumerator Walkthrough_Cat_Pounce_Horn_Rack_Exit()
         {
             // 1. Shrink, jump onto the pantry shelf, swallow the cat, back to normal size.
             SetSize(5f);
@@ -541,11 +552,11 @@ namespace Area404.Tests
             yield return new WaitForSeconds(1f);
             Assert.IsFalse(gLine.IsSeated || gHall.IsSeated, "the mess got the guards up");
 
-            // 3. Along the rail to the ladle, swat it onto the bell.
-            yield return WalkTo(new Vector3(BellX - 0.9f, 0f, RailZ), 3f, 3f);
+            // 3. Next to the horn on the rail: honk it.
+            yield return WalkTo(new Vector3(HornX - 0.6f, 0f, RailZ), 3f, 3f);
+            Assert.AreEqual("Honk", cat.PromptLabel);
             powers.Toggle();
-            for (float t = 0f; t < 3f && bell.TimesRung == 0; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(1, bell.TimesRung);
+            Assert.AreEqual(1, horn.TimesHonked);
 
             // 4. Over to the hook; when the whole line stands under the rack, grow heavy.
             yield return WalkTo(new Vector3(RackX, 0f, RailZ), 3f, 3f);

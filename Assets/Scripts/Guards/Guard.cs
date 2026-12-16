@@ -445,7 +445,7 @@ namespace Area404
             return false;
         }
 
-        // ---------- Called somewhere (the lunch bell): walk to a spot, wait there, then back to the post ----------
+        // ---------- Called somewhere (the lunch horn): walk to a spot, wait there, then back to the post ----------
         bool summoned, summonArrived;
         Vector3 summonSpot;
         float summonYaw, summonSeconds, summonUntil;

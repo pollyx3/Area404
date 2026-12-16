@@ -6,7 +6,7 @@
 //
 // Seen from the camera (x to the right, z up the screen). The room is 25.2 x 14 (x -12.6..12.6, z -7..7).
 //   Kitchen (back left, behind the serving counter): the arrival door, the cat on the pantry shelf.
-//   Lunch line (in front of the counter): the ceiling rail over it, the lunch bell and the hanging tray rack.
+//   Lunch line (in front of the counter): the ceiling rail over it, the lunch horn on it and the hanging tray rack.
 //   Dining hall (front and right): tables, a guard on patrol; the exit in the right wall, a guard in front of it.
 using System.Collections.Generic;
 using System.Linq;
@@ -28,12 +28,13 @@ public static class BuildRoom05
     public const float KitchenZ = -3.4f, KitchenDoorX0 = -3.0f, KitchenX = -1.0f, WallT = 0.4f, KitchenFrontH = 1.3f;
     // Serving counter on the hall side of the kitchen wall (from the wall to CounterEdgeZ).
     public const float CounterTop = 1.05f, CounterEdgeZ = -2.3f, CounterX0 = -12.2f, CounterX1 = -3.4f;
-    // Ceiling rail over the lunch line.
-    public const float RailTop = 4.4f, RailX0 = -10.6f, RailX1 = -2.2f, RailZ = -0.4f, RailWidth = 1.0f;
+    // Ceiling rail over the lunch line. Its left end stops short of the left wall, so from the camera it
+    // doesn't hide the door and the alien coming in.
+    public const float RailTop = 4.4f, RailX0 = -8.8f, RailX1 = -2.2f, RailZ = -0.4f, RailWidth = 1.0f;
     // Hanging tray rack (center) and its hook plate on the rail.
     public const float RackX = -7.0f, RackBottom = 2.5f;
-    // Lunch bell under the rail's front edge, and the ladle on the rail above it.
-    public const float BellX = -3.6f, BellZ = 0.35f;
+    // The lunch horn: on top of the rail, near its right end (where a pounce from the kitchen door lands).
+    public const float HornX = -3.4f, HornZ = RailZ + 0.3f;
     // Pantry shelf in the kitchen (against the kitchen wall) with the cat on top.
     public const float PantryX = -6.0f, PantryTop = 2.7f, PantryZ = KitchenZ - WallT / 2f - 0.45f;
     // The entry door from Room 4: the left wall, back corner.
@@ -149,50 +150,22 @@ public static class BuildRoom05
         Set(tr, "rack", rack);
         Set(tr, "hookPlate", plate.GetComponent<Collider>());
 
-        // ---------- Lunch bell under the rail's front edge; the ladle on the rail right above it ----------
-        var bell = new GameObject("LunchBell");
-        bell.transform.position = new Vector3(BellX, RailTop - 0.3f, BellZ);
-        Box("Bell_Bracket", bell.transform, new Vector3(BellX, RailTop - 0.55f, BellZ), new Vector3(0.08f, 0.5f, 0.08f), darkMat, 0, false);
-        var swing = new GameObject("Bell_Swing").transform;
-        swing.SetParent(bell.transform, false);
-        swing.position = new Vector3(BellX, RailTop - 0.8f, BellZ);
-        var bellBody = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        bellBody.name = "Bell_Body";
-        Object.DestroyImmediate(bellBody.GetComponent<Collider>());
-        bellBody.transform.SetParent(swing, false);
-        bellBody.transform.position = new Vector3(BellX, RailTop - 1.15f, BellZ);
-        bellBody.transform.localScale = new Vector3(0.6f, 0.3f, 0.6f);
-        bellBody.GetComponent<Renderer>().sharedMaterial = Mat("R5_Brass", new Color(0.95f, 0.75f, 0.3f));
-        var trig = new GameObject("Bell_Trigger") { layer = IgnoreRaycast };
-        trig.transform.SetParent(bell.transform, false);
-        trig.transform.position = new Vector3(BellX, RailTop - 1.6f, BellZ);
-        var tb = trig.AddComponent<BoxCollider>();
-        tb.isTrigger = true;
-        tb.size = new Vector3(2.0f, 2.2f, 1.8f);
-        var lb = trig.AddComponent<LunchBell>();
-
-        var ladle = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        ladle.name = "Ladle";
-        ladle.layer = 0;
-        ladle.transform.SetParent(bell.transform, false);
-        // On the rail's front edge, just over the bell (it hangs half over the edge).
-        ladle.transform.position = new Vector3(BellX, RailTop + 0.08f, RailZ + RailWidth / 2f - 0.05f);
-        ladle.transform.localScale = new Vector3(0.9f, 0.12f, 0.25f);
-        ladle.GetComponent<Renderer>().sharedMaterial = metalMat;
-        var lrb = ladle.AddComponent<Rigidbody>();
-        lrb.mass = 1f;
-        lrb.isKinematic = true;
-        var sw = ladle.AddComponent<Swattable>();
-        Set(sw, "displayName", "ladle");
-        Set(lb, "striker", sw);
-        Set(lb, "swinging", swing);
+        // ---------- The lunch horn, up on the rail near its right end (the cat honks it: F) ----------
+        var horn = new GameObject("LunchHorn");
+        horn.transform.position = new Vector3(HornX, RailTop + 0.5f, HornZ);
+        var hornModel = new GameObject("Horn_Model").transform;
+        hornModel.SetParent(horn.transform, false);
+        hornModel.position = new Vector3(HornX, RailTop, HornZ);
+        Box("Horn_Body", hornModel, new Vector3(HornX, RailTop + 0.5f, HornZ), new Vector3(1.4f, 0.6f, 0.5f), Mat("R5_Brass", new Color(0.95f, 0.75f, 0.3f)), 0, false);
+        var lb = horn.AddComponent<LunchHorn>();
+        Set(lb, "squash", hornModel);
 
         // Line spots: under the rack, facing the counter (toward the kitchen, -z).
         var spots = new List<Transform>();
         foreach (float x in new[] { RackX - 1.4f, RackX, RackX + 1.4f })
         {
             var s = new GameObject("LineSpot").transform;
-            s.SetParent(bell.transform, false);
+            s.SetParent(horn.transform, false);
             s.SetPositionAndRotation(new Vector3(x, 0f, RailZ), Quaternion.Euler(0f, 180f, 0f));
             spots.Add(s);
         }
@@ -204,7 +177,7 @@ public static class BuildRoom05
 
         // ---------- Dining tables (low: 0.75 m) ----------
         var tables = new GameObject("Tables").transform;
-        foreach (var p in new[] { new Vector3(-8.2f, 0f, 4.6f), new Vector3(-4.6f, 0f, 4.6f),
+        foreach (var p in new[] { new Vector3(-8.2f, 0f, 4.6f), new Vector3(-1.4f, 0f, 4.6f),
                                   new Vector3(2.8f, 0f, -4.0f), new Vector3(6.2f, 0f, -4.0f),
                                   new Vector3(3.2f, 0f, 0.6f), new Vector3(7.2f, 0f, 0.6f),
                                   new Vector3(3.2f, 0f, 4.6f), new Vector3(7.2f, 0f, 4.6f) })
@@ -217,9 +190,9 @@ public static class BuildRoom05
         // them up (LunchBreak). Then the line guard walks back and forth in front of the lunch line, the hall
         // guard loops around the middle tables, and the exit guard stands in front of the exit, its back to the
         // door (no way to get behind it). A seated guard's post is the last point of its patrol.
-        var gLine = MakeGuard(slow, "Guard_Line", new Vector3(-4.1f, 0f, 4.6f - BenchOffset), 0f,
+        var gLine = MakeGuard(slow, "Guard_Line", new Vector3(-0.9f, 0f, 4.6f - BenchOffset), 0f,
             new[] { new Vector3(-10.8f, 0f, 1.6f), new Vector3(-4.4f, 0f, 1.6f) });
-        Seat(gLine, new Vector3(-4.1f, 0f, 3.05f));
+        Seat(gLine, new Vector3(-0.9f, 0f, 3.05f));
         var gHall = MakeGuard(slow, "Guard_Hall", new Vector3(2.7f, 0f, 4.6f - BenchOffset), 0f,
             new[] { new Vector3(8.6f, 0f, -2.0f), new Vector3(8.6f, 0f, -6.0f), new Vector3(0.6f, 0f, -6.0f), new Vector3(0.6f, 0f, -2.0f) }, false);
         Seat(gHall, new Vector3(2.7f, 0f, 3.05f));
@@ -282,9 +255,8 @@ public static class BuildRoom05
         rb.FindProperty("center").vector3Value = Vector3.zero;
         rb.FindProperty("innerSize").vector2Value = new Vector2(InnerX * 2f, InnerZ * 2f);
         rb.ApplyModifiedPropertiesWithoutUndo();
-        // A little steeper than the other rooms (50 instead of 38 degrees) so the camera sees over the serving
-        // counter into the kitchen.
-        Root("CameraAnchor").transform.SetPositionAndRotation(new Vector3(0f, 22.45f, -17.78f), Quaternion.Euler(50f, 0f, 0f));
+        // The same camera as every other room.
+        Root("CameraAnchor").transform.SetPositionAndRotation(new Vector3(0f, 18.6f, -22.75f), Quaternion.Euler(38f, 0f, 0f));
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
