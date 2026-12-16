@@ -50,6 +50,16 @@ namespace Area404
         [SerializeField] float seatLift = 0.12f, legsForward = 0.3f;
         [SerializeField, Min(0.05f)] float standUpSeconds = 0.4f;
 
+        [Header("The alien cat")]
+        [Tooltip("With the cat swallowed, guards don't know it's the alien: seeing it doesn't catch it, they chase the annoying cat. Only a touch (this close) catches it.")]
+        [SerializeField, Min(0.1f)] float catchReach = 0.9f;
+        [Tooltip("Chasing runs this many times faster than walking.")]
+        [SerializeField, Min(1f)] float chaseSpeed = 1.5f;
+        [Tooltip("Out of sight this long, the guard gives up, looks around where it last saw the cat, then goes back to its patrol.")]
+        [SerializeField, Min(0.1f)] float chaseMemory = 2.5f;
+        [Tooltip("A guard with no patrol (holding a post, like a door) steps at most this far from its post after a cat.")]
+        [SerializeField, Min(0f)] float postLeash = 1.3f;
+
         Rigidbody body;
         bool investigating, searching, returning;
         System.Collections.Generic.List<Vector3> route; // the way back to the post (corners), once on the floor
@@ -74,6 +84,13 @@ namespace Area404
         Vector3 returnGoal;
         bool goalIsPost = true;
         float fallSpeed;
+        bool chasing;
+        Vector3 catSeenAt;
+        float catSeenTime;
+        System.Collections.Generic.List<Vector3> chaseRoute;
+        int chaseIndex;
+        float chaseRepathAt;
+        static float lastShooToast = -100f;
 
         /// <summary>True while the guard is falling (it doesn't walk or turn meanwhile).</summary>
         public bool IsFalling { get; private set; }
@@ -83,6 +100,8 @@ namespace Area404
         public bool IsReturning => returning;
         /// <summary>True while the guard has left its patrol to check a noise.</summary>
         public bool IsInvestigating => investigating;
+        /// <summary>True while the guard runs after the (alien) cat.</summary>
+        public bool IsChasing => chasing;
         public Vector3 InvestigatePoint => investigatePoint;
         public float ViewRange => type != null ? type.viewRange * AlertViewMultiplier : 0f;
         /// <summary>True while the guard has stopped to look somewhere else (alert side look, or a look back).</summary>
@@ -315,6 +334,7 @@ namespace Area404
             lookBackUntil = -1f;
             investigating = searching = false;
             summoned = summonArrived = false;
+            chasing = false;
             sideLookDone = false;
             body.isKinematic = true;
             PlaceAt(feetPosition, rotation);
@@ -451,6 +471,7 @@ namespace Area404
             summonYaw = faceYaw;
             summonSeconds = seconds;
             summonRoute = null;
+            chasing = false;
             investigating = searching = returning = false;
             route = null;
             waitUntil = -1f;
@@ -528,6 +549,7 @@ namespace Area404
             if (Seated()) return;
             if (UpdateLookBack()) return;
             if (Summoned()) return;
+            if (Chase()) return;
             if (Investigate()) return;
             if (ReturnToPost()) return;
             if (patrolPoints == null || patrolPoints.Length == 0) return;
@@ -672,7 +694,22 @@ namespace Area404
             var gm = GameManager.Instance;
             var loss = LossHandler.Instance;
             if (gm == null || gm.Player == null || loss == null || loss.IsRunning || GameplayLock.Locked) return;
-            if (CanSee(gm.Player.transform.position) && !FooledBy(gm.Player))
+            if (PlayerIsCat(gm.Player))
+            {
+                // The guards don't know the cat is the alien: only grabbing it catches it.
+                Vector3 cat = gm.Player.transform.position;
+                if (Touches(cat))
+                {
+                    Vector3 toCat = cat - transform.position;
+                    toCat.y = 0f;
+                    Debug.Log($"[Area404] {name} grabbed the cat");
+                    if (toCat.sqrMagnitude > 0.001f) PlaceAt(transform.position, Quaternion.LookRotation(toCat));
+                    loss.Lose("CAUGHT!", "Back to checkpoint");
+                    return;
+                }
+                if (!IsSeated && !summoned && CanSee(cat)) SpotCat(cat);
+            }
+            else if (CanSee(gm.Player.transform.position) && !FooledBy(gm.Player))
             {
                 Vector3 toPlayer = gm.Player.transform.position - transform.position;
                 toPlayer.y = 0f;
@@ -701,6 +738,104 @@ namespace Area404
                 if (e == null || e.IsDiscovered || !e.IsActive) continue;
                 if (CanSee(e.Point)) e.MarkDiscovered(this);
             }
+        }
+
+        /// <summary>True while the alien has the cat in its belly (and looks like a cat).</summary>
+        public static bool PlayerIsCat(PlayerController player)
+        {
+            var s = player != null ? player.GetComponent<Swallower>() : null;
+            return s != null && s.Held != null && s.Held.Power == PowerType.Cat;
+        }
+
+        /// <summary>Close enough to grab (at about the same height: not up on a rail or a counter).</summary>
+        bool Touches(Vector3 point)
+        {
+            Vector3 d = point - transform.position;
+            if (d.y < -0.6f || d.y > 1.5f) return false;
+            d.y = 0f;
+            return d.magnitude <= catchReach;
+        }
+
+        void SpotCat(Vector3 where)
+        {
+            if (!chasing)
+            {
+                chasing = true;
+                chaseRoute = null;
+                investigating = searching = returning = false;
+                route = null;
+                waitUntil = -1f;
+                lookBackUntil = -1f;
+                Debug.Log($"[Area404] {name} sees a cat and chases it");
+                if (Time.time - lastShooToast > 6f && SwallowHUD.Instance != null)
+                {
+                    lastShooToast = Time.time;
+                    SwallowHUD.Instance.Toast("\"Hey! Shoo, cat!\" A guard is after the cat");
+                }
+            }
+            catSeenAt = where;
+            catSeenTime = Time.time;
+        }
+
+        /// <summary>Run to where the cat was last seen (around tables). Returns true while chasing.</summary>
+        bool Chase()
+        {
+            if (!chasing) return false;
+            Vector3 pos = body.position;
+            bool holdsPost = patrolPoints == null || patrolPoints.Length == 0;
+            var gm = GameManager.Instance;
+            bool stillCat = gm != null && PlayerIsCat(gm.Player);
+            if (!stillCat || Time.time - catSeenTime > chaseMemory)
+            {
+                chasing = false;
+                chaseRoute = null;
+                route = null;
+                waitUntil = -1f;
+                if (holdsPost) { returning = true; returnGoal = homePosition; goalIsPost = true; }
+                else { investigating = true; searching = false; searchPhase = 0; investigatePoint = catSeenAt; }
+                Debug.Log($"[Area404] {name} lost the cat");
+                return false;
+            }
+
+            Vector3 goal = new Vector3(catSeenAt.x, pos.y, catSeenAt.z);
+            if (holdsPost)
+            {
+                Vector3 home = new Vector3(homePosition.x, pos.y, homePosition.z);
+                Vector3 off = goal - home;
+                if (off.magnitude > postLeash) goal = home + off.normalized * postLeash;
+            }
+            if (chaseRoute == null || Time.time >= chaseRepathAt)
+            {
+                chaseRoute = GuardPath.FindFrom(pos, goal, obstacleMask, groundMask, 0.35f, 1.7f, stepHeight)
+                             ?? new System.Collections.Generic.List<Vector3> { goal };
+                chaseIndex = 0;
+                chaseRepathAt = Time.time + 0.35f;
+            }
+            Vector3 target = chaseRoute[chaseIndex];
+            Vector3 toTarget = target - pos;
+            toTarget.y = 0f;
+            if (toTarget.magnitude < 0.05f)
+            {
+                if (chaseIndex < chaseRoute.Count - 1) { chaseIndex++; return true; }
+                // There: face the cat (it may be up somewhere out of reach).
+                Vector3 toCat = catSeenAt - pos;
+                toCat.y = 0f;
+                if (toCat.sqrMagnitude > 0.01f)
+                    body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(toCat), type.turnSpeed * 2f * Time.fixedDeltaTime));
+                return true;
+            }
+            Vector3 dir = toTarget.normalized;
+            Quaternion look = Quaternion.LookRotation(dir, Vector3.up);
+            Quaternion rot = Quaternion.RotateTowards(body.rotation, look, type.turnSpeed * 2f * Time.fixedDeltaTime);
+            body.MoveRotation(rot);
+            if (Quaternion.Angle(rot, look) < 50f)
+            {
+                Vector3 next = pos + dir * Mathf.Min(MoveSpeed * chaseSpeed * Time.fixedDeltaTime, toTarget.magnitude);
+                if (GroundBelow(next, stepHeight, stepHeight, out float groundY)) next.y = groundY;
+                else IsFalling = true;
+                body.MovePosition(next);
+            }
+            return true;
         }
 
         /// <summary>True if the player is disguised as a guard of this guard's type.</summary>

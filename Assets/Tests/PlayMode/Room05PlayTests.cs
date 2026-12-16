@@ -129,6 +129,30 @@ namespace Area404.Tests
             Assert.IsFalse(LossHandler.Instance.IsRunning);
         }
 
+        [UnityTest]
+        public IEnumerator FromTheDoor_IntoTheKitchen_PastTheEatingGuards()
+        {
+            // (The room starts by the checkpoint, so "caught" here is the loss screen itself.)
+            bool Lost() => LossHandler.Instance.IsRunning || Time.timeScale == 0f;
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsFalse(Lost(), "the start is safe");
+            bool caught = false;
+            foreach (var p in new[] { new Vector3(-11.6f, 0f, 2.4f), new Vector3(-11.6f, 0f, -1.8f), new Vector3(-2.1f, 0f, -1.8f), new Vector3(-2.1f, 0f, -5.2f), new Vector3(-5.0f, 0f, -5.6f) })
+            {
+                for (float t = 0f; t < 5f && !caught; t += Time.fixedDeltaTime)
+                {
+                    caught = Lost();
+                    Vector3 to = p - player.transform.position;
+                    to.y = 0f;
+                    if (to.magnitude < 0.25f) break;
+                    player.AddPush(to.normalized * 5f);
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsFalse(caught, $"walking to {p}, the eating guards don't see the alien");
+            }
+            Assert.Less(player.transform.position.z, -3.6f, "in the kitchen");
+        }
+
         // ---------- The alien cat ----------
 
         [UnityTest]
@@ -405,6 +429,85 @@ namespace Area404.Tests
             for (float t = 0f; t < 1f && !caught; t += Time.deltaTime) { caught = Caught; yield return null; }
             Assert.IsTrue(caught, "walking up to the door, the exit guard sees you");
             Assert.IsFalse(Object.FindAnyObjectByType<GameEnd>().Reached, "no way out past it");
+        }
+
+        [UnityTest]
+        public IEnumerator ExitGuard_GrabsTheAlienCat_SlippingPastIt()
+        {
+            ParkGuards();
+            yield return GrabCat();
+            gExit.StandUpNow();
+            player.Teleport(new Vector3(9.0f, 0.8f, -1.5f), Quaternion.identity);
+            yield return new WaitForSeconds(0.2f);
+            bool caught = false;
+            foreach (var target in new[] { new Vector3(9.9f, 0.8f, -2.6f), new Vector3(10.6f, 0.8f, -3.4f), new Vector3(12.3f, 0.8f, -3.4f) })
+            {
+                for (float t = 0f; t < 3f && !caught; t += Time.fixedDeltaTime)
+                {
+                    caught = Caught;
+                    Vector3 to = target - player.transform.position;
+                    to.y = 0f;
+                    if (to.magnitude < 0.25f) break;
+                    player.AddPush(to.normalized * 5f);
+                    yield return new WaitForFixedUpdate();
+                }
+            }
+            for (float t = 0f; t < 1.5f && !caught; t += Time.deltaTime) { caught = Caught; yield return null; }
+            Assert.IsTrue(caught, "the exit guard steps out from its post and grabs the cat");
+            Assert.IsFalse(Object.FindAnyObjectByType<GameEnd>().Reached, "no way out past it");
+        }
+
+        // ---------- The alien cat: they don't know it's the alien ----------
+
+        /// <summary>The hall guard patrolling the open hall, looking at a cat on the floor 3.5 m away.</summary>
+        IEnumerator FaceTheHallGuardWithTheCat()
+        {
+            ParkGuards();
+            yield return GrabCat();
+            gExit.StandUpNow();
+            gHall.SetPatrol(new[] { new Vector3(2f, 0f, -1.6f), new Vector3(7f, 0f, -1.6f) });
+            gHall.PlaceAt(new Vector3(2f, 0f, -1.6f), Quaternion.Euler(0f, -90f, 0f));
+            player.Teleport(new Vector3(-1.5f, 0.8f, -1.6f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.3f);
+        }
+
+        [UnityTest]
+        public IEnumerator AlienCat_SeenIsNotCaught_TheGuardChasesIt_ATouchCatches()
+        {
+            yield return FaceTheHallGuardWithTheCat();
+            Assert.IsFalse(Caught, "seen as a cat: nobody knows it's the alien");
+            Assert.IsTrue(gHall.IsChasing, "an annoying cat: the guard runs after it");
+            bool caught = false;
+            for (float t = 0f; t < 5f && !caught; t += Time.deltaTime) { caught = Caught; yield return null; }
+            Assert.IsTrue(caught, "standing still, the guard reaches the cat and grabs it");
+        }
+
+        [UnityTest]
+        public IEnumerator AlienCat_UpOnTheRail_IsOutOfReach_TheGuardGivesUp()
+        {
+            yield return FaceTheHallGuardWithTheCat();
+            Assert.IsTrue(gHall.IsChasing);
+            player.Teleport(new Vector3(-4.5f, RailTop + 0.85f, RailZ), Quaternion.identity); // a cat jumps up high
+            bool caught = false;
+            for (float t = 0f; t < 12f && gHall.IsChasing && !caught; t += Time.deltaTime) { caught = Caught; yield return null; }
+            Assert.IsFalse(caught, "nobody reaches the cat on the rail");
+            Assert.IsFalse(gHall.IsChasing, "the guard loses the cat and gives up");
+            Assert.IsTrue(OnRail);
+            for (float t = 0f; t < 5f && !caught; t += Time.deltaTime) { caught = Caught; yield return null; }
+            Assert.IsFalse(caught);
+            Assert.IsTrue(gHall.IsInvestigating || gHall.IsReturning || !gHall.IsChasing, "it looks around and goes back to its patrol");
+        }
+
+        [UnityTest]
+        public IEnumerator PlainAlien_SeenByAGuard_IsCaught()
+        {
+            ParkGuards();
+            gHall.SetPatrol(new[] { new Vector3(2f, 0f, -1.6f), new Vector3(7f, 0f, -1.6f) });
+            gHall.PlaceAt(new Vector3(2f, 0f, -1.6f), Quaternion.Euler(0f, -90f, 0f));
+            player.Teleport(new Vector3(-1.5f, 0.8f, -1.6f), Quaternion.Euler(0f, 90f, 0f));
+            bool caught = false;
+            for (float t = 0f; t < 1f && !caught; t += Time.deltaTime) { caught = Caught; yield return null; }
+            Assert.IsTrue(caught, "without the cat, the alien is the alien");
         }
 
         // Caught: the loss screen runs (the game is frozen meanwhile), then the alien is back at the checkpoint by the door.

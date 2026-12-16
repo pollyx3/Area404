@@ -28,6 +28,12 @@ the bottom right. The camera looks a little steeper here than in the other rooms
 ## Why it works (and only this way)
 - **The exit guard** (fast, wide view) sits (later stands) in a walled alcove with its back to the exit door.
   There is no way around it or behind it. Only the lunch bell moves it away.
+- **The guards don't know the cat is the alien.** With the cat in its belly the alien looks like a cat, so
+  being seen doesn't catch it. A guard that sees it gets annoyed ("Hey! Shoo, cat!") and runs after it (faster
+  than it walks, around the tables), and only grabbing it (a touch) catches it. Out of sight for 2.5 s, or up
+  somewhere it can't reach (the rail, a counter), the guard gives up, looks around and goes back to its patrol.
+  The exit guard doesn't leave its door: it steps at most 1.3 m out after the cat, enough to grab a cat trying
+  to slip past it. Without the cat, the alien is the alien again: seen means caught.
 - **Lunch first, patrols later:** while the guards eat, getting to the cat is calm. The first cat trick ends
   that, so the cat's powers come with a price: the second half is played with patrolling guards.
 - **The rail** is the only way to reach the ladle and the hook. Every jump (any size, from the floor or the
@@ -76,7 +82,7 @@ the bottom right. The camera looks a little steeper here than in the other rooms
   - F "Pounce up" over the landing spot on the rail.
   - F "Swat the Ladle" over the ladle.
   - ↑ "Grow heavy on the hook" at the hook.
-- Short toasts: "MRRRAOW?! The guards jump up from their lunch..." (the first cat trick), "DING DING! Lunch
+- Short toasts: "Hey! Shoo, cat!" (a guard starts chasing the cat; at most every 6 s), "MRRRAOW?! The guards jump up from their lunch..." (the first cat trick), "DING DING! Lunch
   time!" (the bell), and the number of guards knocked out (the rack).
 
 ## Tuning
@@ -90,6 +96,8 @@ the bottom right. The camera looks a little steeper here than in the other rooms
 - **LunchBreak:** the seated guards, how long they stare before getting up (1.2 s), the message.
 - **Each guard, Seated At Start / Stand Spot:** sits at the start, and where it steps to when it gets up. Its
   post from then on is the last point of its patrol.
+- **Each guard, The Alien Cat:** catch reach (0.9 m), chase speed (1.5x walking), how long it remembers the
+  cat (2.5 s), how far a guard with no patrol leaves its post (1.3 m).
 - **CatLook** (on the player): the look, the tail, how much it wags, the alien parts it hides.
 - **TrayRack:** heavy value (80), knock-out seconds (14), rise-back seconds (16), footprint.
 - **Swattable** (on the ladle): push speed.
