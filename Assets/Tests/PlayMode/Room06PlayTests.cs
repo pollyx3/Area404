@@ -509,6 +509,59 @@ namespace Area404.Tests
             Assert.IsTrue(gHall.IsInvestigating || gHall.IsReturning || !gHall.IsChasing, "it looks around and goes back to its patrol");
         }
 
+        /// <summary>The guard's body overlaps a wall or furniture (it walked into it).</summary>
+        static Collider InsideSomething(Guard g)
+        {
+            Vector3 p = g.transform.position;
+            foreach (var c in Physics.OverlapCapsule(p + Vector3.up * 0.45f, p + Vector3.up * 1.4f, 0.2f, (1 << 6) | (1 << 2), QueryTriggerInteraction.Ignore))
+                if (c.GetComponentInParent<Guard>() != g) return c;
+            return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AlienCat_OnTheCounter_TheGuardDoesNotWalkIntoIt_AndGivesUp()
+        {
+            ParkGuards();
+            yield return GrabCat();
+            gExit.StandUpNow();
+            gLine.SetPatrol(new[] { new Vector3(-8f, 0f, 1.5f), new Vector3(-4f, 0f, 1.5f) });
+            gLine.PlaceAt(new Vector3(-6f, 0f, 1.5f), Quaternion.Euler(0f, 180f, 0f));
+            player.Teleport(new Vector3(-6f, CounterTop + 0.85f, -2.75f), Quaternion.identity); // up on the counter
+            bool chased = false, gaveUp = false;
+            for (float t = 0f; t < 12f; t += Time.deltaTime)
+            {
+                yield return null;
+                Assert.IsFalse(Caught, "out of reach on the counter");
+                var inside = InsideSomething(gLine);
+                Assert.IsNull(inside, $"the guard walked into {(inside != null ? inside.name : "")} at {gLine.transform.position}");
+                chased |= gLine.IsChasing;
+                gaveUp |= chased && !gLine.IsChasing;
+            }
+            Assert.IsTrue(chased, "it saw the cat and came after it");
+            Assert.IsTrue(gaveUp, "it can't get to the cat: it gives up");
+        }
+
+        [UnityTest]
+        public IEnumerator AlienCat_NextToTheAlcove_TheExitGuardStaysOutOfTheWalls()
+        {
+            ParkGuards();
+            yield return GrabCat();
+            gExit.StandUpNow();
+            foreach (var spot in new[] { new Vector3(9.6f, 0.8f, -2.2f), new Vector3(9.4f, 0.8f, -6.4f), new Vector3(9.3f, 0.8f, -4.4f), new Vector3(10.0f, 0.8f, -2.0f) })
+            {
+                player.Teleport(spot, Quaternion.identity);
+                for (float t = 0f; t < 3f; t += Time.deltaTime)
+                {
+                    yield return null;
+                    if (Caught) break;
+                    var inside = InsideSomething(gExit);
+                    Assert.IsNull(inside, $"the exit guard walked into {(inside != null ? inside.name : "")} at {gExit.transform.position} (cat at {spot})");
+                    Assert.Less(Vector3.Distance(gExit.transform.position, gExit.StandSpot), 1.8f, "it stays by its door");
+                }
+                if (Caught) yield break; // grabbed: fine, as long as it never went into a wall
+            }
+        }
+
         [UnityTest]
         public IEnumerator PlainAlien_SeenByAGuard_IsCaught()
         {

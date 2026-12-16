@@ -98,6 +98,8 @@ namespace Area404
         int chaseIndex;
         float chaseRepathAt;
         static float lastShooToast = -100f;
+        float chaseStuckSince = -1f;  // can't get any closer to the cat (no way there, or a wall ahead) since then
+        float ignoreCatUntil = -1f;   // gave up on a cat it can't reach: leave it alone for a while
 
         /// <summary>True while the guard is falling (it doesn't walk or turn meanwhile).</summary>
         public bool IsFalling { get; private set; }
@@ -819,7 +821,7 @@ namespace Area404
                     loss.Lose("CAUGHT!", "Back to checkpoint");
                     return;
                 }
-                if (!IsSeated && !summoned && CanSee(cat)) SpotCat(cat);
+                if (!IsSeated && !summoned && Time.time >= ignoreCatUntil && CanSee(cat)) SpotCat(cat);
             }
             else if (CanSee(gm.Player.transform.position) && !FooledBy(gm.Player))
             {
@@ -874,6 +876,7 @@ namespace Area404
             {
                 chasing = true;
                 chaseRoute = null;
+                chaseStuckSince = -1f;
                 investigating = searching = returning = false;
                 route = null;
                 waitUntil = -1f;
@@ -897,15 +900,12 @@ namespace Area404
             bool holdsPost = patrolPoints == null || patrolPoints.Length == 0;
             var gm = GameManager.Instance;
             bool stillCat = gm != null && PlayerIsCat(gm.Player);
-            if (!stillCat || Time.time - catSeenTime > chaseMemory)
+            if (!stillCat || Time.time - catSeenTime > chaseMemory) { EndChase(holdsPost, "lost the cat"); return false; }
+            // Can't get any closer for a while (it's up somewhere, or behind a wall): give up and leave it be.
+            if (chaseStuckSince >= 0f && Time.time - chaseStuckSince > 2f)
             {
-                chasing = false;
-                chaseRoute = null;
-                route = null;
-                waitUntil = -1f;
-                if (holdsPost) { returning = true; returnGoal = homePosition; goalIsPost = true; }
-                else { investigating = true; searching = false; searchPhase = 0; investigatePoint = catSeenAt; }
-                Debug.Log($"[Area404] {name} lost the cat");
+                ignoreCatUntil = Time.time + 4f;
+                EndChase(holdsPost, "can't get to the cat and gives up");
                 return false;
             }
 
@@ -918,22 +918,19 @@ namespace Area404
             }
             if (chaseRoute == null || Time.time >= chaseRepathAt)
             {
-                chaseRoute = GuardPath.FindFrom(pos, goal, obstacleMask, groundMask, 0.35f, 1.7f, stepHeight)
-                             ?? new System.Collections.Generic.List<Vector3> { goal };
+                chaseRoute = RouteNear(pos, goal, holdsPost);
                 chaseIndex = 0;
-                chaseRepathAt = Time.time + 0.35f;
+                chaseRepathAt = Time.time + (chaseRoute != null ? 0.35f : 1f);
             }
+            if (chaseRoute == null) { GlareAtCat(pos); return true; } // no way there: never walk through walls
             Vector3 target = chaseRoute[chaseIndex];
             Vector3 toTarget = target - pos;
             toTarget.y = 0f;
             if (toTarget.magnitude < 0.05f)
             {
                 if (chaseIndex < chaseRoute.Count - 1) { chaseIndex++; return true; }
-                // There: face the cat (it may be up somewhere out of reach).
-                Vector3 toCat = catSeenAt - pos;
-                toCat.y = 0f;
-                if (toCat.sqrMagnitude > 0.01f)
-                    body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(toCat), type.turnSpeed * 2f * Time.fixedDeltaTime));
+                // There (as close as it gets): face the cat, it may be up somewhere out of reach.
+                GlareAtCat(pos);
                 return true;
             }
             Vector3 dir = toTarget.normalized;
@@ -942,12 +939,68 @@ namespace Area404
             body.MoveRotation(rot);
             if (Quaternion.Angle(rot, look) < 50f)
             {
-                Vector3 next = pos + dir * Mathf.Min(MoveSpeed * chaseSpeed * Time.fixedDeltaTime, toTarget.magnitude);
+                float stepLen = Mathf.Min(MoveSpeed * chaseSpeed * Time.fixedDeltaTime, toTarget.magnitude);
+                // Never into a wall (guards are kinematic: nothing else would stop them).
+                if (Physics.Raycast(pos + Vector3.up * 0.9f, dir, stepLen + 0.3f, obstacleMask, QueryTriggerInteraction.Ignore))
+                {
+                    chaseRoute = null;
+                    if (chaseStuckSince < 0f) chaseStuckSince = Time.time;
+                    return true;
+                }
+                chaseStuckSince = -1f;
+                Vector3 next = pos + dir * stepLen;
                 if (GroundBelow(next, stepHeight, stepHeight, out float groundY)) next.y = groundY;
                 else IsFalling = true;
                 body.MovePosition(next);
             }
             return true;
+        }
+
+        /// <summary>Stand and face the cat; counts as not getting any closer.</summary>
+        void GlareAtCat(Vector3 pos)
+        {
+            Vector3 toCat = catSeenAt - pos;
+            toCat.y = 0f;
+            if (toCat.sqrMagnitude > 0.01f)
+                body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(toCat), type.turnSpeed * 2f * Time.fixedDeltaTime));
+            // Standing here (as close as it gets, or no way there) without grabbing the cat: it is out of reach.
+            if (chaseStuckSince < 0f) chaseStuckSince = Time.time;
+        }
+
+        /// <summary>
+        /// A walking route to the cat, or (when the spot under it can't be walked to: it's up on furniture, or a
+        /// post guard's reach ends inside a wall) to the nearest spot around it that can. A guard holding a post
+        /// only goes to spots near its post. Null if there is no way.
+        /// </summary>
+        System.Collections.Generic.List<Vector3> RouteNear(Vector3 pos, Vector3 goal, bool holdsPost)
+        {
+            var r = GuardPath.FindFrom(pos, goal, obstacleMask, groundMask, 0.35f, 1.7f, stepHeight);
+            if (r != null) return r;
+            Vector3 home = new Vector3(homePosition.x, pos.y, homePosition.z);
+            for (float ring = 0.6f; ring <= 2.41f; ring += 0.6f)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    float a = i * Mathf.PI / 6f;
+                    Vector3 p = goal + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * ring;
+                    if (holdsPost && (p - home).magnitude > postLeash + 0.3f) continue;
+                    r = GuardPath.Find(pos, p, obstacleMask, groundMask, 0.35f, 1.7f, stepHeight);
+                    if (r != null) return r;
+                }
+            }
+            return null;
+        }
+
+        void EndChase(bool holdsPost, string why)
+        {
+            chasing = false;
+            chaseRoute = null;
+            chaseStuckSince = -1f;
+            route = null;
+            waitUntil = -1f;
+            if (holdsPost) { returning = true; returnGoal = homePosition; goalIsPost = true; }
+            else { investigating = true; searching = false; searchPhase = 0; investigatePoint = catSeenAt; }
+            Debug.Log($"[Area404] {name} {why}");
         }
 
         /// <summary>True if the player is disguised as a guard of this guard's type.</summary>
