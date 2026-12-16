@@ -124,6 +124,9 @@ namespace Area404
             var slot = CartridgeSlot.NearestInRange(swallower.transform.position);
             if (slot != null) Add(slot.Prompt(swallower));
 
+            var reader = AccessKeyReader.NearestInRange(swallower.transform.position);
+            if (reader != null) Add(reader.Prompt(swallower));
+
             var lockNear = NearestLock();
             if (lockNear != null) Add($"Lock melted: {lockNear.Progress * 100f:0}%");
             return prompt;
@@ -146,6 +149,8 @@ namespace Area404
             if (keyhole != null) ShowKeyOnly(keyhole.transform.position + Vector3.up * 0.5f, keyhole.Prompt(swallower));
             var slot = CartridgeSlot.NearestInRange(p);
             if (slot != null) ShowKeyOnly(slot.transform.position + Vector3.up * 0.55f, slot.Prompt(swallower));
+            var reader = AccessKeyReader.NearestInRange(p);
+            if (reader != null) ShowKeyOnly(reader.transform.position + Vector3.up * 0.55f, reader.Prompt(swallower));
 
             // The tray rack's hook: Up arrow (grow big and heavy) while standing at it.
             foreach (var rack in FindObjectsByType<TrayRack>(FindObjectsSortMode.None))

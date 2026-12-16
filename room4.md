@@ -101,7 +101,7 @@ The sketch is drawn sideways: turn it a quarter turn counter-clockwise to see th
    it open. Door 3 (D3) opens.
 8. Walk through D1, D2 and D3 into the exit area. Hide behind the pillar while the exit guard walks down
    toward it. When it reaches the bottom of its walk (still looking at the pillar), go around the left of
-   the pillar, up behind the guard, and out of the exit in the right wall, on to Room 6 (the cafeteria).
+   the pillar, up behind the guard, and out of the exit in the right wall, on to Room 5 (the security room).
 
 ### With the crates instead of the guards
 The two crates (archive boxes) do the guards' job in steps 3 and 6, with no guard to sneak up on and no
@@ -133,4 +133,4 @@ The two ways mix: one door can be held by a crate and the other by a knocked-out
   (Immovable). Their archive-box look is the ArchiveBoxLook child, made by BuildRoom04.DressCrates.
 - Each guard: Guard (patrol points), Swallowable (Unconscious Seconds: 15 in Room 4; the guard prefabs hold the default of 10).
 - Alarm object, Guard Alert component: speed multiplier, side-look angle and seconds.
-- Exit_to_Room_06, RoomExit: the next scene (Room_06).
+- Exit_to_Room_05, RoomExit: the next scene (Room_05).

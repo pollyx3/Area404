@@ -11,7 +11,7 @@ grows heavy on the rack's hook, and the rack comes down on the whole line at onc
 ## Map
 ![Room 6 top-down map](room6_map.png)
 
-Top view, with the camera at the bottom. The alien comes in from Room 4 through a door in the left wall,
+Top view, with the camera at the bottom. The alien comes in from Room 5 through a door in the left wall,
 at the top left. The kitchen is at the bottom left, nearest the camera. A low wall with the serving counter on
 its hall side separates it from the hall; the kitchen door is at the right end of the counter. A ceiling rail
 runs above the lunch line, the tables are at the top and on the right, and the exit is in the right wall, at

@@ -448,7 +448,7 @@ namespace Area404.Tests
             // Around the left of the pillar, up behind the guard, and out of the door.
             foreach (var target in new[] { new Vector3(8.4f, 0.8f, -4.6f), new Vector3(8.4f, 0.8f, 2.5f), new Vector3(12.4f, 0.8f, 5f) })
             {
-                for (float t = 0f; t < 4f && !LeftForRoom06; t += Time.fixedDeltaTime)
+                for (float t = 0f; t < 4f && !LeftForRoom05; t += Time.fixedDeltaTime)
                 {
                     Vector3 to = target - player.transform.position;
                     to.y = 0f;
@@ -458,12 +458,12 @@ namespace Area404.Tests
                     Assert.IsFalse(LossHandler.Instance.IsRunning, $"seen on the way out at {player.transform.position}");
                 }
             }
-            for (float t = 0f; t < 1f && !LeftForRoom06; t += Time.fixedDeltaTime)
+            for (float t = 0f; t < 1f && !LeftForRoom05; t += Time.fixedDeltaTime)
             {
                 player.AddPush(Vector3.right * 4f);
                 yield return new WaitForFixedUpdate();
             }
-            yield return RoomTestUtil.WaitForScene("Room_06");
+            yield return RoomTestUtil.WaitForScene("Room_05");
         }
 
         [UnityTest]
@@ -525,7 +525,7 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator Walkthrough_JamTheFirstTwoDoorsWithGuards_ThenOnToRoom06()
+        public IEnumerator Walkthrough_JamTheFirstTwoDoorsWithGuards_ThenOnToRoom05()
         {
             RoomTestUtil.FastForward(); // long real-time waits: run the game at 3x
             ParkGuards();
@@ -577,17 +577,19 @@ namespace Area404.Tests
             yield return new WaitForSeconds(12f);
             Assert.IsFalse(g2.enabled || g3.enabled, "both guards stay knocked out in the doorways");
 
-            // 8. Out through the doorway in the right wall: on to Room 6 (the cafeteria).
+            // 8. Out through the doorway in the right wall: on to Room 5 (the security room), arriving through its left wall.
             player.Teleport(new Vector3(11f, 0.8f, 5f), Quaternion.Euler(0f, 90f, 0f));
             yield return new WaitForSeconds(0.2f);
-            for (float t = 0f; t < 1.5f && !LeftForRoom06; t += Time.fixedDeltaTime)
+            for (float t = 0f; t < 1.5f && !LeftForRoom05; t += Time.fixedDeltaTime)
             {
                 player.AddPush(Vector3.right * 4f);
                 yield return new WaitForFixedUpdate();
             }
-            yield return RoomTestUtil.WaitForScene("Room_06");
+            yield return RoomTestUtil.WaitForScene("Room_05");
+            Assert.Less(player.transform.position.x, -10f, "arrives by the left wall of the security room");
+            Assert.AreEqual(5f, player.transform.position.z, 0.5f, "level with the door it came through (z = 5 in both rooms)");
         }
 
-        static bool LeftForRoom06 => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Room_06";
+        static bool LeftForRoom05 => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Room_05";
     }
 }

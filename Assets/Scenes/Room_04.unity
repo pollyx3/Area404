@@ -5905,7 +5905,7 @@ GameObject:
   - component: {fileID: 1631623348}
   - component: {fileID: 1631623350}
   m_Layer: 2
-  m_Name: Exit_to_Room_06
+  m_Name: Exit_to_Room_05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5959,7 +5959,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 95d0228d1a1ccb94a930cb3671b57790, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Area404::Area404.RoomExit
-  targetScene: Room_06
+  targetScene: Room_05
   targetSpawnId: default
   requiredDoor: {fileID: 0}
   minFeetHeight: -100
