@@ -32,8 +32,8 @@ with a lintel over each doorway up to the top. A doorway is the same size on bot
 Room 1 to 2 is 2.8 m wide and 3 m high, Room 4 to 5 is 1.8 m wide and 2.5 m high. Camera-side (front) walls stay
 low (0.6 m), so the camera sees in, and the soil in front of a room is cut down to that height too.
 
-All around are the facility's other rooms, which the player never enters. They're graybox, each with a guard or two
-walking a round. Rooms in front of a playable room (lower on the screen) have a low back wall, so they never
+All around are the facility's other rooms, which the player never enters. They're graybox and dimly lit, so they
+don't draw the eye from the room being played: the big ones have one guard walking a round, the small ones none. Rooms in front of a playable room (lower on the screen) have a low back wall, so they never
 hide it.
 
 ## How it plays
@@ -70,6 +70,8 @@ hide it.
   room the soil is cut down.
 - **Facility > CameraZone_Duct / CameraZone_Corridor**: the box where the camera frames the corridor instead of the
   room, and Focus (what it looks at).
+- **Facility > Other_Rooms > DimRooms > Brightness**: how dim the other rooms and their guards look (1 = as bright
+  as the playable rooms). It shows in the Scene view as you drag it.
 - **Facility > Other_Rooms > ... > Guard_Round > BackgroundGuard**: Patrol (points in the room's space), Speed,
   Pause Seconds.
 - **Each room's Entry_Door_from_... > Door_Metal > Door**: how fast the shutter closes (Duration).

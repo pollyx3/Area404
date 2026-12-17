@@ -377,18 +377,16 @@ public static class BuildFacility
                 Box($"Block_{i}", room, new Vector3(px, 0f, pz), new Vector3(px + bx, bh, pz + bz), propMat, 0, true);
             }
 
-            // Guards walking their rounds (an inset rectangle; a second guard in big rooms walks across).
+            // One guard walking its round (an inset rectangle) in the big rooms, none in the small ones: these rooms
+            // shouldn't draw the eye.
+            if (w * d <= 300f) continue;
             float ix = Mathf.Max(1f, w / 2f - 3.2f), iz = Mathf.Max(1f, d / 2f - 3.4f);
             MakeBackgroundGuard(n % 2 == 0 ? slow : fast, room, "Guard_Round", new[]
             {
                 new Vector3(-ix, 0f, -iz), new Vector3(ix, 0f, -iz), new Vector3(ix, 0f, iz), new Vector3(-ix, 0f, iz),
             }, 1.4f + 0.1f * (n % 4));
-            if (w * d > 300f)
-                MakeBackgroundGuard(n % 2 == 0 ? fast : slow, room, "Guard_Across", new[]
-                {
-                    new Vector3(ix * 0.6f, 0f, 0f), new Vector3(-ix * 0.6f, 0f, 0f),
-                }, 1.7f);
         }
+        all.gameObject.AddComponent<DimRooms>(); // dimly lit (Brightness in the Inspector)
     }
 
     // ---------------------------------------------------------------- Soil

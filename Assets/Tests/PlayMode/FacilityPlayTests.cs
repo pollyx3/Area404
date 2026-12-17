@@ -94,6 +94,22 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator OtherRooms_AreDim_WithOneGuardAtMost()
+        {
+            yield return LoadFacility("Room_01");
+            var dim = Object.FindAnyObjectByType<DimRooms>();
+            Assert.IsNotNull(dim);
+            foreach (Transform room in dim.transform)
+                Assert.LessOrEqual(room.GetComponentsInChildren<BackgroundGuard>(true).Length, 1, room.name);
+            var block = new MaterialPropertyBlock();
+            foreach (var r in dim.GetComponentsInChildren<Renderer>())
+            {
+                r.GetPropertyBlock(block, 0);
+                Assert.AreEqual(r.sharedMaterial.GetColor("_BaseColor").r * dim.Brightness, block.GetColor("_BaseColor").r, 0.01f, r.name);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Room1ToRoom2_WalkThroughTheDoor_CameraGlides_NoWayBack()
         {
             yield return LoadFacility("Room_01");
