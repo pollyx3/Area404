@@ -64,7 +64,7 @@ namespace Area404
         public void Toast(string text)
         {
             if (toastLabel == null) return;
-            toastLabel.text = text;
+            toastLabel.text = ControlScheme.Apply(text);
             toastLabel.gameObject.SetActive(true);
             toastUntil = Time.unscaledTime + toastSeconds;
         }
@@ -98,7 +98,7 @@ namespace Area404
             if (hintLabel != null)
             {
                 bool show = hint != null && Time.time - hintSeenAt < 0.25f && hint.StillRelevant();
-                if (show) hintLabel.text = hint.Hint;
+                if (show) hintLabel.text = ControlScheme.Apply(hint.Hint);
                 if (hintLabel.gameObject.activeSelf != show) hintLabel.gameObject.SetActive(show);
             }
 
@@ -161,7 +161,7 @@ namespace Area404
                 plate.y = rack.HookPlate.bounds.max.y;
                 Vector3 d = plate - p;
                 if (Mathf.Abs(d.y) < 1.5f && new Vector2(d.x, d.z).magnitude < 2.2f && player != null && player.Meter != null && player.Meter.Value < rack.HeavyValue)
-                    keys.Show(plate + Vector3.up * 0.3f, "↑", "Grow heavy on the hook");
+                    keys.Show(plate + Vector3.up * 0.3f, ControlScheme.GrowBadge, "Grow heavy on the hook");
             }
 
             var power = powers != null ? powers.Current : null;

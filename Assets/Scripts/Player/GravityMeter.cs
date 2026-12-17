@@ -87,18 +87,26 @@ namespace Area404
         {
             value = normalValue;
 
-            upAction = new InputAction("GravityUp", InputActionType.Button);
-            upAction.AddBinding("<Keyboard>/upArrow");
-            upAction.AddBinding("<Gamepad>/rightShoulder");
+            // Up / Down arrows, or A / Z (see ControlScheme).
+            upAction = ControlScheme.MakeGrowAction();
+            downAction = ControlScheme.MakeShrinkAction();
+            ControlScheme.Changed += Rebind;
+        }
 
-            downAction = new InputAction("GravityDown", InputActionType.Button);
-            downAction.AddBinding("<Keyboard>/downArrow");
-            downAction.AddBinding("<Gamepad>/leftShoulder");
+        /// <summary>The player picked other keys in Settings.</summary>
+        void Rebind()
+        {
+            bool on = upAction.enabled;
+            upAction.Dispose();
+            downAction.Dispose();
+            upAction = ControlScheme.MakeGrowAction();
+            downAction = ControlScheme.MakeShrinkAction();
+            if (on) { upAction.Enable(); downAction.Enable(); }
         }
 
         void OnEnable() { upAction?.Enable(); downAction?.Enable(); }
         void OnDisable() { upAction?.Disable(); downAction?.Disable(); }
-        void OnDestroy() { upAction?.Dispose(); downAction?.Dispose(); }
+        void OnDestroy() { ControlScheme.Changed -= Rebind; upAction?.Dispose(); downAction?.Dispose(); }
 
         void Update()
         {

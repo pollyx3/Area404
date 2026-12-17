@@ -76,12 +76,9 @@ namespace Area404
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.sleepThreshold = 0f; // keep trigger callbacks (wind, plates) running while standing still
 
-            moveAction = new InputAction("Move", InputActionType.Value);
-            moveAction.AddCompositeBinding("2DVector")
-                .With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s")
-                .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
-            // Arrow keys are not used for movement: Up/Down arrows change gravity.
-            moveAction.AddBinding("<Gamepad>/leftStick");
+            // WASD (and the arrows change size), or the arrows (and A / Z change size): see ControlScheme.
+            moveAction = ControlScheme.MakeMoveAction();
+            ControlScheme.Changed += RebindMove;
 
             jumpAction = new InputAction("Jump", InputActionType.Button);
             jumpAction.AddBinding("<Keyboard>/space");
@@ -90,7 +87,16 @@ namespace Area404
 
         void OnEnable() { moveAction.Enable(); jumpAction.Enable(); }
         void OnDisable() { moveAction.Disable(); jumpAction.Disable(); }
-        void OnDestroy() { moveAction.Dispose(); jumpAction.Dispose(); }
+        void OnDestroy() { ControlScheme.Changed -= RebindMove; moveAction.Dispose(); jumpAction.Dispose(); }
+
+        /// <summary>The player picked other keys in Settings.</summary>
+        void RebindMove()
+        {
+            bool on = moveAction.enabled;
+            moveAction.Dispose();
+            moveAction = ControlScheme.MakeMoveAction();
+            if (on) moveAction.Enable();
+        }
 
         /// <summary>True while swallowing or spitting: no moving or jumping (gravity still pulls).</summary>
         public bool IsLocked => GameplayLock.Locked || (swallower != null && swallower.IsLocked);

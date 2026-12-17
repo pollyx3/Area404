@@ -6893,6 +6893,7 @@ GameObject:
   - component: {fileID: 457036412864972640}
   - component: {fileID: 9112556612480796792}
   - component: {fileID: 5882751366487138592}
+  - component: {fileID: 1448233910369130394}
   m_Layer: 0
   m_Name: Controls
   m_TagString: Untagged
@@ -6962,6 +6963,18 @@ MonoBehaviour:
     m_LineSpacing: 1
   m_Text: 'WASD: move     Space: jump     Up / Down arrows: grow / shrink     E:
     swallow     Q: spit     F: power on/off'
+--- !u!114 &1448233910369130394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8499609468720356981}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e09e9eee2abe5541a3a67550615c2b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Area404::Area404.ControlsLabel
 --- !u!1 &8743347670409178713
 GameObject:
   m_ObjectHideFlags: 0

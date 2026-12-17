@@ -33,7 +33,20 @@ namespace Area404
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
         {
-            if (Instance != null) return;
+            // Not on the title screen: the player, camera and HUD come when the game starts (the first room loads).
+            SceneManager.sceneLoaded -= CreateCoreInRoom;
+            SceneManager.sceneLoaded += CreateCoreInRoom;
+            CreateCore();
+        }
+
+        static void CreateCoreInRoom(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single) CreateCore();
+        }
+
+        static void CreateCore()
+        {
+            if (Instance != null || FindAnyObjectByType<MainMenu>() != null) return;
             var prefab = Resources.Load<GameObject>("Core");
             if (prefab == null) { Debug.LogWarning("Area404: Resources/Core prefab not found."); return; }
             Instantiate(prefab).name = "Core";
@@ -62,7 +75,8 @@ namespace Area404
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (mode == LoadSceneMode.Single) EnterRoom(scene);
+            // The title screen is no room (the player, camera and HUD wait hidden while it's up).
+            if (mode == LoadSceneMode.Single && FindAnyObjectByType<MainMenu>() == null) EnterRoom(scene);
         }
 
         void EnterRoom(Scene scene)
