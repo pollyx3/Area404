@@ -11,7 +11,7 @@ namespace Area404
     /// or corner it where it has nowhere to run.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public class KitchenCat : MonoBehaviour
+    public class KitchenCat : MonoBehaviour, IRoomShiftable
     {
         public enum State { Waiting, JumpingUp, OnRail, JumpingDown, Walking, Pausing, Fleeing, Resting, Cornered, Dropped }
 
@@ -84,6 +84,14 @@ namespace Area404
                 for (int i = 0; i < legs.Length; i++) if (legs[i] != null) legRest[i] = legs[i].localPosition;
             }
             if (tail != null) tailRest = tail.localRotation;
+        }
+
+        /// <summary>The room was moved to its place in the facility: move the spots along.</summary>
+        public void OnRoomShifted(Vector3 delta)
+        {
+            railSpot += delta;
+            landSpot += delta;
+            if (spots != null) for (int i = 0; i < spots.Length; i++) spots[i] += delta;
         }
 
         /// <summary>Skip the leap at the start: it's on the floor (at `at`, or its landing spot) and wanders. For tests.</summary>

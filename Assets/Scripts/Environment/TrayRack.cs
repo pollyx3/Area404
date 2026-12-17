@@ -11,7 +11,7 @@ namespace Area404
     /// the rack drops. Every guard under it is knocked out (lies down, wakes up after a while like a spat-out
     /// guard). A few seconds later the kitchen's winch pulls the rack back up onto its hook.
     /// </summary>
-    public class TrayRack : MonoBehaviour
+    public class TrayRack : MonoBehaviour, IRoomShiftable
     {
         [Tooltip("The part that falls (the rack with its trays). Its starting height is where it hangs.")]
         [SerializeField] Transform rack;
@@ -43,6 +43,8 @@ namespace Area404
         public List<Guard> LastKnockedOut { get; } = new List<Guard>();
 
         void Awake() { if (rack != null) hangPos = rack.position; }
+
+        public void OnRoomShifted(Vector3 delta) => hangPos += delta;
 
         void Update()
         {
@@ -102,7 +104,7 @@ namespace Area404
             Vector3 c = rack.position;
             foreach (var g in FindObjectsByType<Guard>(FindObjectsSortMode.None))
             {
-                if (!g.isActiveAndEnabled) continue;
+                if (!g.isActiveAndEnabled || g.gameObject.scene != gameObject.scene) continue;
                 Vector3 d = g.transform.position - c;
                 Vector3 local = Quaternion.Inverse(Quaternion.Euler(0f, rack.eulerAngles.y, 0f)) * d;
                 if (Mathf.Abs(local.x) > footprint.x / 2f + hitMargin || Mathf.Abs(local.z) > footprint.y / 2f + hitMargin) continue;

@@ -38,7 +38,7 @@ public static class BuildRoom03
             if (r.GetComponent<Guard>() != null || r.name.StartsWith("Exit_") || r.name.StartsWith("Pen") ||
                 r.name.StartsWith("Cover") || r.name.StartsWith("Door_") || r.name.StartsWith("Hint_") || r.name == "Alarm")
                 Object.DestroyImmediate(r);
-        foreach (var n in new[] { "Wall_Back_Left", "Wall_Back_Right", "Doorway_Dark", "Door_Metal", "Keyhole_Blue" })
+        foreach (var n in new[] { "Wall_Back_Left", "Wall_Back_Right", "Wall_Back_AboveDoor", "Doorway_Dark", "Door_Metal", "Keyhole_Blue" })
         { var t = room.Find(n); if (t != null) Object.DestroyImmediate(t.gameObject); }
 
                 var stone = Mat("Greybox_Platform");
@@ -49,9 +49,12 @@ public static class BuildRoom03
         if (oldBack != null) oldBack.gameObject.SetActive(false);
         if (oldBack != null) Object.DestroyImmediate(oldBack.gameObject);
         const float doorX = 9f, doorHalf = 1.4f, backZ = 7.28f, wallLeft = -13.16f, wallRight = 13.16f;
-        Box("Wall_Back_Left", room, new Vector3((wallLeft + doorX - doorHalf) / 2f, 1.5f, backZ), new Vector3(doorX - doorHalf - wallLeft, 3f, 0.56f), wallMat, Ground, true, true);
-        Box("Wall_Back_Right", room, new Vector3((doorX + doorHalf + wallRight) / 2f, 1.5f, backZ), new Vector3(wallRight - doorX - doorHalf, 3f, 0.56f), wallMat, Ground, true, true);
-        Box("Doorway_Dark", room, new Vector3(doorX, 1.5f, backZ + 0.35f), new Vector3(doorHalf * 2f, 3f, 0.14f), Mat("Greybox_VentOpening"), 0, false, true);
+        // 4 m like every room's outer walls in the facility (BuildFacility.cs), with a lintel over the 3 m door.
+        Box("Wall_Back_Left", room, new Vector3((wallLeft + doorX - doorHalf) / 2f, 2f, backZ), new Vector3(doorX - doorHalf - wallLeft, 4f, 0.56f), wallMat, Ground, true, true);
+        Box("Wall_Back_Right", room, new Vector3((doorX + doorHalf + wallRight) / 2f, 2f, backZ), new Vector3(wallRight - doorX - doorHalf, 4f, 0.56f), wallMat, Ground, true, true);
+        Box("Wall_Back_AboveDoor", room, new Vector3(doorX, 3.5f, backZ), new Vector3(doorHalf * 2f, 1f, 0.56f), wallMat, Ground, true, true);
+        Box("Doorway_Dark", room, new Vector3(doorX, 1.5f, backZ + 0.35f), new Vector3(doorHalf * 2f, 3f, 0.14f), Mat("Greybox_VentOpening"), 0, false, true)
+            .AddComponent<HiddenInFacility>(); // the corridor to Room 4 is really there in the facility
         var door = Box("Door_Metal", room, new Vector3(doorX, 1.5f, backZ), new Vector3(doorHalf * 2f, 3f, 0.49f), Mat("Metal_Door"), Ground, true, false);
         var doorComp = door.AddComponent<Door>();
 

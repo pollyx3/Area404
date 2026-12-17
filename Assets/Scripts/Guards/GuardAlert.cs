@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Area404
@@ -15,7 +17,24 @@ namespace Area404
     /// </summary>
     public class GuardAlert : MonoBehaviour
     {
-        public static GuardAlert Current { get; private set; }
+        static readonly List<GuardAlert> all = new List<GuardAlert>();
+
+        /// <summary>The alarm of the room the player is in (the active scene), or of the only room loaded.</summary>
+        public static GuardAlert Current
+        {
+            get
+            {
+                var a = For(SceneManager.GetActiveScene());
+                return a != null ? a : (all.Count > 0 ? all[all.Count - 1] : null);
+            }
+        }
+
+        /// <summary>This room's alarm (several rooms can be loaded at once in the facility), or null.</summary>
+        public static GuardAlert For(Scene scene)
+        {
+            for (int i = all.Count - 1; i >= 0; i--) if (all[i] != null && all[i].gameObject.scene == scene) return all[i];
+            return null;
+        }
 
         [Header("Alert mode")]
         [Tooltip("Guards' walking speed is multiplied by this during the alert (1.5 = 50% faster).")]
@@ -62,11 +81,11 @@ namespace Area404
 
         void Awake()
         {
-            Current = this;
+            all.Add(this);
             if (alarmLight != null) { lightIntensity = alarmLight.intensity; alarmLight.enabled = false; }
         }
 
-        void OnDestroy() { if (Current == this) Current = null; }
+        void OnDestroy() => all.Remove(this);
 
         void OnEnable()
         {
@@ -80,9 +99,13 @@ namespace Area404
             Evidence.Discovered -= OnEvidenceDiscovered;
         }
 
-        void OnBodyDiscovered(UnconsciousBody body, Guard by) => Raise();
+        void OnBodyDiscovered(UnconsciousBody body, Guard by) { if (InThisRoom(by)) Raise(); }
         // Same alarm when a guard notices what the alien broke (shattered tank, smashed crate with the hammer gone...).
-        void OnEvidenceDiscovered(Evidence evidence, Guard by) => Raise();
+        void OnEvidenceDiscovered(Evidence evidence, Guard by) { if (InThisRoom(by)) Raise(); }
+
+        // Only this room's guards set off this room's alarm, and only while the player is in it.
+        bool InThisRoom(Guard by) =>
+            (by == null || by.gameObject.scene == gameObject.scene) && FacilityDirector.IsCurrentRoom(gameObject.scene);
 
         /// <summary>Start the alert (does nothing if it is already on).</summary>
         public void Raise()
@@ -94,6 +117,16 @@ namespace Area404
             if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast(alertToast);
             if (!string.IsNullOrEmpty(bannerText)) banner = BuildBanner();
             Raised?.Invoke();
+        }
+
+        /// <summary>The player left the room: the alarm stops.</summary>
+        public void End()
+        {
+            if (!IsActive) return;
+            IsActive = false;
+            if (alarmLight != null) { alarmLight.intensity = lightIntensity; alarmLight.enabled = false; }
+            if (banner != null) Destroy(banner.canvas.gameObject);
+            banner = null;
         }
 
         // Pulse the banner and the alarm light for as long as the alarm is on (only leaving the room ends it).

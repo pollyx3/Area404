@@ -46,7 +46,8 @@ namespace Area404
         {
             if (guard == null || guard.Type == null) return;
             showingAlert = alert;
-            CurrentColor = alert && GuardAlert.Current != null ? GuardAlert.Current.AlertConeColor : guard.Type.coneColor;
+            var a = guard.Alert;
+            CurrentColor = alert && a != null ? a.AlertConeColor : guard.Type.coneColor;
             var r = GetComponent<MeshRenderer>();
             var block = new MaterialPropertyBlock();
             r.GetPropertyBlock(block);
@@ -56,7 +57,8 @@ namespace Area404
 
         void LateUpdate()
         {
-            bool alert = GuardAlert.Current != null && GuardAlert.Current.IsActive;
+            var a = guard != null ? guard.Alert : null;
+            bool alert = a != null && a.IsActive;
             if (alert != showingAlert) ApplyColor(alert);
             Rebuild();
         }

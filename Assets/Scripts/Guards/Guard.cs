@@ -10,7 +10,7 @@ namespace Area404
     /// The pivot of the guard is at its feet.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public class Guard : MonoBehaviour
+    public class Guard : MonoBehaviour, IRoomShiftable
     {
         [SerializeField] GuardType type;
         [Tooltip("World positions the guard walks between, in order (loops back to the first).")]
@@ -125,7 +125,9 @@ namespace Area404
         /// <summary>How many side looks this guard has done (alert mode).</summary>
         public int SideLooks { get; private set; }
 
-        static float AlertViewMultiplier => GuardAlert.Current != null ? GuardAlert.Current.ViewRangeMultiplier : 1f;
+        float AlertViewMultiplier => Alert != null ? Alert.ViewRangeMultiplier : 1f;
+        /// <summary>The alarm of this guard's own room (several rooms can be loaded at once), or null.</summary>
+        public GuardAlert Alert => GuardAlert.For(gameObject.scene);
         public float HalfAngle => type != null ? type.viewAngle * 0.5f : 0f;
         public Vector3 EyePosition => transform.position + Vector3.up * eyeHeight;
 
@@ -140,6 +142,17 @@ namespace Area404
             seatPosition = transform.position;
             seatRotation = transform.rotation;
             if (seatedAtStart) { seated = true; SetSeatPose(true); }
+        }
+
+        /// <summary>The room was moved to its place in the facility (before Start): move the way in and the patrol along.</summary>
+        public void OnRoomShifted(Vector3 delta)
+        {
+            if (patrolPoints != null) for (int i = 0; i < patrolPoints.Length; i++) patrolPoints[i] += delta;
+            if (entryRoute != null) for (int i = 0; i < entryRoute.Length; i++) entryRoute[i] += delta;
+            standSpot += delta;
+            legStart += delta;
+            homePosition += delta;
+            seatPosition += delta;
         }
 
         // ---------- Sitting (eating lunch): no patrol until it stands up ----------
@@ -607,7 +620,7 @@ namespace Area404
                 for (int i = 0; i < patrolPoints.Length; i++) goals.Add(new Vector3(patrolPoints[i].x, homePosition.y, patrolPoints[i].z));
             int own = goals.Count;
             foreach (var g in FindObjectsByType<Guard>(FindObjectsSortMode.None))
-                if (g != this && g.isActiveAndEnabled) goals.Add(g.body != null ? g.body.position : g.transform.position);
+                if (g != this && g.isActiveAndEnabled && g.gameObject.scene == gameObject.scene) goals.Add(g.body != null ? g.body.position : g.transform.position);
             // Own patrol first, nearest first; then the other guards, nearest first.
             int Order(int a, int b)
             {
@@ -897,7 +910,7 @@ namespace Area404
             return true;
         }
 
-        float MoveSpeed => type.moveSpeed * (GuardAlert.Current != null ? GuardAlert.Current.SpeedMultiplier : 1f);
+        float MoveSpeed => type.moveSpeed * (Alert != null ? Alert.SpeedMultiplier : 1f);
 
         /// <summary>While looking somewhere else (side look or look back) the guard turns and doesn't walk.</summary>
         bool UpdateLookBack()
@@ -913,7 +926,7 @@ namespace Area404
         /// </summary>
         void MaybeSideLook(Vector3 target)
         {
-            var alert = GuardAlert.Current;
+            var alert = Alert;
             if (sideLookDone || alert == null || !alert.IsActive) return;
             Vector3 leg = target - legStart, left = target - body.position;
             leg.y = 0f; left.y = 0f;

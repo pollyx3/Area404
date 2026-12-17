@@ -24,8 +24,8 @@ Seen from the camera (x to the right, z up the screen). 25.2 x 14 m, like Rooms 
           partition 1
 ```
 
-- **Arrival.** Room 4's exit is a doorway in its right wall at z = 5, so the player comes in through an open
-  doorway in Room 5's left wall at z = 5 (the back-left corner). The checkpoint is at the spawn, next to a
+- **Arrival.** Room 4's exit is a doorway in its right wall at z = 5, so the player comes in through the
+  doorway in Room 5's left wall at z = 5 (the back-left corner). Its metal door shuts behind the player. The checkpoint is at the spawn, next to a
   security desk with three monitors.
 - **Two partitions** (0.5 m thick, 3 m tall, invisible walls above them up to the top of the room, so no
   jumping over) make the room a snake of three areas:
@@ -34,7 +34,7 @@ Seen from the camera (x to the right, z up the screen). 25.2 x 14 m, like Rooms 
     A pillar (1.4 x 1.4 m) stands in front of the key.
   - **Area C** (right): two server racks, the card reader on the right wall in the front-right corner, and
     the exit.
-- **The exit** is a doorway in the back wall at x = 10, at the end of a short entry between two fins
+- **The exit** is a doorway in the back wall at x = 10 (a corridor leads on to Room 6, see facility.md), at the end of a short entry between two fins
   (2.5 m long, invisible walls above them too). Every way to the door goes between the fins.
 - **The access key** (a yellow key card) hangs on the back wall of area B, right under camera 2, at
   1.2 m: within reach from the floor.

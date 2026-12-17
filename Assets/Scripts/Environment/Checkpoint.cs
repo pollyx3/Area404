@@ -46,7 +46,7 @@ namespace Area404
         void OnTriggerEnter(Collider other)
         {
             if (PlayerController.FromCollider(other) == null || GameManager.Instance == null) return;
-            if (!IsActive()) GameManager.Instance.SetCheckpoint(SpawnId);
+            if (!IsActive()) GameManager.Instance.SetCheckpoint(gameObject.scene.name, SpawnId);
         }
 
         void OnCheckpointChanged(string scene, string spawnId) => Refresh();

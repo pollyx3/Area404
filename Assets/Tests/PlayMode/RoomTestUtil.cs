@@ -13,6 +13,7 @@ namespace Area404.Tests
         {
             Time.timeScale = 1f;
             IntroCutscene.Skip = true; // tests start straight in gameplay; IntroCutscenePlayTests turns it back on
+            FacilityDirector.Enabled = false; // each room on its own; FacilityPlayTests turns the facility on
             GameplayLock.Locked = false; // e.g. left on by an end-screen test
             if (GameManager.Instance != null)
             {

@@ -2,7 +2,12 @@ using UnityEngine;
 
 namespace Area404
 {
-    /// <summary>Trigger that loads another room (scene) and places the player at a spawn point there.</summary>
+    /// <summary>
+    /// Trigger that loads another room (scene) and places the player at a spawn point there.
+    /// In the facility (<see cref="FacilityDirector"/>) the next room is already there: a doorway exit does
+    /// nothing (the player just walks on), and an exit with <see cref="passThrough"/> (a vent) carries the player
+    /// through the wall to that point on the other side.
+    /// </summary>
     [RequireComponent(typeof(Collider))]
     public class RoomExit : MonoBehaviour
     {
@@ -14,6 +19,9 @@ namespace Area404
         [SerializeField] float minFeetHeight = -100f;
         [Tooltip("Optional: the exit only works once this fan has been smashed.")]
         [SerializeField] BreakableFan requiredBrokenFan;
+        [Tooltip("Optional, in the facility only: squeeze the player through the wall to this point (a vent into the duct behind it).")]
+        [SerializeField] Transform passThrough;
+        [SerializeField, Min(0.05f)] float passSeconds = 0.5f;
 
         bool used;
 
@@ -32,6 +40,16 @@ namespace Area404
             if (requiredBrokenFan != null &&
                 (!requiredBrokenFan.IsBroken || player.LastTimeOnGround <= requiredBrokenFan.BrokenAt)) return;
             if (player.Collider.bounds.min.y < minFeetHeight) return;
+            var facility = FacilityDirector.Instance;
+            if (facility != null && facility.IsActive && facility.IsReady(facility.CurrentIndex + 1)
+                && facility.CurrentScene == gameObject.scene)
+            {
+                // The next room is right there: walk on (or squeeze through the vent).
+                if (passThrough == null) return;
+                used = true;
+                player.SqueezeThrough(passThrough.position, passSeconds);
+                return;
+            }
             used = true;
             GameManager.Instance.GoToRoom(targetScene, targetSpawnId);
         }

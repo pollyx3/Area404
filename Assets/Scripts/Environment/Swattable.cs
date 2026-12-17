@@ -9,7 +9,7 @@ namespace Area404
     /// alien and falls. <see cref="PutBack"/> returns it to where it sat (e.g. the cook hangs the ladle back up).
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public class Swattable : MonoBehaviour
+    public class Swattable : MonoBehaviour, IRoomShiftable
     {
         static readonly List<Swattable> all = new List<Swattable>();
         public static IReadOnlyList<Swattable> All => all;
@@ -35,6 +35,8 @@ namespace Area404
             homePos = transform.position;
             homeRot = transform.rotation;
         }
+
+        public void OnRoomShifted(Vector3 delta) => homePos += delta;
 
         void OnEnable() { if (!all.Contains(this)) all.Add(this); }
         void OnDisable() => all.Remove(this);

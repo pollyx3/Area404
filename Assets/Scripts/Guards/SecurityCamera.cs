@@ -13,7 +13,7 @@ namespace Area404
     /// Put it on the mount point (on the wall, at the camera's height), with its forward (blue arrow) pointing
     /// into the room: that is the middle of the sweep.
     /// </summary>
-    public class SecurityCamera : MonoBehaviour
+    public class SecurityCamera : MonoBehaviour, IRoomShiftable
     {
         static readonly List<SecurityCamera> all = new List<SecurityCamera>();
         public static IReadOnlyList<SecurityCamera> All => all;
@@ -120,6 +120,16 @@ namespace Area404
                 r.SetPropertyBlock(block);
             }
             ApplyHead();
+        }
+
+        /// <summary>
+        /// The room was moved to its place in the facility. It may stand still (frozen) until the player walks in, so
+        /// draw the cone now: the player sees it from the room before.
+        /// </summary>
+        public void OnRoomShifted(Vector3 delta)
+        {
+            Physics.SyncTransforms();
+            if (IsOn) RebuildCone();
         }
 
         void OnEnable() => all.Add(this);

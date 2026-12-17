@@ -8,7 +8,7 @@ namespace Area404
     /// of them gets up for a moment (seconds at the counter, a snack, a stretch) and then sits back down. At the
     /// alien's first cat trick (a swat, pounce or hop) they all jump up, a moment later, and start patrolling.
     /// </summary>
-    public class LunchBreak : MonoBehaviour
+    public class LunchBreak : MonoBehaviour, IRoomShiftable
     {
         [Tooltip("The guards sitting at lunch (each one has Seated At Start and its stand spot).")]
         [SerializeField] Guard[] guards = new Guard[0];
@@ -34,6 +34,12 @@ namespace Area404
         public int Breaks { get; private set; }
         /// <summary>No more getting up for a moment (tests that need the guards to stay seated).</summary>
         public bool BreaksPaused { get; set; }
+
+        /// <summary>The room was moved to its place in the facility: move the break spots along.</summary>
+        public void OnRoomShifted(Vector3 delta)
+        {
+            if (breakSpots != null) for (int i = 0; i < breakSpots.Length; i++) breakSpots[i] += delta;
+        }
 
         void OnEnable() => CatPower.Mischief += OnMischief;
         void OnDisable() => CatPower.Mischief -= OnMischief;

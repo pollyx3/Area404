@@ -149,7 +149,9 @@ namespace Area404
             Debug.Log($"[Area404] {name} woke up");
 
             WokeUp?.Invoke(guard);
-            var alert = GuardAlert.Current;
+            // Only in the room the player is in (in the facility the room left behind stays loaded).
+            if (!FacilityDirector.IsCurrentRoom(gameObject.scene)) return;
+            var alert = GuardAlert.For(gameObject.scene);
             bool wasActive = alert != null && alert.IsActive;
             if (alert != null) alert.Raise();
             if ((alert == null || wasActive) && SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("A guard woke up!");

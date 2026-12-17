@@ -15,6 +15,8 @@ namespace Area404
 
         [SerializeField] PlayerController player;
         [SerializeField] RoomCamera roomCamera;
+        [Tooltip("Puts the rooms together into one facility (optional: without it every room plays on its own).")]
+        [SerializeField] FacilityDirector facility;
 
         string checkpointScene;
         string checkpointSpawn;
@@ -85,6 +87,10 @@ namespace Area404
             // The intro starts only now, once the player and camera are in place.
             var intro = FindAnyObjectByType<IntroCutscene>();
             if (intro != null) intro.TryPlay();
+
+            // Load the rooms and corridors around this one.
+            if (facility == null) facility = GetComponent<FacilityDirector>();
+            if (facility != null) facility.OnRoomLoaded(scene);
         }
 
         /// <summary>Load another room and place the player at the given spawn point.</summary>
@@ -94,9 +100,12 @@ namespace Area404
             SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
         }
 
-        public void SetCheckpoint(string spawnId)
+        public void SetCheckpoint(string spawnId) => SetCheckpoint(SceneManager.GetActiveScene().name, spawnId);
+
+        /// <summary>The checkpoint is this spawn point in this room (several rooms can be loaded at once).</summary>
+        public void SetCheckpoint(string sceneName, string spawnId)
         {
-            checkpointScene = SceneManager.GetActiveScene().name;
+            checkpointScene = sceneName;
             checkpointSpawn = spawnId;
             CheckpointChanged?.Invoke(checkpointScene, checkpointSpawn);
         }

@@ -15,9 +15,12 @@ namespace Area404
         [SerializeField, Range(0f, 0.5f)] float followAmount = 0.15f;
         [SerializeField, Min(0f)] float maxOffset = 1.5f;
         [SerializeField, Min(0.01f)] float smoothTime = 0.4f;
+        [Tooltip("How smoothly the camera glides over to the next room or a corridor (seconds, roughly).")]
+        [SerializeField, Min(0.01f)] float glideSmoothTime = 0.7f;
 
         Vector3 basePosition;
         Vector3 velocity;
+        bool gliding;
 
         void Awake() => basePosition = transform.position;
 
@@ -27,8 +30,12 @@ namespace Area404
             basePosition = cameraPosition;
             transform.rotation = cameraRotation;
             roomCenter = center;
-            if (snap) { transform.position = DesiredPosition(); velocity = Vector3.zero; }
+            if (snap) { transform.position = DesiredPosition(); velocity = Vector3.zero; gliding = false; }
+            else gliding = true;
         }
+
+        /// <summary>True while gliding over to another room or corridor.</summary>
+        public bool IsGliding => gliding;
 
         /// <summary>While true something else (the intro cutscene) moves the camera.</summary>
         public bool Overridden { get; set; }
@@ -36,12 +43,14 @@ namespace Area404
         /// <summary>Where the camera settles for the player's current position.</summary>
         public Vector3 RestingPosition => DesiredPosition();
 
-        public void SnapToRest() { transform.position = DesiredPosition(); velocity = Vector3.zero; }
+        public void SnapToRest() { transform.position = DesiredPosition(); velocity = Vector3.zero; gliding = false; }
 
         void LateUpdate()
         {
             if (Overridden) return;
-            transform.position = Vector3.SmoothDamp(transform.position, DesiredPosition(), ref velocity, smoothTime);
+            Vector3 desired = DesiredPosition();
+            if (gliding && (transform.position - desired).sqrMagnitude < 0.04f) gliding = false;
+            transform.position = Vector3.SmoothDamp(transform.position, desired, ref velocity, gliding ? glideSmoothTime : smoothTime);
         }
 
         Vector3 DesiredPosition()

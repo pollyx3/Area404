@@ -126,6 +126,39 @@ namespace Area404
             lastJumpPressedTime = -1f;
         }
 
+        /// <summary>True while being carried through a wall (a vent).</summary>
+        public bool IsSqueezing { get; private set; }
+
+        /// <summary>
+        /// Carry the player in a straight line to `to` over `seconds`, through anything in the way
+        /// (a jelly squeezing through a vent), then let it fall from there.
+        /// </summary>
+        public void SqueezeThrough(Vector3 to, float seconds)
+        {
+            if (IsSqueezing) return;
+            StartCoroutine(Squeeze(to, seconds));
+        }
+
+        System.Collections.IEnumerator Squeeze(Vector3 to, float seconds)
+        {
+            IsSqueezing = true;
+            capsule.enabled = false;
+            body.isKinematic = true;
+            Vector3 from = body.position;
+            for (float t = 0f; t < seconds; t += Time.fixedDeltaTime)
+            {
+                body.MovePosition(Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / seconds)));
+                yield return new WaitForFixedUpdate();
+            }
+            body.position = to;
+            transform.position = to;
+            body.isKinematic = false;
+            body.linearVelocity = Vector3.zero;
+            capsule.enabled = true;
+            IsGrounded = false;
+            IsSqueezing = false;
+        }
+
         /// <summary>Instantly move the player (spawns, room changes, checkpoints).</summary>
         public void Teleport(Vector3 position, Quaternion rotation)
         {

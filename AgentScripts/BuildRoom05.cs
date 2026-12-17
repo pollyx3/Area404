@@ -23,11 +23,13 @@ public static class BuildRoom05
     const string TemplatePath = "Assets/Scenes/Room_04.unity";
     const int Ground = 6, IgnoreRaycast = 2, SwallowableLayer = 10;
     const float Height = 3f, WallT = 0.56f, PartT = 0.5f, FinT = 0.25f;
+    // Outer walls are WallHeight tall, like every room in the facility (BuildFacility.cs); inside walls are Height.
+    const float WallHeight = 4f;
     const float InnerX = 12.6f, InnerZ = 7f;
     const float BlockTop = 15f; // invisible walls above partitions and fins reach up to here: no jumping over
     const float CamHeight = 2.6f;
 
-    // Arrival: an open doorway in the left wall near the back (Room_04's exit is in its right wall at z = 5).
+    // Arrival: a doorway in the left wall near the back (Room_04's exit is in its right wall at z = 5).
     const float EntryZ = 5f, DoorHalf = 0.9f;
     // Exit: an open doorway in the back wall, at the end of a short entry between two fins.
     const float ExitX = 10f, FinDepth = 2.5f;
@@ -74,19 +76,23 @@ public static class BuildRoom05
         var room = new GameObject("Room").transform;
         Box("Floor", room, new Vector3(0f, -0.1f, 0f), new Vector3(InnerX * 2f, 0.2f, InnerZ * 2f), Floor, Ground, soft: false);
         float wx = InnerX + WallT / 2f, wz = InnerZ + WallT / 2f;
-        // Left wall, open at the arrival doorway.
+        // Left wall, with the arrival doorway and its door (the shutter that shuts behind the player in the facility).
         float e0 = EntryZ - DoorHalf, e1 = EntryZ + DoorHalf;
-        Box("Wall_Left_Front", room, new Vector3(-wx, Height / 2f, (-InnerZ + e0) / 2f), new Vector3(WallT, Height, e0 + InnerZ), Wall, Ground);
-        Box("Wall_Left_Back", room, new Vector3(-wx, Height / 2f, (e1 + InnerZ) / 2f), new Vector3(WallT, Height, InnerZ - e1), Wall, Ground);
-        Box("Wall_Left_AboveDoor", room, new Vector3(-wx, 2.75f, EntryZ), new Vector3(WallT, 0.5f, DoorHalf * 2f), Wall, Ground);
-        Box("Entry_Doorway_Dark", room, new Vector3(-wx - 0.2f, 1.25f, EntryZ), new Vector3(0.1f, 2.5f, DoorHalf * 2f), Dark, 0, collider: false, soft: false);
+        Box("Wall_Left_Front", room, new Vector3(-wx, WallHeight / 2f, (-InnerZ + e0) / 2f), new Vector3(WallT, WallHeight, e0 + InnerZ), Wall, Ground);
+        Box("Wall_Left_Back", room, new Vector3(-wx, WallHeight / 2f, (e1 + InnerZ) / 2f), new Vector3(WallT, WallHeight, InnerZ - e1), Wall, Ground);
+        Box("Wall_Left_AboveDoor", room, new Vector3(-wx, (2.5f + WallHeight) / 2f, EntryZ), new Vector3(WallT, WallHeight - 2.5f, DoorHalf * 2f), Wall, Ground);
+        var entryDark = Box("Entry_Doorway_Dark", room, new Vector3(-wx - 0.2f, 1.25f, EntryZ), new Vector3(0.1f, 2.5f, DoorHalf * 2f), Dark, 0, collider: false, soft: false);
         // Back wall, open at the exit doorway.
         float x0 = ExitX - DoorHalf, x1 = ExitX + DoorHalf, outer = InnerX + WallT;
-        Box("Wall_Back_Left", room, new Vector3((-outer + x0) / 2f, Height / 2f, wz), new Vector3(x0 + outer, Height, WallT), Wall, Ground);
-        Box("Wall_Back_Right", room, new Vector3((x1 + outer) / 2f, Height / 2f, wz), new Vector3(outer - x1, Height, WallT), Wall, Ground);
-        Box("Wall_Back_AboveExit", room, new Vector3(ExitX, 2.75f, wz), new Vector3(DoorHalf * 2f, 0.5f, WallT), Wall, Ground);
-        Box("Exit_Doorway_Dark", room, new Vector3(ExitX, 1.25f, wz + 0.2f), new Vector3(DoorHalf * 2f, 2.5f, 0.1f), Dark, 0, collider: false, soft: false);
-        Box("Wall_Right", room, new Vector3(wx, Height / 2f, 0f), new Vector3(WallT, Height, InnerZ * 2f), Wall, Ground);
+        Box("Wall_Back_Left", room, new Vector3((-outer + x0) / 2f, WallHeight / 2f, wz), new Vector3(x0 + outer, WallHeight, WallT), Wall, Ground);
+        Box("Wall_Back_Right", room, new Vector3((x1 + outer) / 2f, WallHeight / 2f, wz), new Vector3(outer - x1, WallHeight, WallT), Wall, Ground);
+        Box("Wall_Back_AboveExit", room, new Vector3(ExitX, (2.5f + WallHeight) / 2f, wz), new Vector3(DoorHalf * 2f, WallHeight - 2.5f, WallT), Wall, Ground);
+        var exitDark = Box("Exit_Doorway_Dark", room, new Vector3(ExitX, 1.25f, wz + 0.2f), new Vector3(DoorHalf * 2f, 2.5f, 0.1f), Dark, 0, collider: false, soft: false);
+        Box("Wall_Right", room, new Vector3(wx, WallHeight / 2f, 0f), new Vector3(WallT, WallHeight, InnerZ * 2f), Wall, Ground);
+        exitDark.AddComponent<HiddenInFacility>(); // in the facility the corridor to Room 6 is really there
+        var entry = new GameObject("Entry_Door_from_Room_04").transform;
+        var entryDoor = Box("Door_Metal (closed behind you)", entry, new Vector3(-InnerX + 0.05f, 1.25f, EntryZ), new Vector3(0.06f, 2.5f, DoorHalf * 2f), M("Assets/Art/Materials/Graybox/Graybox_Metal_Door.mat"), Ground, soft: false);
+        Shutter(entry, entryDoor, entryDark);
         Box("Wall_Front_Low", room, new Vector3(0f, 0.3f, -wz), new Vector3(InnerX * 2f + 2f * WallT, 0.6f, WallT), Wall, Ground);
 
         // ---------- Partitions and the exit's two fins, with invisible walls above them ----------
@@ -235,6 +241,7 @@ public static class BuildRoom05
         var rb = new SerializedObject(Root("RoomBounds").GetComponent<RoomBounds>());
         rb.FindProperty("center").vector3Value = Vector3.zero;
         rb.FindProperty("innerSize").vector2Value = new Vector2(InnerX * 2f, InnerZ * 2f);
+        Openings(rb, (RoomBounds.Side.Left, EntryZ, DoorHalf * 2f, 2.5f), (RoomBounds.Side.Back, ExitX, DoorHalf * 2f, 2.5f));
         rb.ApplyModifiedPropertiesWithoutUndo();
         Root("CameraAnchor").transform.position = new Vector3(0f, 18.6f, -22.75f);
 
@@ -364,6 +371,42 @@ public static class BuildRoom05
         r.sharedMaterial = mat;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return go;
+    }
+
+    /// <summary>
+    /// The arrival door becomes the shutter that shuts behind the player in the facility (see BuildFacility.cs):
+    /// it blocks like a wall, slides into the floor to open, and the dark panel behind it hides in the facility.
+    /// </summary>
+    static void Shutter(Transform entry, GameObject door, GameObject dark)
+    {
+        door.isStatic = false;
+        door.layer = Ground;
+        var box = door.GetComponent<BoxCollider>();
+        if (box == null) box = door.AddComponent<BoxCollider>();
+        box.size = new Vector3(0.3f / door.transform.lossyScale.x, 1f, 1f);
+        var d = door.AddComponent<Door>();
+        var so = new SerializedObject(d);
+        so.FindProperty("bouncesWhenBlocked").boolValue = true;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        var re = new SerializedObject(entry.gameObject.AddComponent<RoomEntrance>());
+        re.FindProperty("shutter").objectReferenceValue = d;
+        re.ApplyModifiedPropertiesWithoutUndo();
+        dark.AddComponent<HiddenInFacility>();
+    }
+
+    /// <summary>Gaps in the invisible walls where a doorway leads on (see BuildFacility.cs).</summary>
+    static void Openings(SerializedObject rb, params (RoomBounds.Side side, float along, float width, float height)[] openings)
+    {
+        var arr = rb.FindProperty("openings");
+        arr.arraySize = openings.Length;
+        for (int i = 0; i < openings.Length; i++)
+        {
+            var e = arr.GetArrayElementAtIndex(i);
+            e.FindPropertyRelative("side").enumValueIndex = (int)openings[i].side;
+            e.FindPropertyRelative("along").floatValue = openings[i].along;
+            e.FindPropertyRelative("width").floatValue = openings[i].width;
+            e.FindPropertyRelative("height").floatValue = openings[i].height;
+        }
     }
 
     static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat, int layer, bool collider = true, bool soft = true)

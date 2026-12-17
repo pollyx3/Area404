@@ -48,7 +48,8 @@ namespace Area404
             if (SwallowHUD.Instance != null) SwallowHUD.Instance.Toast("HONK HONK! Lunch time! The guards crowd around the lunch line.");
             if (squash != null) StartCoroutine(Squash());
 
-            var guards = FindObjectsByType<Guard>(FindObjectsSortMode.None).Where(g => g.isActiveAndEnabled).ToList();
+            var guards = FindObjectsByType<Guard>(FindObjectsSortMode.None)
+                .Where(g => g.isActiveAndEnabled && g.gameObject.scene == gameObject.scene).ToList();
             var spots = lineSpots.Where(s => s != null).ToList();
             called.Clear();
             // Fill the spots one by one with the nearest guard still free.
