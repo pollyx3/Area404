@@ -14,7 +14,7 @@ namespace Area404
     ///  - the room before (live, but its way into this room is shut),
     ///  - the room after (frozen: everything in it stands still, its entrance open).
     /// The player walks from room to room: once well inside the next room, that room wakes up, its entrance shuts
-    /// behind the player (no going back), the camera glides over to it, and the room after it is loaded.
+    /// behind the player (no going back) and becomes the checkpoint, the camera glides over to it, and the room after it is loaded.
     /// In a corridor (a <see cref="CameraZone"/>) the camera frames the corridor.
     /// </summary>
     public class FacilityDirector : MonoBehaviour
@@ -165,6 +165,7 @@ namespace Area404
             foreach (var kv in rooms) RoomScenes.SetSun(kv.Value.scene, kv.Key == index);
             var entrance = RoomScenes.Find<RoomEntrance>(room.scene);
             if (entrance != null) entrance.Seal();
+            SaveCheckpoint(room.scene);
 
             // Leaving a room ends its alarm.
             if (rooms.TryGetValue(left, out var old))
@@ -181,6 +182,17 @@ namespace Area404
             if (index + 1 < map.Count && !rooms.ContainsKey(index + 1)) Load(map[index + 1].scene, index + 1, true);
             Debug.Log($"[Area404] Into {room.scene.name}");
             RoomEntered?.Invoke(index);
+        }
+
+        /// <summary>
+        /// Every room walked into is the new checkpoint: there is no going back, and the player may walk in beside the
+        /// room's checkpoint pad (or the room has none).
+        /// </summary>
+        void SaveCheckpoint(Scene scene)
+        {
+            var pad = RoomScenes.Find<Checkpoint>(scene);
+            var spawn = pad != null && pad.Spawn != null ? pad.Spawn : RoomScenes.Find<SpawnPoint>(scene);
+            if (spawn != null) gameManager.SetCheckpoint(scene.name, spawn.Id);
         }
 
         void UpdateCamera(Vector3 playerPosition)

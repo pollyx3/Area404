@@ -27,7 +27,7 @@ at light gravity.
 ## Don't burn the crate
 If the player brings the flamethrower from Room 1 and uses it on the crate, the crate catches fire,
 the fire spreads to the alien, and the player loses ("BURNED!"): back to the last checkpoint
-(the tank in Room 1). Burning the crate is never a way to open it.
+(the door of this room). Burning the crate is never a way to open it.
 
 ## Guard
 - The guard crosses the room diagonally, left to right first, then walks up to the vent and back

@@ -299,6 +299,42 @@ namespace Area404.Tests
         }
 
         [UnityTest]
+        public IEnumerator CaughtInRoom2_AfterWalkingIn_ComesBackToRoom2_NotTheBeginning()
+        {
+            yield return LoadFacility("Room_01");
+            NoGuards(SceneManager.GetActiveScene());
+            NoGuards(Director.SceneOf(R2));
+            InScene<MeltableLock>(SceneManager.GetActiveScene()).AddHeat(1000f);
+            yield return new WaitForSeconds(1f);
+            Player.Teleport(new Vector3(10.5f, 0.8f, 0f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.2f);
+            yield return Walk(Vector3.right, 6f, () => Director.CurrentIndex == R2);
+            Assert.AreEqual(R2, Director.CurrentIndex);
+            yield return new WaitForSeconds(0.5f);
+
+            LossHandler.Instance.Lose("CAUGHT!", "Back to checkpoint");
+            float end = Time.realtimeSinceStartup + 10f;
+            while (LossHandler.Instance.IsRunning && Time.realtimeSinceStartup < end) yield return null;
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual("Room_02", SceneManager.GetActiveScene().name, "back in the room it was caught in");
+            Assert.That(Vector3.Distance(new Vector3(-11.1f, 0.8f, 0f), Player.transform.position), Is.LessThan(0.6f), "by Room 2's door");
+        }
+
+        [UnityTest]
+        public IEnumerator EnteringRoom4_BesideThePad_StillSavesTheCheckpoint()
+        {
+            yield return LoadFacility("Room_03");
+            NoGuards(SceneManager.GetActiveScene());
+            NoGuards(Director.SceneOf(R4));
+            Vector3 at = Director.WorldPosition(R4);
+            Player.Teleport(at + new Vector3(-14.5f, 0.8f, -3.75f), Quaternion.Euler(0f, 90f, 0f)); // in the corridor, along its north side
+            yield return new WaitForSeconds(0.2f);
+            yield return Walk(new Vector3(1f, 0f, 0.3f), 4f, () => Director.CurrentIndex == R4);
+            Assert.AreEqual(R4, Director.CurrentIndex);
+            Assert.AreEqual("Room_04", GameManager.Instance.CheckpointScene);
+        }
+
+        [UnityTest]
         public IEnumerator Caught_PutsTheFacilityBackAroundTheCheckpointRoom()
         {
             yield return LoadFacility("Room_03");

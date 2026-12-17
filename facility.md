@@ -45,6 +45,7 @@ hide it.
 - A wall that stands between the camera and the alien (Room 2's back wall, when you're in the duct behind it)
   is hidden while it's in the way. It still casts its shadow and still blocks. Only back walls (and
   the lintels over their doors) are ever hidden. Side walls stay, also while the alien walks through a door in one.
+- Walking into a room saves the checkpoint at its entrance, in every room (with or without a checkpoint pad).
 - Caught: you go back to the checkpoint, and the facility is put back together around that room.
 - Playing a room scene on its own still works. The facility loads around it. The room tests switch the facility
   off and test each room alone.

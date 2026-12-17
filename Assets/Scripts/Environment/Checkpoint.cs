@@ -5,7 +5,8 @@ namespace Area404
 {
     /// <summary>
     /// Stepping into this trigger saves the checkpoint (this room + its spawn point).
-    /// Being caught or reaching 100% gravity returns the player here. One every 2 rooms.
+    /// Being caught or reaching 100% gravity returns the player here.
+    /// In the facility, walking into a room already saves it (<see cref="FacilityDirector"/>).
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class Checkpoint : MonoBehaviour
@@ -18,6 +19,7 @@ namespace Area404
         MaterialPropertyBlock block;
         GameManager subscribed;
 
+        public SpawnPoint Spawn => spawn;
         string SpawnId => spawn != null ? spawn.Id : SpawnPoint.DefaultId;
 
         void Awake()
