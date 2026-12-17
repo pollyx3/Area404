@@ -112,7 +112,7 @@ namespace Area404
             void Add(string s) { if (!string.IsNullOrEmpty(s)) prompt += (prompt.Length > 0 ? "      " : "") + s; }
 
             var target = swallower.Target;
-            if (target != null) Add(swallower.TargetBlockedReason ?? $"E  Swallow {target.DisplayName}");
+            if (target != null) Add(swallower.TargetBlockedReason ?? (swallower.WouldSwap ? $"E  Swap for {target.DisplayName}" : $"E  Swallow {target.DisplayName}"));
             if (held != null) Add($"Q  Spit out {held.DisplayName}");
 
             var power = powers != null ? powers.Current : null;
@@ -142,7 +142,7 @@ namespace Area404
             // F at what the thing in the belly is used on (a lock to melt, a fan to smash, a door, the slot).
             var target = swallower.Target;
             if (target != null && swallower.TargetBlockedReason == null)
-                keys.Show(TopOf(target), "E", $"Swallow {target.DisplayName}");
+                keys.Show(TopOf(target), "E", swallower.WouldSwap ? $"Swap for {target.DisplayName}" : $"Swallow {target.DisplayName}");
 
             Vector3 p = swallower.transform.position;
             var keyhole = Keyhole.NearestInRange(p);

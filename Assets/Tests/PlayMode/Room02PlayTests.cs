@@ -410,5 +410,36 @@ namespace Area404.Tests
             yield return RoomTestUtil.WaitForScene("Room_01");
             Assert.IsFalse(player.GetComponentsInChildren<ParticleSystem>(true).Any(p => p.name.StartsWith("Fx_Burning")), "the fire is gone after respawning");
         }
+
+        [UnityTest]
+        public IEnumerator ComingWithTheFlamethrower_EOnTheHammer_SwapsThem()
+        {
+            // The belly travels with the player: the flamethrower from Room_01 is still in it.
+            yield return RoomTestUtil.LoadRoom("Room_01");
+            player.Teleport(RoomTestUtil.P(-1.8f, 3.3f, 4.4f), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(swallower.TrySwallowTarget());
+            yield return new WaitForSeconds(0.6f);
+            var flamethrower = swallower.Held;
+            Assert.AreEqual(PowerType.Flamethrower, flamethrower.Power);
+            GameManager.Instance.GoToRoom("Room_02", null);
+            yield return RoomTestUtil.WaitForScene("Room_02");
+            guard = Object.FindAnyObjectByType<Guard>();
+            crate = Object.FindAnyObjectByType<BreakableCrate>();
+            ParkGuard();
+            crate.Break(null, silent: true);
+            yield return new WaitForSeconds(1.2f);
+            var hammer = crate.Contents[0].GetComponent<Swallowable>();
+            Vector3 h = hammer.transform.position;
+            player.Teleport(new Vector3(h.x - 1f, 0.8f, h.z), Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(hammer, swallower.Target);
+            Assert.IsTrue(SwallowHUD.Instance.Keys.Visible.Any(e => e.key == "E"), "an E badge over the hammer, with the flamethrower in the belly");
+            Assert.IsTrue(swallower.TrySwallowTarget(), "E: the flamethrower comes out, the hammer goes in");
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(hammer, swallower.Held);
+            Assert.AreEqual(PowerType.Hammer, powers.Current.Type);
+            Assert.IsTrue(flamethrower.gameObject.activeInHierarchy, "the flamethrower lies on the floor");
+        }
     }
 }

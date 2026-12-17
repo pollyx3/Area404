@@ -89,24 +89,29 @@ namespace Area404.Tests
         }
 
         [UnityTest]
-        public IEnumerator OnlyOneAtATime_SpitBeforeSwallowingAnother()
+        public IEnumerator OnlyOneAtATime_EWithAFullBelly_SwapsThem()
         {
             yield return StandFacing(crate.transform.position, Vector3.left);
             yield return Swallow();
             yield return StandFacing(can.transform.position, Vector3.left);
             Assert.AreEqual(can, swallower.Target);
-            Assert.AreEqual("Spit out Crate first (Q)", swallower.TargetBlockedReason);
-            Assert.IsFalse(swallower.TrySwallowTarget(), "no automatic spit: the belly is full");
-            yield return new WaitForSeconds(0.6f);
-            Assert.AreEqual(crate, swallower.Held, "the crate stays in the belly");
-            Assert.IsFalse(crate.gameObject.activeInHierarchy);
+            Assert.IsNull(swallower.TargetBlockedReason, "a full belly doesn't stop E");
+            Assert.IsTrue(swallower.WouldSwap);
+            yield return null;
+            Assert.IsTrue(SwallowHUD.Instance.Keys.Visible.Any(e => e.key == "E"), "an E badge over the can");
+            Vector3 canWas = can.transform.position;
+            Assert.IsTrue(swallower.TrySwallowTarget(), "E: out with the crate, in with the can");
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(can, swallower.Held, "the can is in the belly");
+            Assert.IsTrue(crate.gameObject.activeInHierarchy, "the crate is back out");
+            Assert.AreEqual(SceneManager.GetActiveScene(), crate.gameObject.scene, "spat object belongs to the room");
+            Vector3 apart = crate.transform.position - canWas;
+            apart.y = 0f;
+            Assert.Greater(apart.magnitude, 1.5f, "spat out away from the can, not onto it");
 
             swallower.Spit();
-            Assert.AreEqual(SceneManager.GetActiveScene(), crate.gameObject.scene, "spat object belongs to the room");
             yield return new WaitForSeconds(0.6f);
-            yield return StandFacing(can.transform.position, Vector3.left);
-            yield return Swallow();
-            Assert.AreEqual(can, swallower.Held, "with an empty belly, the can goes in");
+            Assert.IsNull(swallower.Held, "Q still just spits");
         }
 
         [UnityTest]

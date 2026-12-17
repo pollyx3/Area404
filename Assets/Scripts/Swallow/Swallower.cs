@@ -105,15 +105,29 @@ namespace Area404
                 if (dist < best) { best = dist; Target = s; }
             }
             if (Target == null) return;
-            TargetBlockedReason = Held != null ? $"Spit out {Held.DisplayName} first (Q)" : Target.WhyNot(pos);
+            // With something already in the belly, E swaps: out with the old, in with the new.
+            TargetBlockedReason = Target.WhyNot(pos);
         }
 
-        /// <summary>Same as pressing E. Returns true if a swallow started.</summary>
+        /// <summary>True if E would swap: something is in the belly and something else is in reach.</summary>
+        public bool WouldSwap => Held != null && Target != null;
+
+        /// <summary>
+        /// Same as pressing E. Returns true if a swallow started. With something already in the belly, it is spat
+        /// out first (to the side away from the new thing, so it doesn't land on it) and the new thing goes in.
+        /// </summary>
         public bool TrySwallowTarget()
         {
             FindTarget();
-            if (Target == null || TargetBlockedReason != null || busy || Held != null) return false;
-            StartCoroutine(SwallowRoutine(Target));
+            if (Target == null || TargetBlockedReason != null || busy || Spitting != null) return false;
+            var next = Target;
+            if (Held != null)
+            {
+                Vector3 away = transform.position - next.transform.position;
+                away.y = 0f;
+                SpitToward(away.sqrMagnitude > 0.001f ? away.normalized : -transform.forward);
+            }
+            StartCoroutine(SwallowRoutine(next));
             return true;
         }
 
@@ -166,10 +180,14 @@ namespace Area404
         public void Spit()
         {
             if (Held == null || busy) return;
+            SpitToward(transform.forward);
+        }
+
+        void SpitToward(Vector3 forward)
+        {
             var s = Held;
             Held = null;
 
-            Vector3 forward = transform.forward;
             forward.y = 0f;
             forward = forward.sqrMagnitude > 0.001f ? forward.normalized : Vector3.forward;
             // Bodies lie lengthwise (1.8 long) centered on the drop point; keep them clear of walls.
